@@ -61,8 +61,8 @@ head(glucosa$propiedades)
 #>    propiedad     valor descripcion
 #> 1   inactive     FALSE        <NA>
 #> 2      CLASS      CHEM        <NA>
-#> 3  COMPONENT LP14635-4        <NA>
-#> 4   PROPERTY  LP6827-2        <NA>
-#> 5 TIME_ASPCT  LP6960-1        <NA>
-#> 6     SYSTEM  LP7576-4        <NA>
+#> 3  COMPONENT LP14635-4     Glucose
+#> 4   PROPERTY  LP6827-2        MCnc
+#> 5 TIME_ASPCT  LP6960-1          Pt
+#> 6     SYSTEM  LP7576-4    Ser/Plas
 ```
