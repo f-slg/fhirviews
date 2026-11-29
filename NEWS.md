@@ -1,3 +1,13 @@
+# fhirviews 0.5.1
+
+* Reenvio a CRAN. `Title` y `Description` solo usan comillas simples para
+  nombres de software y paquetes ('fhirpath.js', 'V8', 'DuckDB', 'RStudio');
+  estandares, especificaciones, formatos y operaciones (HL7 FHIR, SQL on
+  FHIR, SMART on FHIR, OAuth2, FHIRPath, NDJSON, Parquet, $export, etc.) van
+  sin comillas, como pidio la revision de CRAN.
+* Incluye todos los cambios de 0.5.0.9000 a 0.5.0.9003, entre ellos los
+  constructores SQL -> FHIR R4 y el minimo duckdb >= 1.5.5.
+
 # fhirviews 0.5.0.9003
 
 * Nuevo candidato del piloto R4 con duckdb >= 1.5.5 declarado tambien en
