@@ -23,7 +23,6 @@ documentation site (<https://f-slg.github.io/fhirviews/>) are public.
 ## Test environments
 
 * Local: Ubuntu Linux, R 4.5.2 (`R CMD check --as-cran`)
-* win-builder: R-devel
 * GitHub Actions: R release on Windows, macOS and Ubuntu; client/V8 on
   R 4.1 and R-devel; DuckDB engine with duckdb 1.5.5 and the current CRAN
   version; isolated HAPI integration on Ubuntu/R release
