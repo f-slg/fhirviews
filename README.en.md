@@ -921,6 +921,32 @@ Date values retain `YYYY-MM-DD` precision in occurrenceDateTime; POSIXct values
 are converted to UTC. Fill only one of the two occurrence variants and one of
 the two dose-number variants.
 
+The following mapping receives the patient and encounter keys, the two date
+variants and the two dose-number variants in separate columns:
+
+```r
+mi <- fhir_mapa("Immunization", c(
+  id = "id", status = "estado", "patient.reference" = "paciente",
+  "encounter.reference" = "encuentro", "encounter.type" = "tipo_encuentro",
+  "vaccineCode.coding[0].system" = "sistema_vacuna",
+  "vaccineCode.coding[0].code" = "vacuna", "vaccineCode.text" = "descripcion",
+  occurrenceDateTime = "fecha", occurrenceString = "fecha_texto",
+  "doseQuantity.value" = "dosis", "doseQuantity.unit" = "unidad",
+  "doseQuantity.code" = "unidad", "doseQuantity.system" = "sistema_unidad",
+  "protocolApplied[0].doseNumberPositiveInt" = "numero",
+  "protocolApplied[0].doseNumberString" = "numero_texto",
+  "statusReason.text" = "motivo"
+), constantes = list("patient.type" = "Patient", primarySource = TRUE),
+referencias = c("patient.reference" = "Patient", "encounter.reference" = "Encounter"))
+
+# con_db is the open DBI connection and vacunaciones has one row per event.
+sql <- paste(
+  "SELECT *, CASE WHEN NULLIF(encuentro, '') IS NOT NULL THEN 'Encounter' END AS tipo_encuentro",
+  "FROM vacunaciones ORDER BY id"
+)
+vacunas <- fhir_desde_sql(con_db, sql, mi)
+```
+
 The complete SQLite example creates Patient and Encounter, runs SQL queries,
 constructs two Immunizations, writes NDJSON and returns date, textual date,
 quantity and dose number as separate table columns:
