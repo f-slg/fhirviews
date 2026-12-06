@@ -320,10 +320,10 @@ data.frame(
   row.names = NULL
 )
 #>     paquete    version  commit
-#> 1 fhirviews 0.5.0.9003 2b164b7
+#> 1 fhirviews 0.5.0.9003 1e45903
 #> 2    pobecu      0.3.1 3152dac
 #> 3    geoecu      0.4.2    RSPM
-#> 4        sf      1.1.3    RSPM
+#> 4        sf      1.1.4    RSPM
 R.version.string
 #> [1] "R version 4.6.2 (2026-10-29)"
 ```

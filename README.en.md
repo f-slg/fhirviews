@@ -80,7 +80,7 @@ aggregated columns.
 | Version or component | Status and use |
 |----|----|
 | **Current development: `0.5.0.9003`** | GitHub source. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalogue views. No version DOI assigned yet. |
-| **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending. |
+| **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation. The seven-type scope depends on the Specimen → Observation → DiagnosticReport task and does not require Rust. Human evaluation remains pending. |
 | **Archived `0.5.0.9000`** | Earlier source preserved in [Zenodo](https://doi.org/10.5281/zenodo.24238726). Its DOI identifies that specific archive. |
 | **`0.5.0`** | [GitHub release](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), submitted to CRAN on 7 November 2026. Does not include SQL → FHIR. Consult the [official CRAN catalogue](https://cran.r-project.org/web/packages/available_packages_by_name.html) for publication. |
 | **Rust** | Optional CLI component selected by the user; R remains the default. Separate ZIPs for Linux x86_64, Windows x64 and macOS Intel/Apple Silicon, with SHA-256 and provenance. [Usage](#validation-with-the-optional-rust-component) · [Results and limits](#performance). |
@@ -853,6 +853,7 @@ profiles.
 | `NA`, `NULL`, `""`, empty collections | Omitted. Empty objects and positions are compacted; indices identify construction positions, not persistent `null` gaps. |
 | `id` | Must be mapped, valid and unique in the result. Safe integers are converted to text. |
 | Booleans and integers | Require logical or in-range integral values. Strings such as `"false"` are not coerced and `1.7` is not truncated. |
+| `code`, `uri`, `url`, `canonical` | A code allows only single internal spaces; URIs do not allow separators, including tabs and Unicode spaces. The constructor rejects the value without trimming or modifying it. |
 | Dates | Accept valid partial FHIR dates and `Date`. `Date` retains date precision for `date` and `dateTime`; instants require a time. Date-times with a time require a timezone; `POSIXct`/`POSIXlt` become UTC. |
 | Errors | Class `fhirviews_error_mapeo`, with `fila` and `campo` when known. |
 
@@ -944,6 +945,29 @@ need their system and code. Status values come from the source or from
 explicit mapping constants. The `estado` source column represents
 different vocabularies in the two resources: for example, `finished` for
 Encounter and `active` for Condition.
+
+``` r
+
+me <- fhir_mapa("Encounter", c(
+  id = "id", status = "estado", "class.code" = "clase",
+  "subject.reference" = "paciente", "period.start" = "inicio"
+), constantes = list(
+  "class.system" = "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+  "subject.type" = "Patient"
+), referencias = c("subject.reference" = "Patient"))
+
+mc <- fhir_mapa("Condition", c(
+  id = "id", "subject.reference" = "paciente",
+  "encounter.reference" = "encuentro",
+  "clinicalStatus.coding[0].code" = "estado", "code.text" = "descripcion"
+), constantes = list(
+  "clinicalStatus.coding[0].system" =
+    "http://terminology.hl7.org/CodeSystem/condition-clinical",
+  "subject.type" = "Patient", "encounter.type" = "Encounter"
+), referencias = c(
+  "subject.reference" = "Patient", "encounter.reference" = "Encounter"
+))
+```
 
 The complete executable example creates fictional SQLite tables, runs
 bound queries, declares clinical and verification codes and
