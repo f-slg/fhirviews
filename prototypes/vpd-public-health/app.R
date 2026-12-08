@@ -3,7 +3,7 @@ library(bslib)
 library(DT)
 library(fhirviews)
 source("R/model.R",local=TRUE,encoding="UTF-8")
-theme <- bs_theme(version=5,bootswatch="flatly",primary="#14556d",base_font=font_system("system-ui"))
+theme <- bs_theme(version=5,bootswatch="flatly",primary="#14556d")
 metric <- function(label,id) div(class="metric",span(class="metric-label",label),textOutput(id))
 banner <- div(class="banner",strong("LABORATORIO · DATOS SINTÉTICOS"),
   " | No es una instancia oficial de MSP, OPS, DHIS2 ni Helios. No introducir datos personales.")
