@@ -13,8 +13,7 @@ demo_cases <- function(n=240L, seed=42L) {
   investigation <- notification + sample(0:5,n,TRUE)
   investigation[sample(seq_len(n),floor(n*.12))] <- NA
   laboratory <- sample(LABS,n,TRUE,prob=c(.25,.15,.50,.10))
-  classification <- ifelse(laboratory=="Positivo","Confirmado",
-                    ifelse(laboratory=="Negativo","Descartado","Pendiente"))
+  classification <- sample(STATES,n,TRUE,prob=c(.55,.10,.35)) # synthetic manual labels; not a diagnostic rule
   data.frame(case_id=sprintf("case-%05d",seq_len(n)),
     province=sample(PROVINCES,n,TRUE), disease=sample(DISEASES,n,TRUE),
     age=sample(0:80,n,TRUE), sex=sample(c("male","female","unknown"),n,TRUE),
