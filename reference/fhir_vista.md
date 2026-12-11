@@ -71,9 +71,9 @@ fhir_vista(con, vista_crear("Patient", c(sexo = "gender",
 #> 3  nhanes-114998   male 1945-12-19
 #> 4  nhanes-119765   male 1945-03-17
 #> 5  nhanes-121041   male 1983-06-27
-#> 6  nhanes-117922   male 1994-02-28
-#> 7  nhanes-113082 female 1978-12-12
-#> 8  nhanes-114425 female 1982-11-09
-#> 9  nhanes-119155 female 1955-03-14
-#> 10 nhanes-111827   male 1985-11-09
+#> 6  nhanes-113082 female 1978-12-12
+#> 7  nhanes-114425 female 1982-11-09
+#> 8  nhanes-119155 female 1955-03-14
+#> 9  nhanes-111827   male 1985-11-09
+#> 10 nhanes-112919 female 1964-10-02
 ```
