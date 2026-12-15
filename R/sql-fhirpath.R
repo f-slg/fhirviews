@@ -150,14 +150,19 @@ a_bool <- function(x, ctx) {
 # choiceTypePaths y pathsDefinedElsewhere) como entornos de R
 modelo_r4 <- function() {
   if (is.null(.fhirviews$modelo_r4)) {
-    ct <- V8::v8()
-    ct$eval("var window = globalThis;")
-    cargar_js(ct, ruta_js("fhirpath", "fhirpath.r4.min.js"))
-    texto <- ct$eval(paste0(
-      "JSON.stringify({p: fhirpath_r4_model.path2Type,",
-      " t: fhirpath_r4_model.type2Parent,",
-      " c: fhirpath_r4_model.choiceTypePaths,",
-      " o: fhirpath_r4_model.pathsDefinedElsewhere})"))
+    m_actual <- motor_actual()
+    if (is.function(m_actual$modelo_r4)) {
+      texto <- m_actual$modelo_r4()
+    } else {
+      ct <- V8::v8()
+      ct$eval("var window = globalThis;")
+      cargar_js(ct, ruta_js("fhirpath", "fhirpath.r4.min.js"))
+      texto <- ct$eval(paste0(
+        "JSON.stringify({p: fhirpath_r4_model.path2Type,",
+        " t: fhirpath_r4_model.type2Parent,",
+        " c: fhirpath_r4_model.choiceTypePaths,",
+        " o: fhirpath_r4_model.pathsDefinedElsewhere})"))
+    }
     m <- jsonlite::fromJSON(texto, simplifyVector = TRUE)
     entorno <- function(x) list2env(x, parent = emptyenv())
     .fhirviews$modelo_r4 <- list(path2Type = entorno(m$p),

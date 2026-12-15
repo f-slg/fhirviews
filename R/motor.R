@@ -170,6 +170,13 @@ motor_v8 <- function() {
       isTRUE(ct$eval(sprintf("fhirviews.esRecurso(%s)",
                              a_json(tipo, unbox = TRUE))) == "true")
     },
+    modelo_r4 = function() {
+      ct$eval(paste0(
+        "JSON.stringify({p: fhirpath_r4_model.path2Type,",
+        " t: fhirpath_r4_model.type2Parent,",
+        " c: fhirpath_r4_model.choiceTypePaths,",
+        " o: fhirpath_r4_model.pathsDefinedElsewhere})"))
+    },
     validar = function(expresion) {
       llamar(sprintf("JSON.stringify(fhirviews.validar(%s))",
                      a_json(expresion, unbox = TRUE)), expresion)

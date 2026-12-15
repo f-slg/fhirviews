@@ -180,11 +180,12 @@ validar_con_componente <- function(recursos, textos, componente, validar_r) {
 }
 
 construir_con_componente <- function(datos, mapa, componente) {
+  prep <- preparar_construccion_mapeo(datos, mapa)
   recursos <- vector("list", nrow(datos))
   error_primitivo <- NULL
   completadas <- 0L
   for (i in seq_len(nrow(datos))) {
-    r <- tryCatch(construir_fila_mapeada(datos, mapa, i), error = identity)
+    r <- tryCatch(construir_fila_preparada(prep, i), error = identity)
     if (inherits(r, "error")) { error_primitivo <- r; break }
     recursos[[i]] <- r
     completadas <- i
@@ -192,11 +193,12 @@ construir_con_componente <- function(datos, mapa, componente) {
   recursos <- recursos[seq_len(completadas)]
   textos <- if (completadas) motor_actual()$serializar_recursos(recursos) else character()
   validar_r <- function(filas) {
-    for (i in filas) validar_recurso_mapeado(recursos[[i]],
-      list(tipo = mapa$recurso, prefijo = ""), i)
+    plan <- plan_validacion_mapeo()
+    nodo_raiz <- plan[[paste0(mapa$recurso, "|")]]
+    for (i in filas) validar_nodo_mapeado(recursos[[i]], nodo_raiz, plan, i, "")
     invisible(NULL)
   }
   if (completadas) validar_con_componente(recursos, textos, componente, validar_r)
   if (!is.null(error_primitivo)) stop(error_primitivo)
-  finalizar_recursos_mapeados(recursos, textos)
+  finalizar_recursos_mapeados(recursos, textos, mapa = mapa)
 }

@@ -127,7 +127,7 @@ fhir_mapa <- function(recurso, campos = character(), constantes = list(),
   }
   for (destino in names(referencias)) {
     if (!destino %in% destinos || !endsWith(destino, ".reference") ||
-        !isTRUE(motor_actual()$es_recurso(referencias[[destino]]))) {
+        !es_recurso_mapeo(referencias[[destino]])) {
       error_mapeo("Cada referencia debe indicar un destino .reference y un tipo FHIR R4.",
                   campo = destino)
     }
@@ -152,40 +152,171 @@ fhir_desde_tabla <- function(datos, mapa, componente = NULL) {
   if (!is.null(componente)) comprobar_componente_rust(componente)
   if (!nrow(datos)) return(fhir_recursos(NULL))
   if (!is.null(componente)) return(construir_con_componente(datos, mapa, componente))
-  recursos <- lapply(seq_len(nrow(datos)), function(i) {
-    r <- construir_fila_mapeada(datos, mapa, i)
-    validar_recurso_mapeado(r, list(tipo = mapa$recurso, prefijo = ""), i)
-    r
+  prep <- preparar_construccion_mapeo(datos, mapa)
+  plan <- plan_validacion_mapeo()
+  nodo_raiz <- plan[[paste0(mapa$recurso, "|")]]
+  n <- nrow(datos)
+  recursos <- vector("list", n)
+  for (i in seq_len(n)) {
+    r <- construir_fila_preparada(prep, i)
+    validar_nodo_mapeado(r, nodo_raiz, plan, i, "")
+    recursos[[i]] <- r
+  }
+  finalizar_recursos_mapeados(recursos, mapa = mapa)
+}
+
+preparar_construccion_mapeo <- function(datos, mapa) {
+  destinos <- names(mapa$rutas)
+  n_dest <- length(destinos)
+  es_campo <- destinos %in% names(mapa$campos)
+  rutas <- mapa$rutas
+  tipos <- vapply(rutas, `[[`, character(1), "tipo")
+  colecciones <- vapply(rutas, function(r) isTRUE(r$coleccion), logical(1))
+  pasos <- lapply(rutas, `[[`, "pasos")
+  es_simple <- lengths(pasos) == 1L
+  clave_simple <- vapply(pasos, function(p) if (length(p) == 1L) p[[1L]] else "",
+                         character(1))
+  refs <- lapply(destinos, function(d) {
+    r <- mapa$referencias[d]
+    if (!length(r) || is.na(r)) NULL else unname(r)
   })
-  finalizar_recursos_mapeados(recursos)
+  cols <- vector("list", n_dest)
+  const_vals <- vector("list", n_dest)
+  for (k in seq_len(n_dest)) {
+    if (es_campo[k]) {
+      col <- datos[[mapa$campos[[destinos[k]]]]]
+      if (!colecciones[k]) {
+        if (inherits(col, "AsIs")) class(col) <- setdiff(class(col), "AsIs")
+        if (inherits(col, "POSIXlt")) col <- as.POSIXct(col)
+        if (is.factor(col)) col <- as.character(col)
+        if (inherits(col, "Date") && tipos[k] %in% c("date", "dateTime")) {
+          ok <- !is.na(col)
+          out <- rep(NA_character_, length(col))
+          if (any(ok)) out[ok] <- format(col[ok], "%Y-%m-%d")
+          col <- out
+        } else if (inherits(col, "POSIXct") && tipos[k] %in% c("dateTime", "instant")) {
+          ok <- !is.na(col)
+          out <- rep(NA_character_, length(col))
+          if (any(ok)) out[ok] <- format(col[ok], "%Y-%m-%dT%H:%M:%OS6Z", tz = "UTC")
+          col <- out
+        }
+      }
+      cols[[k]] <- col
+    } else {
+      const_vals[[k]] <- mapa$constantes[[destinos[k]]]
+    }
+  }
+  necesita_compactar <- any(vapply(pasos, function(p) {
+    any(vapply(p, function(s) is.integer(s) && s > 0L, logical(1)))
+  }, logical(1)))
+  const_cache <- new.env(parent = emptyenv())
+  const_cache$ok <- logical(n_dest)
+  const_cache$valores <- vector("list", n_dest)
+  list(
+    recurso = mapa$recurso, destinos = destinos, n_dest = n_dest,
+    es_campo = es_campo, cols = cols, const_vals = const_vals,
+    const_cache = const_cache, tipos = tipos, colecciones = colecciones,
+    pasos = pasos, es_simple = es_simple, clave_simple = clave_simple,
+    refs = refs, necesita_compactar = necesita_compactar
+  )
+}
+
+construir_fila_preparada <- function(prep, i) {
+  r <- list(resourceType = prep$recurso)
+  for (k in seq_len(prep$n_dest)) {
+    if (prep$es_campo[k]) {
+      valor <- prep$cols[[k]][[i]]
+      if (prep$colecciones[k]) {
+        if (length(valor)) {
+          tipo <- prep$tipos[k]
+          destino <- prep$destinos[k]
+          ref <- prep$refs[[k]]
+          out <- vector("list", length(valor))
+          m <- 0L
+          for (j in seq_along(valor)) {
+            v <- valor_mapeo(valor[[j]], tipo, i, destino, ref)
+            if (!is.null(v)) {
+              m <- m + 1L
+              out[[m]] <- v
+            }
+          }
+          valor <- if (m) out[seq_len(m)] else NULL
+        } else {
+          valor <- NULL
+        }
+      } else {
+        valor <- valor_mapeo(valor, prep$tipos[k], i, prep$destinos[k],
+                             prep$refs[[k]])
+      }
+    } else if (prep$const_cache$ok[k]) {
+      valor <- prep$const_cache$valores[[k]]
+    } else {
+      valor <- prep$const_vals[[k]]
+      if (prep$colecciones[k]) {
+        if (length(valor)) {
+          tipo <- prep$tipos[k]
+          destino <- prep$destinos[k]
+          ref <- prep$refs[[k]]
+          out <- vector("list", length(valor))
+          m <- 0L
+          for (j in seq_along(valor)) {
+            v <- valor_mapeo(valor[[j]], tipo, i, destino, ref)
+            if (!is.null(v)) {
+              m <- m + 1L
+              out[[m]] <- v
+            }
+          }
+          valor <- if (m) out[seq_len(m)] else NULL
+        } else {
+          valor <- NULL
+        }
+      } else {
+        valor <- valor_mapeo(valor, prep$tipos[k], i, prep$destinos[k],
+                             prep$refs[[k]])
+      }
+      prep$const_cache$valores[k] <- list(valor)
+      prep$const_cache$ok[k] <- TRUE
+    }
+    if (!is.null(valor)) {
+      if (prep$es_simple[k]) {
+        r[[prep$clave_simple[k]]] <- valor
+      } else {
+        r <- asignar_mapeo(r, prep$pasos[[k]], valor)
+      }
+    }
+  }
+  if (prep$necesita_compactar) compactar_mapeo(r) else r
 }
 
 construir_fila_mapeada <- function(datos, mapa, i) {
-  r <- list(resourceType = mapa$recurso)
-  for (destino in names(mapa$rutas)) {
-    valor <- if (destino %in% names(mapa$campos)) {
-      datos[[mapa$campos[[destino]]]][[i]]
-    } else mapa$constantes[[destino]]
-    ruta <- mapa$rutas[[destino]]
-    referencia <- mapa$referencias[destino]
-    if (!length(referencia) || is.na(referencia)) referencia <- NULL
-    convertir <- function(v) valor_mapeo(v, ruta$tipo, i, destino, referencia)
-    if (isTRUE(ruta$coleccion)) {
-      valor <- lapply(seq_along(valor), function(j) convertir(valor[[j]]))
-      valor <- Filter(Negate(is.null), valor)
-      if (!length(valor)) valor <- NULL
-    } else valor <- convertir(valor)
-    if (!is.null(valor)) r <- asignar_mapeo(r, ruta$pasos, valor)
-  }
-  compactar_mapeo(r)
+  construir_fila_preparada(preparar_construccion_mapeo(datos, mapa), i)
 }
 
-finalizar_recursos_mapeados <- function(recursos, textos = NULL) {
+desenvolver_decimal_recurso <- function(x) {
+  if (!is.list(x)) return(x)
+  if (length(x) == 1L && identical(names(x), "__fhirviews_decimal")) {
+    s <- x[[1L]]
+    v <- as.numeric(s)
+    if (!grepl("[.eE]", s) && is.finite(v) && abs(v) <= 2147483647) {
+      return(as.integer(v))
+    }
+    return(v)
+  }
+  lapply(x, desenvolver_decimal_recurso)
+}
+
+finalizar_recursos_mapeados <- function(recursos, textos = NULL, mapa = NULL) {
   ids <- vapply(recursos, function(r) r$id %||% "", character(1))
   if (any(!nzchar(ids)) || anyDuplicated(ids)) {
     error_mapeo("Cada fila debe producir un id no vacio y unico.", campo = "id")
   }
-  fhir_recursos(textos %||% motor_actual()$serializar_recursos(recursos))
+  textos <- textos %||% motor_actual()$serializar_recursos(recursos)
+  tiene_decimal <- is.null(mapa) ||
+    any(vapply(mapa$rutas, function(r) identical(r$tipo, "decimal"), logical(1)))
+  if (tiene_decimal) {
+    recursos <- lapply(recursos, desenvolver_decimal_recurso)
+  }
+  nuevo_fhir_recursos(recursos, fuente = textos, alineada = TRUE)
 }
 
 #' @rdname fhir_mapa
@@ -381,27 +512,37 @@ compactar_mapeo <- function(x) {
 
 valor_mapeo <- function(x, tipo, fila, campo, referencia = NULL) {
   if (is.null(x) || !length(x)) return(NULL)
-  if (inherits(x, "AsIs")) class(x) <- setdiff(class(x), "AsIs")
-  if (inherits(x, "POSIXlt")) x <- as.POSIXct(x)
-  if (length(x) != 1L || is.list(x) || inherits(x, "integer64")) {
+  if (is.object(x)) {
+    if (inherits(x, "AsIs")) class(x) <- setdiff(class(x), "AsIs")
+    if (inherits(x, "POSIXlt")) x <- as.POSIXct(x)
+    if (length(x) != 1L || is.list(x) || inherits(x, "integer64")) {
+      error_mapeo("Se esperaba un valor primitivo; para BIGINT usa texto SQL.", fila, campo)
+    }
+    if (is.factor(x)) x <- as.character(x)
+    if (inherits(x, "Date") && tipo %in% c("date", "dateTime")) {
+      if (is.na(x)) return(NULL)
+      x <- format(x, "%Y-%m-%d")
+    } else if (inherits(x, "POSIXt") && tipo %in% c("dateTime", "instant")) {
+      if (is.na(x)) return(NULL)
+      x <- format(x, "%Y-%m-%dT%H:%M:%OS6Z", tz = "UTC")
+    }
+    if (is.object(x)) {
+      if (is.atomic(x) && is.na(x)) return(NULL)
+      error_mapeo("Clase no admitida; convierte la columna a un tipo primitivo.", fila, campo)
+    }
+  } else if (length(x) != 1L || is.list(x)) {
     error_mapeo("Se esperaba un valor primitivo; para BIGINT usa texto SQL.", fila, campo)
   }
   if (is.numeric(x) && is.nan(x)) error_mapeo("Un valor NaN no es un primitivo FHIR.", fila, campo)
   if (is.na(x)) return(NULL)
-  if (is.factor(x)) x <- as.character(x)
   if (is.character(x) && !nzchar(x)) return(NULL)
-  if (inherits(x, "Date") && tipo %in% c("date", "dateTime")) x <- format(x, "%Y-%m-%d")
-  if (inherits(x, "POSIXt") && tipo %in% c("dateTime", "instant")) {
-    x <- format(x, "%Y-%m-%dT%H:%M:%OS6Z", tz = "UTC")
-  }
-  if (is.object(x)) error_mapeo("Clase no admitida; convierte la columna a un tipo primitivo.", fila, campo)
-  x <- unname(x)
+  if (!is.null(names(x))) x <- unname(x)
   if ((tipo == "id" || !is.null(referencia)) && is.numeric(x) &&
-      !is.object(x) && is.finite(x) && x == trunc(x) && abs(x) <= 9007199254740991) {
+      is.finite(x) && x == trunc(x) && abs(x) <= 9007199254740991) {
     x <- format(x, scientific = FALSE, trim = TRUE, digits = 16)
   }
   if (!is.null(referencia)) {
-    if (!is.character(x) || !grepl("^[A-Za-z0-9.-]{1,64}$", x)) {
+    if (!is.character(x) || !grepl("\\A[A-Za-z0-9.-]{1,64}\\z", x, perl = TRUE)) {
       error_mapeo("La referencia necesita una clave FHIR valida.", fila, campo)
     }
     return(paste0(referencia, "/", x))
@@ -411,19 +552,19 @@ valor_mapeo <- function(x, tipo, fila, campo, referencia = NULL) {
     return(x)
   }
   if (tipo %in% tipos_enteros) {
-    if (!is.numeric(x) || is.object(x) || !is.finite(x) || x != trunc(x) ||
+    if (!is.numeric(x) || !is.finite(x) || x != trunc(x) ||
         x < -2147483648 || x > 2147483647 ||
         (tipo == "positiveInt" && x <= 0) || (tipo == "unsignedInt" && x < 0)) {
       error_mapeo("Entero fuera del tipo o rango FHIR.", fila, campo)
     }
-    return(x)
+    return(if (x >= -2147483647 && x <= 2147483647) as.integer(x) else x)
   }
   if (tipo == "decimal") {
-    if (is.numeric(x) && !is.object(x) && is.finite(x)) {
+    if (is.numeric(x) && is.finite(x)) {
       x <- as.character(jsonlite::toJSON(x, auto_unbox = TRUE, digits = NA))
     }
     if (!is.character(x) || !grepl(
-        "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?$", x)) {
+        "\\A-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?\\z", x, perl = TRUE)) {
       error_mapeo("Se esperaba un decimal finito o su literal JSON.", fila, campo)
     }
     return(list(`__fhirviews_decimal` = x))
@@ -435,7 +576,7 @@ valor_mapeo <- function(x, tipo, fila, campo, referencia = NULL) {
   if (tipo %in% c("uri", "url", "canonical") && grepl("(*UCP)\\s", x, perl = TRUE)) {
     error_mapeo("Una URI FHIR no admite espacios ni caracteres de separacion.", fila, campo)
   }
-  if (tipo == "id" && !grepl("^[A-Za-z0-9.-]{1,64}$", x)) {
+  if (tipo == "id" && !grepl("\\A[A-Za-z0-9.-]{1,64}\\z", x, perl = TRUE)) {
     error_mapeo("Identificador FHIR no valido.", fila, campo)
   }
   if (tipo %in% c("date", "dateTime", "instant", "time") && !fecha_mapeo(x, tipo)) {
@@ -451,7 +592,7 @@ fecha_mapeo <- function(x, tipo) {
   patron <- switch(tipo, date = fecha, time = hora,
     dateTime = paste0(fecha, "(T", hora, zona, ")?"),
     instant = paste0("[0-9]{4}-[0-9]{2}-[0-9]{2}T", hora, zona))
-  if (!grepl(paste0("^", patron, "$"), x)) return(FALSE)
+  if (!grepl(paste0("\\A", patron, "\\z"), x, perl = TRUE)) return(FALSE)
   if (tipo != "time") {
     d <- strsplit(x, "T", fixed = TRUE)[[1]][1]
     if (nchar(d) == 4L) d <- paste0(d, "-01-01")
@@ -474,73 +615,189 @@ fecha_mapeo <- function(x, tipo) {
   TRUE
 }
 
-validar_recurso_mapeado <- function(r, ctx, fila, prefijo = "") {
-  esquema <- esquema_mapeo()$esquemas[[ctx$tipo]]
-  inicio <- if (nzchar(ctx$prefijo)) paste0(ctx$prefijo, ".") else ""
-  hijos <- names(esquema)[startsWith(names(esquema), inicio)]
-  hijos <- hijos[!grepl(".", substring(hijos, nchar(inicio) + 1L), fixed = TRUE)]
-  for (h in hijos) {
-    nombre <- substring(h, nchar(inicio) + 1L)
-    e <- esquema[[h]]
-    elegidos <- if (endsWith(nombre, "[x]")) {
-      intersect(names(r), con_sufijo(sub("\\[x\\]$", "", nombre), unlist(e$tipos)))
-    } else intersect(names(r), nombre)
-    if ((e$min > 0 && !length(elegidos)) || length(elegidos) > 1L) {
-      error_mapeo("Falta un campo obligatorio o hay tipos de eleccion incompatibles.",
-                  fila, paste0(prefijo, nombre))
-    }
+recursos_r4_mapeo <- function() {
+  if (is.null(.fhirviews$recursos_r4_mapeo)) {
+    tipos <- unlist(esquema_mapeo()$recursos_r4, use.names = FALSE)
+    e <- new.env(hash = TRUE, parent = emptyenv(), size = length(tipos))
+    for (t in tipos) assign(t, TRUE, envir = e)
+    .fhirviews$recursos_r4_mapeo <- e
   }
-  for (nombre in setdiff(names(r), "resourceType")) {
-    e <- elemento_mapeo(ctx, nombre)
-    if (is.null(e)) error_mapeo("Campo FHIR desconocido.", fila, paste0(prefijo, nombre))
-    valores <- if (e$max == "*" || as.numeric(e$max) > 1) r[[nombre]] else list(r[[nombre]])
-    if (length(valores) < e$min || (e$max != "*" && length(valores) > as.numeric(e$max))) {
-      error_mapeo("Cardinalidad FHIR incompatible.", fila, paste0(prefijo, nombre))
-    }
-    for (v in valores) {
-      validar_vinculo_mapeo(v, e, fila, paste0(prefijo, nombre))
-      if (identical(e$tipo, "Reference")) {
-        validar_referencia_mapeo(v, e$destinos, fila, paste0(prefijo, nombre))
+  .fhirviews$recursos_r4_mapeo
+}
+
+es_recurso_mapeo <- function(tipo) {
+  es_texto(tipo) && exists(tipo, envir = recursos_r4_mapeo(), inherits = FALSE)
+}
+
+compilar_vinculo_mapeo <- function(vinculo, tipo) {
+  if (is.null(vinculo) || !identical(vinculo$fuerza, "required")) return(NULL)
+  es_cc <- identical(tipo, "CodeableConcept")
+  es_coding <- identical(tipo, "Coding")
+  if (is.null(vinculo$codigos)) {
+    return(list(tipo = tipo, es_cc = es_cc, es_coding = es_coding,
+                valueSet = vinculo$valueSet, sin_codigos = TRUE))
+  }
+  cs <- vapply(vinculo$codigos, function(c) isTRUE(c$caseSensitive), logical(1))
+  cods <- vapply(vinculo$codigos, function(c) as.character(c$code %||% ""), character(1))
+  syss <- vapply(vinculo$codigos, function(c) as.character(c$system %||% ""), character(1))
+  list(
+    tipo = tipo, es_cc = es_cc, es_coding = es_coding,
+    valueSet = vinculo$valueSet, sin_codigos = FALSE,
+    cs_code = cods[cs], cs_sys = syss[cs],
+    ci_code = tolower(cods[!cs]), ci_sys = syss[!cs]
+  )
+}
+
+plan_validacion_mapeo <- function() {
+  if (!is.null(.fhirviews$plan_validacion_r)) return(.fhirviews$plan_validacion_r)
+  esquema <- esquema_mapeo()
+  registros <- new.env(hash = TRUE, parent = emptyenv())
+  compilar <- function(ctx) {
+    clave <- paste(ctx$tipo, ctx$prefijo, sep = "|")
+    if (exists(clave, registros, inherits = FALSE)) return(clave)
+    assign(clave, NULL, registros)
+    inicio <- if (nzchar(ctx$prefijo)) paste0(ctx$prefijo, ".") else ""
+    hijos <- names(esquema$esquemas[[ctx$tipo]]) %||% character()
+    hijos <- hijos[startsWith(hijos, inicio)]
+    hijos <- hijos[!grepl(".", substring(hijos, nchar(inicio) + 1L), fixed = TRUE)]
+    grupos <- list()
+    campos <- new.env(hash = TRUE, parent = emptyenv())
+    for (h in hijos) {
+      nombre <- substring(h, nchar(inicio) + 1L)
+      e <- esquema$esquemas[[ctx$tipo]][[h]]
+      es_eleccion <- endsWith(nombre, "[x]")
+      variantes <- if (es_eleccion) {
+        con_sufijo(sub("\\[x\\]$", "", nombre), unlist(e$tipos))
+      } else nombre
+      if (e$min > 0L || length(variantes) > 1L) {
+        grupos[[length(grupos) + 1L]] <- list(
+          nombre = nombre, variantes = variantes,
+          min = as.integer(e$min), es_eleccion = length(variantes) > 1L
+        )
+      }
+      for (variante in variantes) {
+        def <- elemento_mapeo(ctx, variante)
+        complejo <- (!is.null(def$tipo) && grepl("^[A-Z]", def$tipo)) || !is.null(def$ref)
+        siguiente <- if (complejo) compilar(def$siguiente) else NULL
+        max_num <- if (identical(def$max, "*")) Inf else as.numeric(def$max)
+        destinos <- unlist(def$destinos, use.names = FALSE) %||% character()
+        assign(variante, list(
+          min = as.integer(def$min),
+          max = max_num,
+          repetido = is.infinite(max_num) || max_num > 1,
+          es_referencia = identical(def$tipo, "Reference"),
+          destinos = destinos,
+          vinculo = compilar_vinculo_mapeo(def$vinculo, def$tipo),
+          siguiente = siguiente
+        ), envir = campos)
       }
     }
-    if (!is.null(e$tipo) && grepl("^[A-Z]", e$tipo) || !is.null(e$ref)) {
-      for (v in valores) validar_recurso_mapeado(v, e$siguiente, fila, paste0(prefijo, nombre, "."))
+    assign(clave, list(grupos = grupos, campos = campos), envir = registros)
+    clave
+  }
+  for (t in unlist(esquema$recursos)) compilar(list(tipo = t, prefijo = ""))
+  .fhirviews$plan_validacion_r <- registros
+  registros
+}
+
+validar_nodo_mapeado <- function(r, nodo, plan, fila, prefijo = "") {
+  nombres_r <- names(r)
+  for (g in nodo$grupos) {
+    if (!g$es_eleccion) {
+      if (!(g$variantes %in% nombres_r)) {
+        error_mapeo("Falta un campo obligatorio o hay tipos de eleccion incompatibles.",
+                    fila, paste0(prefijo, g$nombre))
+      }
+    } else {
+      n_eleg <- sum(g$variantes %in% nombres_r)
+      if ((g$min > 0L && n_eleg == 0L) || n_eleg > 1L) {
+        error_mapeo("Falta un campo obligatorio o hay tipos de eleccion incompatibles.",
+                    fila, paste0(prefijo, g$nombre))
+      }
+    }
+  }
+  for (nombre in nombres_r) {
+    if (nombre == "resourceType") next
+    def <- get0(nombre, envir = nodo$campos, inherits = FALSE)
+    if (is.null(def)) error_mapeo("Campo FHIR desconocido.", fila, paste0(prefijo, nombre))
+    val_campo <- r[[nombre]]
+    valores <- if (def$repetido) val_campo else list(val_campo)
+    n_val <- length(valores)
+    if (n_val < def$min || n_val > def$max) {
+      error_mapeo("Cardinalidad FHIR incompatible.", fila, paste0(prefijo, nombre))
+    }
+    if (!is.null(def$vinculo) || def$es_referencia) {
+      campo <- paste0(prefijo, nombre)
+      for (v in valores) {
+        if (!is.null(def$vinculo)) validar_vinculo_plan(v, def$vinculo, fila, campo)
+        if (def$es_referencia) validar_referencia_mapeo(v, def$destinos, fila, campo)
+      }
+    }
+    if (!is.null(def$siguiente)) {
+      sub_nodo <- plan[[def$siguiente]]
+      sub_prefijo <- paste0(prefijo, nombre, ".")
+      for (v in valores) validar_nodo_mapeado(v, sub_nodo, plan, fila, sub_prefijo)
     }
   }
 }
 
-validar_vinculo_mapeo <- function(valor, elemento, fila, campo) {
-  vinculo <- elemento$vinculo
-  if (is.null(vinculo) || !identical(vinculo$fuerza, "required")) return(invisible(NULL))
-  tipo <- elemento$tipo
-  if (identical(tipo, "CodeableConcept")) {
+validar_recurso_mapeado <- function(r, ctx, fila, prefijo = "") {
+  plan <- plan_validacion_mapeo()
+  clave <- paste(ctx$tipo, ctx$prefijo, sep = "|")
+  nodo <- get0(clave, envir = plan, inherits = FALSE)
+  if (is.null(nodo)) error_mapeo("Campo FHIR desconocido.", fila, prefijo)
+  validar_nodo_mapeado(r, nodo, plan, fila, prefijo)
+}
+
+validar_vinculo_plan <- function(valor, vinculo, fila, campo) {
+  if (vinculo$es_cc) {
     valores <- valor$coding %||% list()
     if (!length(valores) || !any(vapply(valores, function(x) !is.null(x$code), logical(1)))) {
       error_mapeo("El binding requerido necesita al menos un Coding con code; text no lo sustituye.", fila, campo)
     }
-  } else if (identical(tipo, "Coding")) valores <- list(valor) else valores <- list(list(code = valor))
-  # Un ValueSet externo o con filtros no se sustituye por una lista parcial.
-  if (is.null(vinculo$codigos)) return(invisible(NULL))
-  coincide <- function(coding) {
-    if (is.null(coding$code)) return(FALSE)
-    any(vapply(vinculo$codigos, function(codigo) {
-      mismo_codigo <- if (isTRUE(codigo$caseSensitive)) identical(coding$code, codigo$code) else
-        identical(tolower(coding$code), tolower(codigo$code))
-      mismo_sistema <- !tipo %in% c("Coding", "CodeableConcept") ||
-        identical(coding$system, codigo$system)
-      mismo_codigo && mismo_sistema
-    }, logical(1)))
+    if (vinculo$sin_codigos) return(invisible(NULL))
+    for (coding in valores) {
+      cod <- coding$code
+      sys <- coding$system
+      if (is.character(cod) && length(cod) == 1L && is.character(sys) && length(sys) == 1L) {
+        if ((length(vinculo$cs_code) && any(vinculo$cs_code == cod & vinculo$cs_sys == sys)) ||
+            (length(vinculo$ci_code) && any(vinculo$ci_code == tolower(cod) & vinculo$ci_sys == sys))) {
+          return(invisible(NULL))
+        }
+      }
+    }
+  } else if (vinculo$es_coding) {
+    if (vinculo$sin_codigos) return(invisible(NULL))
+    cod <- valor$code
+    sys <- valor$system
+    if (is.character(cod) && length(cod) == 1L && is.character(sys) && length(sys) == 1L) {
+      if ((length(vinculo$cs_code) && any(vinculo$cs_code == cod & vinculo$cs_sys == sys)) ||
+          (length(vinculo$ci_code) && any(vinculo$ci_code == tolower(cod) & vinculo$ci_sys == sys))) {
+        return(invisible(NULL))
+      }
+    }
+  } else {
+    if (vinculo$sin_codigos) return(invisible(NULL))
+    if (is.character(valor) && length(valor) == 1L) {
+      if ((length(vinculo$cs_code) && valor %in% vinculo$cs_code) ||
+          (length(vinculo$ci_code) && tolower(valor) %in% vinculo$ci_code)) {
+        return(invisible(NULL))
+      }
+    }
   }
-  if (!any(vapply(valores, coincide, logical(1)))) {
-    error_mapeo("El codigo o par system/code no pertenece al ValueSet requerido {.val {vinculo$valueSet}}.",
-                fila, campo)
-  }
-  invisible(NULL)
+  error_mapeo("El codigo o par system/code no pertenece al ValueSet requerido {.val {vinculo$valueSet}}.",
+              fila, campo)
+}
+
+validar_vinculo_mapeo <- function(valor, elemento, fila, campo) {
+  v <- compilar_vinculo_mapeo(elemento$vinculo, elemento$tipo)
+  if (is.null(v)) return(invisible(NULL))
+  validar_vinculo_plan(valor, v, fila, campo)
 }
 
 validar_destino_referencia <- function(tipo, destinos, fila = NULL, campo) {
-  destinos <- unlist(destinos, use.names = FALSE)
-  if (!isTRUE(motor_actual()$es_recurso(tipo)) ||
+  if (is.list(destinos)) destinos <- unlist(destinos, use.names = FALSE)
+  if (!es_recurso_mapeo(tipo) ||
       (length(destinos) && !"Resource" %in% destinos && !tipo %in% destinos)) {
     error_mapeo("El tipo {.val {tipo}} no es un destino FHIR permitido para esta referencia.", fila, campo)
   }
@@ -554,7 +811,7 @@ validar_referencia_mapeo <- function(referencia, destinos, fila, campo) {
   declarada <- referencia$type
   if (!is.null(declarada)) {
     declarada <- sub("^http://hl7.org/fhir/StructureDefinition/", "", declarada)
-    if (!grepl("^[A-Z][A-Za-z0-9]+$", declarada)) declarada <- NULL
+    if (!grepl("\\A[A-Z][A-Za-z0-9]+\\z", declarada, perl = TRUE)) declarada <- NULL
   }
   literal <- referencia$reference
   tipo <- NULL
@@ -562,17 +819,26 @@ validar_referencia_mapeo <- function(referencia, destinos, fila, campo) {
     if (startsWith(literal, "#")) {
       error_mapeo("No se construyen referencias a recursos contained.", fila, paste0(campo, ".reference"))
     }
-    patron <- "([A-Z][A-Za-z0-9]+)/[A-Za-z0-9.-]{1,64}(/_history/[A-Za-z0-9.-]{1,64})?$"
-    absoluto <- grepl("^https?://", literal)
-    relativo <- !grepl("^[A-Za-z][A-Za-z0-9+.-]*:", literal)
-    if (absoluto || relativo) {
-      m <- regmatches(literal, regexec(paste0(if (absoluto) "^https?://.+/" else "^", patron), literal))[[1]]
-      if (length(m)) tipo <- m[2] else if (relativo) {
+    if (!grepl(":", literal, fixed = TRUE)) {
+      if (grepl("\\A[A-Z][A-Za-z0-9]+/[A-Za-z0-9.-]{1,64}(/_history/[A-Za-z0-9.-]{1,64})?\\z",
+                literal, perl = TRUE)) {
+        tipo <- sub("/.*$", "", literal, perl = TRUE)
+      } else {
         error_mapeo("Una referencia relativa debe tener la forma Tipo/id.", fila, paste0(campo, ".reference"))
       }
+    } else if (startsWith(literal, "https://") || startsWith(literal, "http://")) {
+      m <- regmatches(literal, regexec(
+        "\\Ahttps?://.+/([A-Z][A-Za-z0-9]+)/[A-Za-z0-9.-]{1,64}(/_history/[A-Za-z0-9.-]{1,64})?\\z",
+        literal, perl = TRUE))[[1]]
+      if (length(m)) tipo <- m[2]
+    } else if (!grepl("\\A[A-Za-z][A-Za-z0-9+.-]*:", literal, perl = TRUE)) {
+      error_mapeo("Una referencia relativa debe tener la forma Tipo/id.", fila, paste0(campo, ".reference"))
     }
   }
-  for (t in unique(c(tipo, declarada))) validar_destino_referencia(t, destinos, fila, campo)
+  if (!is.null(tipo)) validar_destino_referencia(tipo, destinos, fila, campo)
+  if (!is.null(declarada) && !identical(declarada, tipo)) {
+    validar_destino_referencia(declarada, destinos, fila, campo)
+  }
   if (!is.null(tipo) && !is.null(declarada) && tipo != declarada) {
     error_mapeo("Reference.type no coincide con el tipo de la referencia literal.", fila, campo)
   }

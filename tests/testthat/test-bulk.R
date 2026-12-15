@@ -433,3 +433,28 @@ test_that("la validacion por bloques acepta gzip y detecta errores tardios", {
   expect_error(validar_archivo_exportacion(archivo, "Patient"),
                class = "fhirviews_error_exportacion")
 })
+
+test_that("descargar_archivo renueva el token OAuth una vez ante HTTP 401", {
+  renovar_llamadas <- logical()
+  local_mocked_bindings(token_acceso = function(con, renovar = FALSE) {
+    renovar_llamadas <<- c(renovar_llamadas, renovar)
+    if (renovar) "token-nuevo" else "token-caducado"
+  })
+  intentos <- 0L
+  p <- simular(function(req, ruta) {
+    intentos <<- intentos + 1L
+    auth <- httr2::req_get_headers(req, "reveal")$Authorization
+    if (identical(auth, "Bearer token-caducado")) {
+      return(respuesta_fhir(oo("token expirado"), 401L))
+    }
+    ndjson(paciente("p1"))
+  })
+  con <- con_simulada()
+  con$auth <- list(tipo = "cliente", id = "c1")
+  archivo <- withr_tempfile(".ndjson")
+  descargar_archivo(con, paste0(base, "/archivos/p.ndjson"), archivo,
+                    con_token = TRUE, tipo = "Patient", conteo = 1L)
+  expect_identical(intentos, 2L)
+  expect_identical(renovar_llamadas, c(FALSE, TRUE))
+  expect_identical(fhir_recursos(archivo)[[1]]$id, "p1")
+})

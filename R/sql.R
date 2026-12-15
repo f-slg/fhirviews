@@ -169,23 +169,29 @@ vista_ejecutar_duckdb <- function(archivos, vista, con_db = NULL,
   }
   vista <- vista_leer(vista)
   propia <- is.null(con_db)
+  completa <- FALSE
   if (propia) {
     con_db <- conectar_duckdb()
-    if (is.null(tabla) && !diferido) {
-      on.exit(DBI::dbDisconnect(con_db), add = TRUE)
-    }
+    on.exit(
+      if ((is.null(tabla) && !diferido) || !completa) DBI::dbDisconnect(con_db),
+      add = TRUE
+    )
   }
   cargar_json_duckdb(con_db)
   if (!is.character(archivos) || son_recursos_texto(archivos)) {
     archivos <- escribir_ndjson_temporal(archivos)
-    if (!diferido) on.exit(unlink(archivos), add = TRUE)
+    on.exit(if (!diferido || !completa) unlink(archivos), add = TRUE)
   }
   trad <- traducir_vista(vista, origen_sql(archivos))
   if (diferido) {
     final <- sql_final(con_db, trad, sprintf("(%s)", unclass(trad$sql)))
-    return(dplyr::tbl(con_db, dplyr::sql(final$sql)))
+    res <- dplyr::tbl(con_db, dplyr::sql(final$sql))
+    completa <- TRUE
+    return(res)
   }
-  ejecutar_traduccion(con_db, trad, tabla)
+  res <- ejecutar_traduccion(con_db, trad, tabla)
+  completa <- TRUE
+  if (!is.null(tabla)) invisible(res) else res
 }
 
 # --- Ejecución ---------------------------------------------------------------
