@@ -35,12 +35,12 @@ La respuesta, como
 ``` r
 con <- fhir_conectar("https://hapi.fhir.org/baseR4")
 fhir_ejecutar_texto("GET Patient?_summary=count", con)
-#> <fhir_respuesta> 200 · Bundle (searchset, total 45359, 0 entradas)
+#> <fhir_respuesta> 200 · Bundle (searchset, total 45576, 0 entradas)
 #> {
 #>   "resourceType": "Bundle",
-#>   "id": "167bf5b1-9073-4d94-bec1-6fd92f675d45",
+#>   "id": "f77185e5-f56c-4a18-ae3f-6841a25809bd",
 #>   "meta": {
-#>     "lastUpdated": "2026-12-22T23:01:12.252-05:00",
+#>     "lastUpdated": "2026-12-23T16:37:37.432-05:00",
 #>     "tag": [
 #>       {
 #>         "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationValue",
@@ -50,7 +50,7 @@ fhir_ejecutar_texto("GET Patient?_summary=count", con)
 #>     ]
 #>   },
 #>   "type": "searchset",
-#>   "total": 45359
+#>   "total": 45576
 #> }
 
 fhir_ejecutar_texto('

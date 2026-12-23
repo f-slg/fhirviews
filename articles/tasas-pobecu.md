@@ -319,11 +319,11 @@ data.frame(
   commit = vapply(instalados, commit_de, character(1)),
   row.names = NULL
 )
-#>     paquete    version  commit
-#> 1 fhirviews 0.5.0.9003 42e7101
-#> 2    pobecu      0.5.0 be56f50
-#> 3    geoecu      0.5.0    RSPM
-#> 4        sf      1.1.4    RSPM
+#>     paquete version  commit
+#> 1 fhirviews   0.5.1 57261b8
+#> 2    pobecu   0.5.0 be56f50
+#> 3    geoecu   0.5.0    RSPM
+#> 4        sf   1.1.4    RSPM
 R.version.string
 #> [1] "R version 4.6.2 (2026-10-29)"
 ```
