@@ -1,3 +1,17 @@
+# fhirviews (development version)
+
+* `fhir_desde_tabla()` prepara el mapa y las reglas de validacion una sola
+  vez por llamada, en lugar de repetir ese trabajo en cada fila. Los enteros,
+  los decimales y las constantes conservan el mismo tipo que al leer el JSON
+  con `fhir_recursos()`.
+* `vista_ejecutar_duckdb()` cierra la conexion que abre y borra su archivo
+  temporal cuando la consulta falla, tambien con `tabla` o `diferido = TRUE`.
+  Con `tabla`, el resultado se devuelve de forma invisible.
+* El motor SQL obtiene el modelo R4 del motor V8 ya abierto y no crea un
+  segundo contexto.
+* La descarga de archivos de Bulk Data renueva el token de SMART on FHIR una
+  vez si el servidor responde 401.
+
 # fhirviews 0.5.1
 
 * Reenvio a CRAN. `Title` y `Description` solo usan comillas simples para
