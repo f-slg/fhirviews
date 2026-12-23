@@ -15,8 +15,23 @@
   cabeceras de la conexion a la direccion de estado aunque este fuera de la
   ruta base, siempre que sea del mismo esquema, servidor y puerto.
 * Un subconjunto como `recursos[1:10]` conserva los decimales originales
-  (`91.50`) cuando los recursos se leyeron de NDJSON o de un texto por
-  recurso. Con Bundles y resultados de `fhir_buscar()` se descartan aun.
+  (`91.50`), tambien si los recursos vienen de Bundles, arreglos JSON o
+  `fhir_buscar()`. Los Bundles se separan una sola vez, al extraer el primer
+  subconjunto.
+* `vista_ejecutar()` con rutas o texto JSON y `vista_ejecutar_lotes()` leen
+  los recursos una sola vez, directamente en V8, sin crear antes listas de R.
+* Nueva `fhir_desde_sql_lotes()`: construye recursos FHIR desde una consulta
+  SQL por bloques y los entrega a una funcion o los escribe en NDJSON, sin
+  reunir todos los recursos en memoria. Comprueba que los `id` sean unicos en
+  toda la consulta, informa la fila global de los errores y solo reemplaza el
+  archivo de salida si la consulta termina bien. Con duckdb, el controlador
+  trae primero a R la tabla completa de la consulta.
+* `fhir_actualizar()` admite `version` para enviar `If-Match` y no
+  sobrescribir cambios ajenos; un conflicto (409 o 412) produce un error de
+  clase `fhirviews_error_version`. `fhir_crear()` admite `si_no_existe` para
+  la creacion condicional (`If-None-Exist`): si el recurso ya existia se
+  devuelve ese, con el atributo `creado = FALSE`, y si coinciden varios el
+  error es de clase `fhirviews_error_condicion`.
 * `repeat` ya no busca cada nodo en el vector completo, y las vistas cargan en
   V8 solo los tipos que usan si hay un texto por recurso. `vista_duckdb()`
   carga los recursos una sola vez para todas las vistas.

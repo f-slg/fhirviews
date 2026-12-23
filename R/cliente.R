@@ -433,10 +433,10 @@ fhir_actualizar <- function(con, recurso, version = NULL) {
   }
   conflicto <- function(e) {
     error_escritura(e, "fhirviews_error_version", c(
-      "No se actualiz\u00f3 el recurso: la versi\u00f3n del servidor ya no es la
-       {.val {version}}.",
-      "i" = "Otra persona o sistema pudo cambiarlo desde que lo le\u00edste. Vuelve a
-             leerlo con {.fn fhir_leer}, aplica tus cambios y env\u00edalo de nuevo."
+      "No se actualiz\u00f3 el recurso: el servidor inform\u00f3 un conflicto al
+       esperar la versi\u00f3n {.val {version}}.",
+      "i" = "Lo m\u00e1s probable es que otra persona o sistema lo cambiara desde que
+             lo le\u00edste. Vuelve a leerlo con {.fn fhir_leer}, aplica tus cambios y env\u00edalo de nuevo."
     ))
   }
   res <- if (is.null(version)) enviar() else {

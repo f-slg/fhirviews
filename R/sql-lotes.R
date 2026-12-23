@@ -24,6 +24,10 @@
 #' a medida que se piden; duckdb trae primero a R la tabla completa de la
 #' consulta, de modo que con DuckDB solo se ahorra la memoria de los recursos.
 #'
+#' SQLite permite valores de distinto tipo en una columna. RSQLite elige el
+#' tipo con las filas que lee y avisa si convierte otras, de modo que el
+#' resultado puede depender del bloque: fija el tipo con `CAST` en la consulta.
+#'
 #' @inheritParams fhir_mapa
 #' @param procesar Función que recibe los recursos de un bloque
 #'   ([fhir_recursos()]) y su número (`function(recursos, bloque)`). Su

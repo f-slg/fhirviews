@@ -378,7 +378,7 @@ test_that("un conflicto de version tiene clase propia y conserva las http", {
     expect_s3_class(e, "fhirviews_error_http")
     expect_identical(e$estado, estado)
     expect_identical(e$outcome$resourceType, "OperationOutcome")
-    expect_match(conditionMessage(e), "Otra persona")
+    expect_match(conditionMessage(e), "otra persona")
     expect_no_match(conditionMessage(e), "0102030405")
     # Sin `version` el error es el de siempre
     e <- expect_error(fhir_actualizar(con, paciente("p1")),

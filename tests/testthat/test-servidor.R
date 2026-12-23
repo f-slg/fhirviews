@@ -447,6 +447,34 @@ test_that("ciclo completo de escritura en un servidor de pruebas", {
                class = "fhirviews_error_http_410")
 })
 
+test_that("escritura condicional con If-Match e If-None-Exist", {
+  con <- fhir_conectar(servidor_escritura(), panel = FALSE)
+  valor <- marca_prueba()
+  condicion <- list(identifier = paste0(sis_prueba, "|", valor))
+  nuevo <- list(resourceType = "Patient", gender = "female",
+                identifier = list(list(system = sis_prueba, value = valor)))
+  uno <- fhir_crear(con, nuevo, si_no_existe = condicion)
+  on.exit(try(fhir_borrar(con, "Patient", uno$id), silent = TRUE), add = TRUE)
+  expect_true(attr(uno, "creado"))
+  otra_vez <- fhir_crear(con, nuevo, si_no_existe = condicion)
+  expect_false(attr(otra_vez, "creado"))
+  expect_identical(otra_vez$id, uno$id)
+
+  # El resultado se puede modificar y enviar tal cual
+  uno$birthDate <- "1985-03-12"
+  dos <- fhir_actualizar(con, uno, version = TRUE)
+  expect_false(identical(dos$meta$versionId, uno$meta$versionId))
+  uno$birthDate <- "1990-01-01"
+  expect_error(fhir_actualizar(con, uno, version = TRUE),
+               class = "fhirviews_error_version")
+  expect_identical(fhir_leer(con, "Patient", uno$id)$birthDate, "1985-03-12")
+
+  copia <- fhir_crear(con, nuevo)
+  on.exit(try(fhir_borrar(con, "Patient", copia$id), silent = TRUE), add = TRUE)
+  expect_error(fhir_crear(con, nuevo, si_no_existe = condicion),
+               class = "fhirviews_error_condicion")
+})
+
 test_that("transaccion, vistas con V8 y DuckDB y fhir_tabla con datos reales", {
   con <- fhir_conectar(servidor_escritura(), panel = FALSE)
   marca <- marca_prueba()
