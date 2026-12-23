@@ -53,8 +53,14 @@ flowchart TB
 
 ## Installation
 
-The client and the V8 engine require **R ≥ 4.1.0**. The repository is public and
-you can install the package from GitHub:
+The client and the V8 engine require **R ≥ 4.1.0**. Install the released
+version from CRAN:
+
+```r
+install.packages("fhirviews")
+```
+
+To try the development version, install from GitHub:
 
 ```r
 install.packages("pak")  # once
@@ -204,7 +210,7 @@ the transformation decisions explicit and easier to review.
 - **Local validation is structural.** Profiles and external terminology are
   checked on a server with `fhir_validar()`.
 
-Version 0.5.1 was submitted to CRAN on 29 November 2026. The
+Version 0.5.1 has been on [CRAN](https://CRAN.R-project.org/package=fhirviews) since 23 December 2026. The
 [status of each version](https://f-slg.github.io/fhirviews/articles/en-status-pilot.html) and the remaining work are in
 the documentation.
 
