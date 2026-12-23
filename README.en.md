@@ -5,6 +5,7 @@
 [Español](README.md) · **English**
 
 <!-- badges: start -->
+[![CRAN](https://www.r-pkg.org/badges/version/fhirviews)](https://CRAN.R-project.org/package=fhirviews)
 [![R-CMD-check](https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml)
 [![Documentation](https://github.com/f-slg/fhirviews/actions/workflows/pkgdown.yaml/badge.svg)](https://f-slg.github.io/fhirviews/)
 [![SQL on FHIR: 144/144](https://img.shields.io/badge/SQL%20on%20FHIR-144%2F144-2a78d6.svg)](#conformance-and-tests)
@@ -73,10 +74,10 @@ about omitted or aggregated columns.
 
 | Version or component | Status and use |
 |---|---|
-| **`0.5.1`** | Current GitHub version, resubmitted to CRAN on 29 November 2026 after fixing the `Title` and `Description` formatting. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalogue views; the DuckDB engine requires duckdb >= 1.5.5. No version DOI assigned yet. |
+| **`0.5.1`** | Stable version, published on [CRAN](https://CRAN.R-project.org/package=fhirviews) on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalogue views; the DuckDB engine requires duckdb >= 1.5.5. No version DOI assigned yet. |
 | **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending. |
 | **Archived `0.5.0.9000`** | Earlier source preserved in [Zenodo](https://doi.org/10.5281/zenodo.24238726). Its DOI identifies that specific archive. |
-| **`0.5.0`** | [GitHub release](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), submitted to CRAN on 7 November 2026 and returned to fix the description formatting; superseded by 0.5.1. Does not include SQL → FHIR. Consult the [official CRAN catalogue](https://cran.r-project.org/web/packages/available_packages_by_name.html) for publication. |
+| **`0.5.0`** | [GitHub release](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), submitted to CRAN on 7 November 2026 and returned to fix the description formatting; superseded by 0.5.1. Does not include SQL → FHIR. |
 | **Rust** | Optional CLI component selected by the user; R remains the default. Separate ZIPs for Linux x86_64, Windows x64 and macOS Intel/Apple Silicon, with SHA-256 and provenance. [Usage](#validation-with-the-optional-rust-component) · [Results and limits](#performance). |
 | **Federation and R4/R6** | Planned work, currently unavailable. [Remaining work and priorities](#remaining-work-and-priorities). |
 
@@ -137,12 +138,16 @@ the transformation decisions explicit and easier to review.
 
 ## Installation
 
-The client and the V8 engine require **R ≥ 4.1.0**. The repository is public and
-you can install from GitHub. If the maintainer gave you a `.tar.gz` file for the
-pilot, follow the [local installation](#pilot-and-local-documentation)
-instructions.
+The client and the V8 engine require **R ≥ 4.1.0**. Install the released
+version from CRAN:
 
-Install from GitHub:
+```r
+install.packages("fhirviews")
+```
+
+If the maintainer gave you a `.tar.gz` file for the pilot, follow the
+[local installation](#pilot-and-local-documentation) instructions. To try the
+development version, install from GitHub:
 
 ```r
 install.packages("pak")  # once
