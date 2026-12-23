@@ -103,6 +103,7 @@ reference:
   desc: Construir siete tipos de recurso R4 desde R o DBI, con validacion R o un componente Rust opcional.
   contents:
   - fhir_mapa
+  - fhir_desde_sql_lotes
   - fhir_escribir
   - fhir_componente_rust
 - title: Catálogo de vistas
