@@ -6,6 +6,7 @@
   la version corregida del taller aprende-fhir: la vacuna se llama dT y
   es un refuerzo contra tetanos y difteria, el cancer de mama usa el
   codigo C50.4 de la CIE-10 y el oncologo prescribe la quimioterapia.
+  Las vacunas se aplican el 28 de marzo de 2025, dentro de la campana.
   Los ids no cambian.
 
 ## fhirviews 0.5.0.9003

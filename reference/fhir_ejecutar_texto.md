@@ -38,9 +38,9 @@ fhir_ejecutar_texto("GET Patient?_summary=count", con)
 #> <fhir_respuesta> 200 · Bundle (searchset, total 45359, 0 entradas)
 #> {
 #>   "resourceType": "Bundle",
-#>   "id": "1e4ae947-4fd1-424f-bb06-111a2ffe40e1",
+#>   "id": "167bf5b1-9073-4d94-bec1-6fd92f675d45",
 #>   "meta": {
-#>     "lastUpdated": "2026-12-22T22:37:45.892-05:00",
+#>     "lastUpdated": "2026-12-22T23:01:12.252-05:00",
 #>     "tag": [
 #>       {
 #>         "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationValue",

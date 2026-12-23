@@ -99,7 +99,7 @@ vista_ejecutar(caso, r"-({
 })-")
 #>               encuentro             tipo                    inicio orden
 #> 1             encounter Medicina general 2025-03-20T07:15:00-05:00     0
-#> 2 vaccination-encounter             <NA> 2025-04-03T10:00:00-05:00     0
+#> 2 vaccination-encounter             <NA> 2025-03-28T10:00:00-05:00     0
 #> 3      nodule-encounter Medicina general 2025-04-22T08:00:00-05:00     0
 #>                         profesional
 #> 1  Dra. Andrea Lucía Salazar Moreno

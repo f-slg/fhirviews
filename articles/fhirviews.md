@@ -292,8 +292,8 @@ vista_ejecutar(caso, vista_crear("Immunization", c(
 #> 3       08e-immunization-td dT (tétanos y difteria, adultos) completed
 #>                       fecha                              razon_no_aplicada
 #> 1 2025-03-20T08:00:00-05:00 Precaución médica: enfermedad aguda con fiebre
-#> 2 2025-04-03T10:10:00-05:00                                           <NA>
-#> 3 2025-04-03T10:10:00-05:00                                           <NA>
+#> 2 2025-03-28T10:10:00-05:00                                           <NA>
+#> 3 2025-03-28T10:10:00-05:00                                           <NA>
 ```
 
 ## 7. Vistas listas para usar
