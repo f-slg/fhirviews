@@ -106,11 +106,44 @@ test_that("un subconjunto conserva el texto original y sus decimales", {
   expect_identical(attr(r[c(TRUE, FALSE, TRUE)], "fuente"), obs[c(1, 3)])
   expect_identical(attr(r[-1], "fuente"), obs[-1])
   expect_length(r[0], 0L)
-  # Fuera de rango no hay texto; un Bundle no tiene un texto por recurso
+  # Fuera de rango no hay texto
   expect_null(attr(r[3:4], "fuente"))
-  b <- fhir_recursos(sprintf(
-    '{"resourceType":"Bundle","entry":[{"resource":%s},{"resource":%s}]}',
-    obs[1], obs[2]))
-  expect_null(attr(b[1], "fuente"))
-  expect_identical(b[1][[1]]$id, "o1")
+})
+
+test_that("un subconjunto de Bundles o arreglos conserva los decimales", {
+  obs <- sprintf(paste0('{"resourceType":"Observation","id":"o%d",',
+                        '"valueQuantity":{"value":%d.50}}'), 1:4, 1:4)
+  bundle <- sprintf(paste0(
+    '{"resourceType":"Bundle","entry":[{"resource":%s},{"resource":null},',
+    '{"fullUrl":"x"},{"resource":%s}]}'), obs[1], obs[2])
+  arreglo <- sprintf("[%s,%s]", obs[3], obs[4])
+  r <- fhir_recursos(c(bundle, arreglo))
+  completa <- attr(r, "fuente")
+  expect_identical(attr(r[c(4, 1)], "fuente"), obs[c(4, 1)])
+  expect_identical(vapply(r[c(4, 1)], `[[`, "", "id"), c("o4", "o1"))
+  expect_identical(attr(r, "fuente"), completa)
+  expect_null(attr(r[4:5], "fuente"))
+
+  # Los Bundles se separan una sola vez, tambien entre copias
+  m <- motor_actual()
+  original <- m$recursos_json
+  llamadas <- 0L
+  m$recursos_json <- function(...) {
+    llamadas <<- llamadas + 1L
+    original(...)
+  }
+  .fhirviews$motores$v8 <- m
+  on.exit(.fhirviews$motores$v8$recursos_json <- original, add = TRUE)
+  x <- fhir_recursos(c(bundle, arreglo))
+  copia <- x
+  for (i in seq_along(x)) expect_identical(attr(x[i], "fuente"), obs[i])
+  expect_identical(attr(copia[2], "fuente"), obs[2])
+  expect_identical(llamadas, 1L)
+
+  # Al modificar la lista se descarta el texto; c() lo combina
+  copia[[1]] <- list(resourceType = "Patient", id = "p")
+  expect_null(attr(copia[1], "fuente"))
+  expect_identical(attr(x[1], "fuente"), obs[1])
+  unidos <- c(x, fhir_recursos(obs[1]))
+  expect_identical(attr(unidos[c(5, 2)], "fuente"), obs[c(1, 2)])
 })

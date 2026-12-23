@@ -56,7 +56,11 @@ var fhirviews = (function () {
     return v;
   });
 
+  // Queda en true si algun numero leido no cabe en un numero de R (1e999)
+  var hayNoFinitos = false;
+
   function numeroPreciso(texto) {
+    if (!Number.isFinite(Number(texto))) hayNoFinitos = true;
     return /[.eE]/.test(texto) ?
       fhirpath.FP_Decimal.getDecimal(texto) : Number(texto);
   }
@@ -424,6 +428,55 @@ var fhirviews = (function () {
         agregar(leerJSONPreciso(t));
       });
       return ids;
+    },
+
+    // Como cargarTextos(), pero solo guarda los recursos de un tipo. Devuelve
+    // {ids, n} (n: total de recursos), o null si algun elemento no es un
+    // recurso claro o hay numeros no finitos: R lo lee entonces por la via
+    // normal, que conserva sus reglas y sus errores.
+    cargarTipo: function (textos, tipo) {
+      var ids = [];
+      var n = 0;
+      var claro = true;
+      hayNoFinitos = false;
+      function objeto(x) {
+        return x !== null && typeof x === 'object' && !Array.isArray(x);
+      }
+      function agregarRecurso(r) {
+        if (!objeto(r) || typeof r.resourceType !== 'string') {
+          claro = false;
+          return;
+        }
+        n++;
+        if (r.resourceType === tipo) {
+          ids.push(nodos.length);
+          nodos.push(r);
+          raices.push(r);
+        }
+      }
+      function agregar(x) {
+        if (Array.isArray(x)) {
+          x.forEach(agregar);
+        } else if (objeto(x) && x.resourceType === 'Bundle') {
+          if (x.entry === undefined) return;
+          if (!Array.isArray(x.entry)) {
+            claro = false;
+            return;
+          }
+          x.entry.forEach(function (e) {
+            if (!objeto(e)) claro = false;
+            else if (e.resource !== undefined && e.resource !== null) {
+              agregarRecurso(e.resource);
+            }
+          });
+        } else {
+          agregarRecurso(x);
+        }
+      }
+      for (var i = 0; i < textos.length && claro; i++) {
+        agregar(leerJSONPreciso(textos[i]));
+      }
+      return claro && !hayNoFinitos ? {ids: ids, n: n} : null;
     },
 
     // Agrega recursos (texto JSON con un arreglo) y devuelve sus indices.
