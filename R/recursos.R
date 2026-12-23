@@ -54,21 +54,29 @@ fhir_recursos <- function(x) {
 
 # `fuente` guarda el texto JSON del que salieron los recursos (si se leyeron
 # de texto o de archivos) para que el motor lo use sin volver a convertirlos
-# a JSON. Modificar la lista lo descarta; extraer un subconjunto con `[` lo
-# conserva si hay un texto por recurso (`alineada`).
+# a JSON. Modificar la lista lo descarta; extraer un subconjunto con `[`
+# conserva el texto de cada recurso (ver fuente_por_recurso()).
 #
 # `alineada` indica que cada texto de `fuente` es exactamente un recurso, en
 # el mismo orden (no un Bundle ni un arreglo), y que se puede escribir tal cual
 # como una línea de NDJSON.
+#
+# Con Bundles o arreglos, `fuente_textos` es un entorno donde se guarda el texto
+# de cada recurso la primera vez que hace falta. Al ser un entorno, lo comparten
+# las copias del objeto (un bucle de x[i] separa los Bundles una sola vez) y se
+# libera con ellas.
 nuevo_fhir_recursos <- function(x, fuente = NULL, alineada = FALSE) {
   if (is.null(x)) x <- list()
   structure(unname(x), class = c("fhir_recursos", "list"), fuente = fuente,
-            fuente_alineada = if (!is.null(fuente)) isTRUE(alineada))
+            fuente_alineada = if (!is.null(fuente)) isTRUE(alineada),
+            fuente_textos = if (!is.null(fuente) && !isTRUE(alineada))
+              new.env(parent = emptyenv()))
 }
 
 sin_fuente <- function(x) {
   attr(x, "fuente") <- NULL
   attr(x, "fuente_alineada") <- NULL
+  attr(x, "fuente_textos") <- NULL
   x
 }
 
@@ -80,6 +88,23 @@ fuente_alineada <- function(x) {
     return(NULL)
   }
   fuente
+}
+
+# Texto JSON de cada recurso, separando los Bundles y arreglos de `fuente` si
+# hace falta, o NULL si no hay fuente o no corresponde con los recursos
+fuente_por_recurso <- function(x) {
+  textos <- fuente_alineada(x)
+  memoria <- attr(x, "fuente_textos")
+  if (!is.null(textos) || is.null(memoria)) {
+    return(textos)
+  }
+  if (is.null(memoria$listo)) {
+    textos <- tryCatch(motor_actual()$recursos_json(attr(x, "fuente")),
+                       error = function(e) NULL)
+    if (length(textos) == length(x)) memoria$textos <- textos
+    memoria$listo <- TRUE
+  }
+  memoria$textos
 }
 
 # Un recurso que no es Bundle (un texto que da exactamente ese recurso)
@@ -148,6 +173,33 @@ recursos_desde_texto <- function(x) {
                       alineada = es_recurso_suelto(datos))
 }
 
+# Textos JSON (recursos, Bundles o arreglos) de los que recursos_desde_texto()
+# sacaria los recursos, sin interpretarlos. NULL si la entrada no es clara o no
+# es valida: en ese caso fhir_recursos() decide o da el error.
+textos_json <- function(x) {
+  x <- x[!is.na(x)]
+  es_json <- grepl("^\\s*[[{]", x)
+  if (length(x) == 0L) {
+    return(NULL)
+  }
+  if (all(es_json)) {
+    return(x)
+  }
+  if (any(es_json) || !all(file.exists(x)) || any(dir.exists(x))) {
+    return(NULL)
+  }
+  partes <- lapply(x, function(ruta) {
+    lineas <- readLines(ruta, encoding = "UTF-8", warn = FALSE)
+    lineas <- lineas[nzchar(trimws(lineas))]
+    if (!length(lineas) ||
+        grepl("\\.ndjson(\\.gz)?$", ruta, ignore.case = TRUE)) {
+      return(lineas)
+    }
+    paste(lineas, collapse = "\n")
+  })
+  unlist(partes)
+}
+
 # Un recurso JSON por elemento (o por línea de NDJSON)
 recursos_ndjson <- function(lineas) {
   lineas <- lineas[nzchar(trimws(lineas))]
@@ -198,7 +250,7 @@ print.fhir_recursos <- function(x, ...) {
 
 #' @export
 `[.fhir_recursos` <- function(x, i) {
-  fuente <- fuente_alineada(x)[i]
+  fuente <- fuente_por_recurso(x)[i]
   # Un indice fuera de rango da recursos NULL, sin texto que conservar
   if (anyNA(fuente)) fuente <- NULL
   nuevo_fhir_recursos(unclass(sin_fuente(x))[i], fuente = fuente,

@@ -74,11 +74,13 @@ vista_ejecutar <- function(recursos, vista, validar = TRUE) {
 ejecutar_vista <- function(recursos, vista, validar = TRUE, convertir = NULL,
                            cargados = NULL) {
   vista <- vista_leer(vista, validar = validar)
-  if (is.null(cargados)) recursos <- fhir_recursos(recursos)
-
   m <- motor_actual()
   inicio <- m$tamano()
   on.exit(m$liberar(inicio), add = TRUE)
+  if (is.null(cargados) && is.character(recursos)) {
+    cargados <- cargar_textos_vista(textos_json(recursos), vista$resource, m)
+  }
+  if (is.null(cargados)) recursos <- fhir_recursos(recursos)
   entorno <- new.env(parent = emptyenv())
   entorno$m <- m
   entorno$constantes <- constantes_vista(vista$constant)
@@ -109,6 +111,21 @@ ejecutar_vista <- function(recursos, vista, validar = TRUE, convertir = NULL,
 
   filas <- ejecutar_partes(list(select = vista$select), ctx, entorno)
   armar_tabla(filas, vista, m, convertir)
+}
+
+# Carga en el motor los recursos de un tipo directamente desde su texto JSON,
+# sin crear antes las listas de R. Devuelve lo mismo que
+# cargar_recursos_vista() (solo con los recursos de ese tipo) y `n`, el total
+# de recursos; o NULL si hay que leerlos con fhir_recursos().
+cargar_textos_vista <- function(textos, tipo, m) {
+  if (is.null(textos) || is.null(m$cargar_textos)) {
+    return(NULL)
+  }
+  res <- m$cargar_textos(textos, tipo)
+  if (is.null(res)) {
+    return(NULL)
+  }
+  list(ids = res$ids, tipos = rep(tipo, length(res$ids)), n = res$n)
 }
 
 # Carga en el motor los recursos de los tipos que usan las vistas. Devuelve
