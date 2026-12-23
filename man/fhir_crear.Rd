@@ -6,9 +6,9 @@
 \alias{fhir_borrar}
 \title{Crear, actualizar y borrar recursos}
 \usage{
-fhir_crear(con, recurso)
+fhir_crear(con, recurso, si_no_existe = NULL)
 
-fhir_actualizar(con, recurso)
+fhir_actualizar(con, recurso, version = NULL)
 
 fhir_borrar(con, recurso, id = NULL)
 }
@@ -18,6 +18,19 @@ fhir_borrar(con, recurso, id = NULL)
 \item{recurso}{Para crear o actualizar: el recurso como lista de R, texto
 JSON o ruta a un archivo JSON. Para borrar: el tipo de recurso
 (\code{"Patient"}), una referencia (\code{"Patient/123"}) o el recurso mismo.}
+
+\item{si_no_existe}{Búsqueda opcional para crear el recurso solo si ninguno
+coincide (creación condicional, cabecera \code{If-None-Exist}). Una lista con
+nombre de parámetros, como en \code{\link[=fhir_buscar]{fhir_buscar()}}, por ejemplo
+\code{list(identifier = "http://ejemplo.org/cedula|0102030405")}, o el texto de
+la consulta ya codificado (\code{"identifier=..."}, sin el tipo de recurso). No
+se admite con un Bundle \code{transaction} o \code{batch}: ahí la condición va en
+\verb{entry[].request.ifNoneExist}.}
+
+\item{version}{Versión que se espera encontrar en el servidor (cabecera
+\code{If-Match}), para no sobrescribir cambios ajenos. \code{TRUE} usa el
+\code{meta.versionId} del propio recurso; también se puede dar la versión como
+texto o número. Con \code{NULL} (por defecto) no se comprueba.}
 
 \item{id}{Para borrar, el id del recurso, si \code{recurso} es solo el tipo.}
 }
@@ -40,6 +53,23 @@ permite.
 \item \code{fhir_borrar()} lo elimina (\verb{DELETE [base]/[tipo]/[id]}).
 }
 }
+\section{Escritura segura}{
+
+Con \code{version}, el servidor rechaza la actualización si el recurso cambió
+desde que se leyó, y se produce un error de clase
+\code{fhirviews_error_version} (códigos 409 o 412). Vuelve a leer el recurso,
+aplica los cambios y envíalo de nuevo.
+
+Con \code{si_no_existe}, si ya hay un recurso que coincide el servidor no crea
+otro y se devuelve el existente; el atributo \code{creado} del resultado indica
+si se creó (\code{TRUE}) o ya existía (\code{FALSE}). Si coinciden varios, se produce
+un error de clase \code{fhirviews_error_condicion} (código 412).
+
+Ambas opciones dependen de que el servidor las admita: uno que ignore las
+cabeceras escribe sin comprobar nada. Consulta su \code{CapabilityStatement}
+(\code{versioning} y \code{conditionalCreate}).
+}
+
 \examples{
 \dontshow{if (interactive() && fhir_disponible("http://localhost:8080/fhir")) withAutoprint(\{ # examplesIf}
 # Con un servidor HAPI local (por ejemplo, el del taller aprende-fhir)
@@ -54,6 +84,10 @@ paciente$id
 paciente$telecom <- list(list(system = "phone", value = "0991234567"))
 paciente <- fhir_actualizar(con, paciente)
 paciente$meta$versionId
+
+# Solo si nadie lo cambió desde que se leyó
+paciente$active <- TRUE
+paciente <- fhir_actualizar(con, paciente, version = TRUE)
 
 fhir_borrar(con, paciente)
 \dontshow{\}) # examplesIf}
