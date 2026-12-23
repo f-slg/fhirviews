@@ -66,14 +66,14 @@ fhir_vista(con, vista_crear("Patient", c(sexo = "gender",
                                          nacimiento = "birthDate")),
            `_count` = 10, max_paginas = 1)
 #>               id   sexo nacimiento
-#> 1  nhanes-116335   male 1964-07-15
-#> 2  nhanes-111523 female 1966-08-25
-#> 3  nhanes-114998   male 1945-12-19
-#> 4  nhanes-119765   male 1945-03-17
-#> 5  nhanes-121041   male 1983-06-27
-#> 6  nhanes-113082 female 1978-12-12
-#> 7  nhanes-114425 female 1982-11-09
-#> 8  nhanes-119155 female 1955-03-14
-#> 9  nhanes-111827   male 1985-11-09
-#> 10 nhanes-112919 female 1964-10-02
+#> 1  nhanes-121041   male 1983-06-27
+#> 2  nhanes-113082 female 1978-12-12
+#> 3  nhanes-114425 female 1982-11-09
+#> 4  nhanes-119155 female 1955-03-14
+#> 5  nhanes-111827   male 1985-11-09
+#> 6  nhanes-112919 female 1964-10-02
+#> 7  nhanes-114926 female 1964-06-16
+#> 8  nhanes-116466 female 2009-08-01
+#> 9  nhanes-120302 female 2008-02-17
+#> 10 nhanes-117292   male 1945-08-12
 ```

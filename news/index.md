@@ -1,5 +1,13 @@
 # Changelog
 
+## fhirviews (development version)
+
+- El caso clinico de ejemplo (`inst/extdata/caso_clinico.ndjson`) sigue
+  la version corregida del taller aprende-fhir: la vacuna se llama dT y
+  es un refuerzo contra tetanos y difteria, el cancer de mama usa el
+  codigo C50.4 de la CIE-10 y el oncologo prescribe la quimioterapia.
+  Los ids no cambian.
+
 ## fhirviews 0.5.0.9003
 
 - Nuevo candidato del piloto R4 con duckdb \>= 1.5.5 declarado tambien

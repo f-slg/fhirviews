@@ -289,7 +289,7 @@ vista_ejecutar(caso, vista_crear("Immunization", c(
 #>                          id                           vacuna    estado
 #> 1 08a-immunization-diferida             Influenza estacional  not-done
 #> 2          flu-immunization             Influenza estacional completed
-#> 3       08e-immunization-td Td (tétanos y difteria, adultos) completed
+#> 3       08e-immunization-td dT (tétanos y difteria, adultos) completed
 #>                       fecha                              razon_no_aplicada
 #> 1 2025-03-20T08:00:00-05:00 Precaución médica: enfermedad aguda con fiebre
 #> 2 2025-04-03T10:10:00-05:00                                           <NA>

@@ -272,7 +272,7 @@ merge(pacientes, diagnosticos, by.x = "id", by.y = "paciente",
 #> 2 patient Luis Alberto Paredes Cevallos male condition-cancer
 #>                                            diagnostico cie10     inicio
 #> 1 Intoxicación alimentaria bacteriana, no especificada A05.9 2025-03-17
-#> 2       Carcinoma ductal infiltrante de mama izquierda C50.9 2025-05-13
+#> 2       Carcinoma ductal infiltrante de mama izquierda C50.4 2025-05-13
 ```
 
 ## Validación
