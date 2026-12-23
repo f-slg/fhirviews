@@ -50,9 +50,27 @@ navbar:
         href: articles/tasas-pobecu.html
       - text: Servidores reales y grandes volúmenes
         href: articles/servidores-y-volumen.html
+      - text: Vistas, servidores FHIR y DuckDB
+        href: articles/vistas-servidores-y-duckdb.html
+      - text: De SQL a FHIR R4
+        href: articles/sql-a-fhir.html
       - text: -------
+      - text: Conformidad, pruebas y rendimiento
+        href: articles/conformidad-y-rendimiento.html
+      - text: Estado, alcance y piloto
+        href: articles/estado-y-piloto.html
       - text: Cómo funciona por dentro
         href: articles/arquitectura.html
+      - text: -------
+      - text: English
+      - text: Views, FHIR servers and DuckDB
+        href: articles/en-views-servers-duckdb.html
+      - text: From SQL to FHIR R4
+        href: articles/en-sql-to-fhir.html
+      - text: Conformance, tests and performance
+        href: articles/en-conformance-performance.html
+      - text: Status, scope and pilot
+        href: articles/en-status-pilot.html
     news:
       text: Novedades
       href: news/index.html

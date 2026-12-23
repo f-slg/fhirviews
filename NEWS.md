@@ -35,6 +35,8 @@
 * `repeat` ya no busca cada nodo en el vector completo, y las vistas cargan en
   V8 solo los tipos que usan si hay un texto por recurso. `vista_duckdb()`
   carga los recursos una sola vez para todas las vistas.
+* Los README en espanol e ingles se reducen a instalacion, ejemplos, funciones
+  y limites. El detalle pasa a cuatro articulos del sitio en cada idioma.
 
 # fhirviews 0.5.1
 

@@ -1,0 +1,469 @@
+---
+title: "From SQL to FHIR R4"
+description: >
+  Build seven FHIR R4 resource types from a table or a SQL query: mapping, decimals, examples per resource and the optional Rust validator.
+---
+
+[Español](sql-a-fhir.html) · **English**
+
+## From SQL to FHIR
+
+`fhir_desde_sql()` runs a query through an open **DBI** connection and builds
+resources according to a `fhir_mapa()`. `fhir_desde_tabla()` applies the same
+mapping to a `data.frame`. Supports **Patient, Observation, Encounter, Condition,
+Immunization, Specimen and DiagnosticReport from FHIR R4 4.0.1**.
+
+```mermaid
+flowchart LR
+    DB["DBI SQL query / data.frame"] --> M["fhir_mapa: columns, constants and references"]
+    M --> CHECK["Construct and check R4 structure"]
+    CHECK --> R["Patient, Observation, Encounter, Condition,<br/>Immunization, Specimen and DiagnosticReport"]
+    R --> J["JSON / NDJSON"]
+    R --> V["ViewDefinition → table"]
+    R --> C["Profile validation with fhir_validar"]
+```
+
+SQL on FHIR defines a tabular **projection**. Rebuilding resources needs a
+separate mapping: filters, `first()`, `join()`, aggregation or omitted columns
+may discard information. An arbitrary `ViewDefinition` cannot be automatically
+reversed, and reconstruction of the original resource is not guaranteed.
+
+### Complete SQL example
+
+This uses an in-memory SQLite database and fictional data. Install `DBI` and
+`RSQLite` if needed. For DuckDB, PostgreSQL or SQL Server, use the corresponding
+DBI connection and adapt the query syntax. Function and argument names remain
+in Spanish.
+
+```r
+library(fhirviews)
+con_db <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+
+DBI::dbWriteTable(con_db, "pacientes", data.frame(
+  paciente_id = c("p1", "p2"), sexo = c("female", "male"),
+  nacimiento = c("1985-03-12", "2001-11-30"),
+  apellido = c("Paredes", "Salazar"), nombre = c("Ana", "Jorge")
+))
+DBI::dbWriteTable(con_db, "resultados", data.frame(
+  resultado_id = c("o1", "o2"), paciente_id = c("p1", "p2"),
+  valor = c("98.00", "131.0"), unidad = c("mg/dL", "mg/dL")
+))
+
+mapa_pacientes <- fhir_mapa("Patient", c(
+  id = "paciente_id", gender = "sexo", birthDate = "nacimiento",
+  "name[0].family" = "apellido", "name[0].given[0]" = "nombre"
+))
+pacientes <- fhir_desde_sql(con_db,
+  "SELECT * FROM pacientes ORDER BY paciente_id", mapa_pacientes)
+
+mapa_resultados <- fhir_mapa("Observation", c(
+  id = "resultado_id", "subject.reference" = "paciente_id",
+  "valueQuantity.value" = "valor", "valueQuantity.unit" = "unidad"
+), constantes = list(
+  status = "final", "code.text" = "Glucosa"
+), referencias = c("subject.reference" = "Patient"))
+observaciones <- fhir_desde_sql(con_db,
+  "SELECT * FROM resultados ORDER BY resultado_id", mapa_resultados)
+
+observaciones[[1]]$subject$reference  # "Patient/p1"
+vista_fhirpath(observaciones, "value.ofType(Quantity).value")  # 98, 131
+
+salida <- tempfile(fileext = ".ndjson")
+fhir_escribir(c(pacientes, observaciones), salida)
+fhir_escribir(observaciones, tempfile(fileext = ".json"), formato = "json")
+
+# Extract fields from the generated resources again
+vista <- vista_crear("Observation", c(
+  paciente = "subject.getReferenceKey(Patient)",
+  valor = "value.ofType(Quantity).value"
+))
+vista_ejecutar(salida, vista)
+#   id paciente valor
+# 1 o1       p1    98
+# 2 o2       p2   131
+
+# Bind values through the driver instead of interpolating SQL strings
+uno <- fhir_desde_sql(con_db,
+  "SELECT * FROM pacientes WHERE paciente_id = ?", mapa_pacientes,
+  parametros = list("p1"))
+DBI::dbDisconnect(con_db)
+```
+
+Parameter placeholders depend on the driver: SQLite/DuckDB use `?`, whereas
+RPostgres uses `$1`. Joins, filters and code translations belong in the query
+or preprocessing. `status = "final"` and the measurement name are explicit
+choices for this example, not defaults. Supply the appropriate code systems,
+codes and units for your actual data and profiles.
+
+### Large queries in blocks
+
+`fhir_desde_sql_lotes()` applies the same mapping to blocks of rows. It writes
+NDJSON or hands each block to a function, without holding every resource in
+memory:
+
+```r
+fhir_desde_sql_lotes(con_db,
+  "SELECT * FROM resultados ORDER BY resultado_id", mapa_resultados,
+  archivo = "observaciones.ndjson", tamano_lote = 1000)
+```
+
+Each `id` must be unique across the whole query, and errors report the global
+row. The target file is replaced only if the query finishes successfully. With
+DuckDB the saving is smaller, because its driver first brings the full table
+into R. In SQLite, use `CAST` to fix the type of columns that mix types.
+
+### Mapping rules
+
+| Element | Behaviour |
+|---|---|
+| `campos` | Named character vector: names are FHIR JSON destinations, values are source column names. |
+| `constantes` | Named list of fixed values. Destinations cannot overlap with `campos`. |
+| `referencias` | `.reference` destination → target resource type; the key `p1` becomes `Patient/p1`. Supply keys, not URLs or prefixed references. |
+| `name[0].family` | Zero-based indices. Repeating elements require an index. |
+| `name[0].given[]` | Primitive collection from a list-column. |
+| `result[].reference` | Reference collection from a list-column. Preserves order and duplicates and omits missing values; supports `referencias = c("result[].reference" = "Observation")`. Cannot share fields or indices under the same array. |
+| Choice elements | Use concrete JSON names such as `valueQuantity.value` and `deceasedBoolean`; mappings do not evaluate FHIRPath. |
+| `NA`, `NULL`, `""`, empty collections | Omitted. Empty objects and positions are compacted; indices identify construction positions, not persistent `null` gaps. |
+| `id` | Must be mapped, valid and unique in the result. Safe integers are converted to text. |
+| Booleans and integers | Require logical or in-range integral values. Strings such as `"false"` are not coerced and `1.7` is not truncated. |
+| Dates | Accept valid partial FHIR dates and `Date`. `Date` retains date precision for `date` and `dateTime`; instants require a time. Date-times with a time require a timezone; `POSIXct`/`POSIXlt` become UTC. |
+| Errors | Class `fhirviews_error_mapeo`, with `fila` and `campo` when known. |
+
+For multiple given names, prepare one row per patient and a list-column:
+
+```r
+datos <- data.frame(id = "p1")
+datos$nombres <- list(c("Ana", "Lucía"))
+mapa <- fhir_mapa("Patient", c(id = "id", "name[0].given[]" = "nombres"))
+fhir_desde_tabla(datos, mapa)
+```
+
+Duplicate resource IDs are rejected rather than grouped or overwritten.
+Group multi-row query results before mapping them. A query with no rows
+produces zero resources.
+
+### Decimals, validation and output
+
+Decimal destinations accept numbers or **numeric JSON literals supplied as
+text**. `"1.00"` is written as the JSON number `1.00`, without quotes. If a DBI
+driver converts `DECIMAL(p,s)` to a double, trailing zeros have already been
+lost: select it as text using your database's `CAST`. Also use text for BIGINT
+identifiers outside the safe integer range. `NaN`, numeric infinities and
+incompatible conversions are rejected.
+
+`fhir_escribir()` preserves the available original JSON literals and replaces
+the output file. NDJSON contains one resource per line; `formato = "json"`
+contains an array, not a transaction Bundle. Editing the R resource lists
+discards their original source; lost decimal scale cannot be recovered from
+ordinary R numbers. Conversion does not send resources to a FHIR server.
+
+When reading resources back from a server, use the source-preserving mode.
+The default read returns an ordinary R list and does not retain decimal scale:
+
+```r
+# con_fhir is a connection created with fhir_conectar()
+originales <- fhir_leer(con_fhir, "Observation", "o1", como_recursos = TRUE)
+vista_fhirpath(originales, "value.ofType(Quantity).value.lowBoundary()")
+fhir_escribir(originales, tempfile(fileext = ".ndjson"))
+```
+
+`como_recursos = TRUE` returns a `fhir_recursos` collection. The default stays
+an ordinary list for compatibility. `72.00` cannot be recovered from a list
+that has already converted it to `72`.
+
+Local checks cover paths, types, cardinalities, required base elements,
+incompatible choice fields, reference targets and **required** bindings that
+can be fully enumerated from the R4 package. These include `Patient.gender`,
+`Observation.status`, `Encounter.status`, `Immunization.status`, Condition clinical and verification
+statuses, and nested fields such as `HumanName.use`. `Coding` and
+`CodeableConcept` need a `system`/`code` pair from the ValueSet. Additional
+translations are allowed when at least one pair matches. Required
+CodeableConcepts need coding; `text` does not replace it. Extensible,
+preferred and example bindings retain their flexibility; `Encounter.class`
+is extensible.
+
+The generator records the source version and SHA256 and retains bindings
+and `Reference` targets. Sets containing filters, imports or external sources
+are left to the terminology server; a partial list is never treated as
+complete. References check declared targets, identifiable types in `Type/id`
+or absolute URLs, and consistency with `Reference.type`. External identifiers
+and URN references need server-side existence and resolution checks.
+
+**These are not full FHIR validation**: use `fhir_validar(con, recurso,
+perfil = "canonical-URL")` to check profiles, invariants and terminologies
+with your selected server.
+
+`fhir_desde_sql()` collects the full query result in memory and leaves the
+connection open for its caller to close. Automatic row grouping, `contained` resources, bulk upload
+and `StructureMap` translation are outside this first version. An executable
+example is installed at `system.file("examples", "sql-a-fhir.R", package =
+"fhirviews")`.
+
+### Encounters and diagnoses from SQL
+
+`Encounter` requires `status` and `class`. The base `Condition` snapshot
+requires `subject`; its invariants and profiles may require additional
+elements. Clinical and verification statuses are CodeableConcepts and need
+their system and code. Status values come from the source or from explicit
+mapping constants. The `estado` source column represents different vocabularies
+in the two resources: for example, `finished` for Encounter and `active` for
+Condition.
+
+The complete executable example creates fictional SQLite tables, runs bound
+queries, declares clinical and verification codes and Reference.type, writes
+NDJSON and reconstructs a linked diagnosis table:
+
+```r
+source(system.file("examples", "encuentros-diagnosticos.R", package = "fhirviews"))
+#   id paciente encuentro estado
+# 1 c1       p1        e1 active
+```
+
+Use one query row per encounter and one per diagnosis. Patients can be
+referenced by several resources; rows of the same resource still require
+unique IDs. Persist referenced resources first or use an appropriate
+transaction. Check base or project profiles with `fhir_validar()` before
+using the output with your server.
+
+### Immunizations from SQL
+
+`Immunization` represents a recorded vaccination event. The mapper requires
+an ID unique per row, plus the R4 mandatory elements:
+
+| Element | Construction rule |
+|---|---|
+| `status` | Exact code: `completed`, `not-done` or `entered-in-error`. |
+| `vaccineCode` | CodeableConcept describing the vaccine. The base binding is an example; project profiles can require a particular system and catalogue. |
+| `patient.reference` | Must target Patient; Group and other types are rejected. |
+| `occurrenceDateTime` or `occurrenceString` | Exactly one variant is required. The first carries a valid FHIR date/time; the second preserves a textual description of the date. |
+| `encounter.reference` | Optional; targets Encounter. |
+| `protocolApplied[0].doseNumberPositiveInt` or `doseNumberString` | Each protocolApplied entry needs exactly one dose-number variant. Integers must be positive; text is not implicitly converted to integers. |
+| `doseQuantity` | SimpleQuantity; comparator is prohibited. Numeric text such as `"0.50"` retains decimal scale. |
+| `primarySource` | Explicit logical value. The mapper does not infer source provenance or implicitly turn 0/1 or strings into booleans. |
+
+SimpleQuantity restrictions apply in their type context, including doseQuantity
+and Range endpoints. General Quantity fields retain their allowed comparators.
+Date values retain `YYYY-MM-DD` precision in occurrenceDateTime; POSIXct values
+are converted to UTC. Fill only one of the two occurrence variants and one of
+the two dose-number variants.
+
+The complete SQLite example creates Patient and Encounter, runs SQL queries,
+constructs two Immunizations, writes NDJSON and returns date, textual date,
+quantity and dose number as separate table columns:
+
+```r
+source(system.file("examples", "inmunizaciones-sql.R", package = "fhirviews"))
+```
+
+The example declares `primarySource = TRUE` because both fictional records
+come from the primary source. Status does not automatically fill or remove
+dates, dose quantities or reasons. Vaccine codes are fictional and use
+`https://example.org/fhir/CodeSystem/vacunas`. Actual systems, codes and units
+must match the data source and project profiles.
+
+Optional objects need consistent missing values. The example computes
+`encounter.type` with SQL CASE so it is absent when the encounter is absent;
+quantity value, unit and system are all absent when no quantity is supplied.
+A nested constant creates that content in every row. References containing
+only type are rejected; reference, identifier or display is required. If SQLite returns
+boolean indicators as integers, validate that they contain only 0, 1 or NA,
+explicitly convert them to logical values in R and use fhir_desde_tabla().
+Drivers returning native booleans can use them directly in fhir_desde_sql().
+
+The existing `vista_plantilla("inmunizaciones")` catalogue view is also tested.
+Its date column selects the dateTime variant; the example adds fecha_texto
+using `occurrence.ofType(string)` to retain the textual variant as well.
+
+Use fhir_validar() with
+`http://hl7.org/fhir/StructureDefinition/Immunization` or the project's
+canonical profile. Invariants and clinical terminology need this validation;
+for example, education entries must include documentType or reference under
+R4 invariant imm-1.
+
+### Specimens and diagnostic reports
+
+`Specimen` supports clinical and environmental samples. In base R4, `status`
+and `subject` are optional; when status is supplied its ValueSet is checked,
+and the source may be Patient, Group, Device, Substance or Location. The
+mapper also checks `collection.collected[x]` choices and the targets of
+`parent`, `request`, `collection.collector` and additives. The constructor
+contract still requires an `id`.
+
+`DiagnosticReport` requires `status` and `code`. Its `subject` is optional
+in base R4; `result` references Observation and `specimen` references
+Specimen. The alternatives of `effective[x]` are mutually exclusive,
+`issued` requires an instant with a timezone, and each `media` entry needs
+`link`. Project profiles can require additional fields. Invariants and
+external terminology require `fhir_validar()`.
+
+Each report row can hold a variable number of references:
+
+```r
+informes <- data.frame(id = c("d1", "d2"))
+informes$resultados <- list(c("o1", "o2"), "o3")
+informes$muestras <- list("s1", c("s2", "s3"))
+mapa <- fhir_mapa("DiagnosticReport", c(
+  id = "id", "result[].reference" = "resultados", "specimen[].reference" = "muestras"
+), constantes = list(status = "final", "code.text" = "Fictitious report"),
+referencias = c("result[].reference" = "Observation", "specimen[].reference" = "Specimen"))
+recursos <- fhir_desde_tabla(informes, mapa)
+recursos[[1]]$result
+# list(list(reference = "Observation/o1"), list(reference = "Observation/o2"))
+```
+
+The map creates references; linked resources are constructed separately.
+Do not combine `result[].reference` with `result[0].display` or another
+destination under the same array. Other repeated complex objects still
+require explicit indices, such as `presentedForm[0].contentType` and
+`presentedForm[0].data`. Rows are not automatically grouped, and relationships
+between independent lists are not inferred. Reference collections preserve
+order and duplicates and omit missing values.
+
+The installed [laboratorio-r4.R example](https://github.com/f-slg/fhirviews/blob/main/inst/examples/laboratorio-r4.R)
+creates fictitious DuckDB tables, constructs Patient, Specimen, two Observation
+resources and DiagnosticReport through SQL queries, and compares three views
+between V8 and DuckDB. Result and specimen lists come from SQL `list()`
+aggregations:
+
+```r
+source(system.file("examples", "laboratorio-r4.R", package = "fhirviews"))
+ejemplo <- laboratorio_r4()
+ejemplo$tablas$resultados  # two rows, one for each referenced Observation
+fhir_escribir(ejemplo$recursos, tempfile(fileext = ".ndjson"))
+```
+
+The HAPI integration requires base-profile validation, persistence, retrieval,
+and matching references and tables. It also requires rejection of invalid
+statuses, targets, required fields and `media` entries. Literals `5.00`,
+`72.00` and `13.50` retain their scale in output and boundary calculations.
+
+### Validation with the optional Rust component
+
+`fhir_componente_rust()` is available from **0.5.0.9002**. Prebuilt ZIPs are
+listed in the [HTTPS catalogue](https://f-slg.github.io/fhirviews/componentes/rust/catalogo.json).
+Consuming them needs no Cargo, rustc or Rtools. The ZIP contains the component;
+install the R package separately. The catalogue records the source commit,
+protocol, size and SHA-256 for each ZIP and links an immutable manifest.
+
+| Catalogue key | Executable | Consumer test platform |
+|---|---|---|
+| `linux-x86_64` | Linux x86_64, static musl; no glibc dependency | Ubuntu 22.04 |
+| `windows-x86_64` | Windows x64, statically linked C runtime | GitHub's Windows runner |
+| `macos-intel` | macOS Intel, minimum 15.0 | macOS 15 Intel |
+| `macos-apple-silicon` | macOS ARM64, minimum 15.0 | macOS 15 Apple Silicon |
+
+Download explicitly and check integrity **before extraction or execution**.
+Choose the key matching your operating system and architecture:
+
+```r
+catalogo <- jsonlite::fromJSON(
+  "https://f-slg.github.io/fhirviews/componentes/rust/catalogo.json",
+  simplifyVector = FALSE)
+plataforma <- "linux-x86_64" # or windows-x86_64, macos-intel, macos-apple-silicon
+p <- catalogo$plataformas[[plataforma]]
+stopifnot(!is.null(p), catalogo$contrato == "fhirviews-r4-validator/1")
+archivo <- tempfile(fileext = ".zip")
+utils::download.file(p$url, archivo, mode = "wb")
+conexion <- file(archivo, "rb")
+huella <- unclass(as.character(openssl::sha256(conexion)))
+close(conexion)
+stopifnot(identical(huella, p$sha256))
+destino <- tempfile("fhirviews-componente-")
+dir.create(destino)
+utils::unzip(archivo, exdir = destino)
+binario <- file.path(destino, p$directorio, p$ejecutable)
+Sys.chmod(binario, "0755")
+componente <- fhir_componente_rust(binario, fallback = FALSE)
+```
+
+This example uses a temporary directory; select a new persistent directory to
+keep the executable across sessions. ZIPs include `MANIFIESTO.json`,
+`SHA256SUMS`, `Cargo.lock`, licences and notices. SHA-256 checks integrity
+against the catalogue; executables are unsigned and not notarized. macOS
+security policies still apply; no automatic Gatekeeper or quarantine changes
+are made. See the [distribution and reproduction guide](https://github.com/f-slg/fhirviews/tree/main/data-raw/distribucion-rust).
+
+Alternatively, build [the component source](https://github.com/f-slg/fhirviews/tree/main/componentes/rust)
+with Cargo and rustc >= 1.75 and your platform's linker:
+
+```sh
+cargo build --release --locked --jobs 2 --manifest-path componentes/rust/Cargo.toml
+cargo test --locked --jobs 2 --manifest-path componentes/rust/Cargo.toml
+```
+
+```r
+componente <- fhir_componente_rust(
+  "componentes/rust/target/release/fhirviews-rust-validator",
+  fallback = FALSE, tiempo = 60L) # add .exe on Windows
+ejemplo_rust <- laboratorio_r4(componente = componente)
+stopifnot(identical(ejemplo$recursos, ejemplo_rust$recursos))
+# Also: fhir_desde_tabla(datos, mapa, componente = componente)
+#       fhir_desde_sql(db, sql, mapa, parametros, componente = componente)
+```
+
+Without `componente`, structural validation remains in R. Rust checks
+resources already constructed and primitive-typed by R: required fields,
+choices, cardinalities, enumerable bindings and reference targets. R retains
+type conversion, serialization and decimal handling. The component does not
+evaluate SQL on FHIR or FHIRPath, convert R4/R6 or replace profile validation.
+
+The CLI contract `fhirviews-r4-validator/1` checks capabilities, FHIR version,
+schema identity and resource counts. R prepares the plan once per session;
+each Rust process reads it. For invalid data, R reproduces the first error
+with its complete message, class, row and field. With `fallback = TRUE`, a
+missing executable, process failure, timeout or incompatible response causes
+a warning and validation in R. `FALSE` requires the component and raises
+`fhirviews_error_componente` for those failures.
+
+Communication uses local temporary files removed on completion; the
+component does not use the network. DBI results and constructed resources
+still reside entirely in R memory. Installing fhirviews does not download
+Rust or executables. The CLI avoids linking to R's ABI. Separate consumer
+jobs use the extracted executable and an installed R package with its tests,
+while blocking Cargo/rustc/rustup. Publication requires all four platforms
+to pass and preserves version-and-commit paths without replacing their bytes.
+Native integration within the R package remains future work.
+
+The [Helios review](https://github.com/f-slg/fhirviews/blob/main/data-raw/revision-helios-20261115.md)
+identifies useful design improvements: component interfaces, fixed schemas,
+incremental processing and version-specific capabilities. This development
+implements the optional interface and reference collections. Chunked DBI
+cursors, direct Arrow output and version adapters remain future work. The
+review compares documentation and code, without benchmarking against Helios.
+
+### Supported resources and next groups
+
+The reader and view engine already work with other FHIR resource types.
+Construction from SQL or tables supports **Patient, Observation, Encounter,
+Condition, Immunization, Specimen and DiagnosticReport**. Further resources are added in verified groups.
+
+| Status | Resources | Workflow |
+|---|---|---|
+| Supported | `Patient`, `Observation` | Patients and results with preserved decimal scale. |
+| Supported | `Encounter`, `Condition` | Patient → encounter → diagnosis, with references between them. |
+| Supported | `Immunization` | Patient → vaccination event, with an explicit vaccine, status and date. |
+| Supported from 0.5.0.9002 | `Specimen`, `DiagnosticReport` | Specimen → observations → report, with variable reference collections. |
+| Pending | `MedicationRequest`, `MedicationDispense` | Prescribing and dispensing, with explicit medication and dosage data. |
+| Pending, as needed | `Organization`, `Practitioner` | Institutions and professionals referenced by these resources. |
+
+This order prioritizes surveillance and can be adapted to the data source.
+The path, type, cardinality and choice-field engine already uses canonical
+**FHIR R4 4.0.1** snapshots. Adding a resource requires:
+
+1. Extending the explicit list in `data-raw/mapeo_r4.py`, retaining dependent
+   types, schema provenance, bindings and Reference targets.
+2. Reviewing which required bindings can be fully enumerated; external
+   terminology and project profiles need server validation.
+3. Testing required fields and choices. Immunization, for example, requires
+   status, vaccineCode, patient and one occurrence[x] variant.
+4. Designing object collections. Primitive lists and `[].reference` are
+   supported; other objects such as `dosageInstruction` need explicit
+   indices and rules relating their columns.
+5. Requiring valid and invalid cases and a reproducible SQL → FHIR →
+   base-profile $validate → persist and read → V8/DuckDB table round trip.
+   Add project profiles by canonical URL when available, and update examples
+   and documentation for each group.
+
+Pending resources remain unavailable to `fhir_mapa()`. References can point
+to valid R4 types already present on the server, such as Practitioner, even
+when this module does not yet construct them.

@@ -1,0 +1,295 @@
+---
+title: "Estado, alcance y piloto"
+description: >
+  Versiones, límites, cierre de R4, pendientes, protocolo del piloto y forma de citar cada archivo.
+---
+
+**Español** · [English](en-status-pilot.html)
+
+## Estado y versiones
+
+| Versión o componente | Estado y uso |
+|---|---|
+| **`0.5.1.9000`** | Versión de desarrollo, con los cambios posteriores a 0.5.1 descritos en las [novedades](https://f-slg.github.io/fhirviews/news/). |
+| **`0.5.1`** | Versión reenviada a CRAN el 29 de noviembre de 2026 tras corregir el formato de `Title` y `Description`. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb >= 1.5.5 para el motor DuckDB. Todavía sin DOI de versión propio. |
+| **Candidato de piloto `0.5.0.9003`** | El kit actualizado incluye los siete constructores R4 y evaluación bilingüe por alcance; siete tipos exige la tarea Specimen → Observation → DiagnosticReport. No requiere Rust. |
+| **Archivo `0.5.0.9000`** | Código anterior preservado en [Zenodo](https://doi.org/10.5281/zenodo.24238726). Su DOI identifica ese archivo concreto. |
+| **`0.5.0`** | [Lanzamiento de GitHub](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), enviado a CRAN el 7 de noviembre de 2026 y devuelto para corregir el formato de la descripción; lo sustituye 0.5.1. No incluye SQL → FHIR. Consulta el [catálogo oficial de CRAN](https://cran.r-project.org/web/packages/available_packages_by_name.html) para su publicación. |
+| **Rust** | Componente CLI opcional, seleccionado por el usuario; R sigue siendo la ruta predeterminada. ZIP independientes para Linux x86_64, Windows x64 y macOS Intel/Apple Silicon, con SHA-256 y procedencia. [Uso](sql-a-fhir.html#validación-con-el-componente-rust-opcional) · [Resultados y límites](conformidad-y-rendimiento.html#rendimiento). |
+| **Federación y R4/R6** | Trabajo previsto; todavía no disponible. [Pendientes y orden de trabajo](#pendientes-y-orden-de-trabajo). |
+
+La prioridad es cerrar R4 con el candidato instalado y un piloto externo.
+La lectura y las vistas pueden trabajar con otros recursos R4; la construcción
+desde SQL admite los siete tipos indicados; los perfiles propios necesitan validación adicional.
+Publicar en GitHub o Zenodo y ser aceptado por CRAN son procesos independientes.
+
+## Alcance y límites
+
+- **FHIR R4 y JSON.** El modelo incluido es R4; no se declara compatibilidad
+  con R5 ni con recursos XML.
+- **FHIRPath.** La evaluación ocurre en V8. La resolución remota con
+  `resolve()` está desactivada; las consultas de terminología se realizan con
+  las funciones `tx_*` antes de ejecutar la vista.
+- **Precisión y fechas.** La evaluación y salida JSON/NDJSON conservan los
+  literales decimales de la fuente original. Las columnas numéricas ordinarias
+  de R no conservan su escala; modificar recursos descarta su fuente JSON.
+  Las fechas quedan como texto ISO 8601 para admitir `2025` o `2025-03`.
+- **Memoria y esquema.** `vista_ejecutar()` reúne el resultado en memoria;
+  el procesamiento por bloques requiere que tu función gestione la salida.
+  Los avisos de conversión de tipos deben revisarse antes de persistir datos.
+- **DuckDB experimental.** El traductor SQL cubre un subconjunto de FHIRPath.
+  Contrasta tus vistas con V8 antes de llevarlas a gran escala.
+- **Capacidades del servidor.** SMART, `$validate`, terminología y `$export`
+  dependen de la configuración y los permisos del servidor conectado.
+
+Las propuestas y su seguimiento están en
+[GitHub Issues](https://github.com/f-slg/fhirviews/issues).
+
+## Estabilización de R4
+
+La próxima entrega consolidará **FHIR R4 4.0.1** con un alcance explícito.
+El candidato del piloto es `0.5.0.9003`; el kit actualizado entrega
+ese mismo archivo y prueba por separado el ejemplo de laboratorio. El archivo
+Zenodo de `0.5.0.9000` tiene un DOI propio, que no se transfiere a esta versión.
+Preparar el candidato no publica un lanzamiento ni emite otro DOI.
+
+| Componente | Alcance del cierre R4 |
+|---|---|
+| Cliente y vistas V8 | Recursos R4, paginación, autenticación y operaciones según las capacidades del servidor. |
+| Construcción desde tablas o DBI | Siete tipos: `Patient`, `Observation`, `Encounter`, `Condition`, `Immunization`, `Specimen` y `DiagnosticReport`; una fila por recurso y mapeos explícitos. |
+| Validación local | Tipos, cardinalidades, elecciones, fechas, destinos y bindings requeridos enumerables. Los controles léxicos de `code` y URI siguen las [reglas de primitivos R4](https://hl7.org/fhir/R4/datatypes.html#primitive). |
+| Perfiles y terminología | HAPI comprueba perfiles base; perfiles del proyecto, invariantes y terminología externa se contrastan con su entorno acordado. |
+| Motor DuckDB | Conserva la etiqueta experimental y el subconjunto FHIRPath documentado; se compara con V8. |
+| Componente Rust | API opcional mediante CLI externa, con respaldo R explícito. Ejecutable y distribución nativa independientes del paquete R. |
+| Otros recursos desde SQL | Medicamentos y actores se incorporarán por grupos. La lectura y las vistas pueden trabajar con otros recursos R4. |
+| Federación y otras versiones | Consultas conjuntas entre servidores y conversión R4/R6 pendientes; no hay una API multiversión habilitada. |
+
+El cierre técnico exige que el **mismo archivo fuente** se instale y apruebe
+en una biblioteca nueva, con ayuda, viñetas y ejemplos incluidos. El control
+instalado `r4_cinco_recursos` del candidato
+`r4_cinco_recursos` construye seis recursos ficticios: un Patient, un Encounter,
+un Condition, un Observation y dos Immunization. En ambos perfiles comprueba:
+
+- Referencias a Patient y Encounter, booleanos falsos y ausencia completa de
+  los objetos opcionales cuando faltan sus datos.
+- Fecha válida de nacimiento, las dos variantes de `occurrence[x]` y las dos
+  de `doseNumber[x]`, sin rellenar las variantes ausentes.
+- Literales `72.00` y `0.50` en JSON y NDJSON, límites inferiores `71.995`
+  y `0.495`, y regreso a las cinco tablas con V8.
+- Rechazo de cinco casos: sujeto obligatorio ausente, ids duplicados,
+  estado inválido, paciente ausente y comparador prohibido en SimpleQuantity.
+
+El perfil `completo` construye los recursos del control mediante consultas
+parametrizadas DBI/DuckDB y compara las cinco vistas con el motor SQL. La tarea R09/F09, obligatoria en alcance siete y excluida con motivo en núcleo, ejecuta `examples/laboratorio-r4.R`, que construye Specimen
+y DiagnosticReport con referencias repetibles y compara V8/DuckDB. El grupo
+obligatorio HAPI valida los recursos del control contra perfiles base; las
+integraciones PostgreSQL y SQL Server comprueban sus controladores y tipos.
+
+La **evaluación externa** requiere que otra persona instale el candidato,
+explique los resultados, modifique una vista, contraste el NDJSON y repita las
+tareas. El protocolo [PILOTO-R4.md](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.md) incluye tareas,
+referencias y criterios de cierre. Los informes automáticos dejan
+`validacion_usuario_externo = pendiente` hasta documentar esa evaluación aparte.
+El ensayo local marca la validación de perfiles como no evaluada; HAPI aporta
+su evidencia independiente, y los perfiles propios requieren otra comprobación.
+
+Después del piloto y de corregir sus hallazgos se fijará la versión estable y
+su artefacto. El archivo anterior 0.5.0.9000 conserva su DOI y el ORCID del autor;
+el candidato 0.5.0.9003 mantiene metadatos de cita separados. El orden
+posterior será federación entre servidores R4 y, después, adaptadores y
+exportación R4/R6 por recurso. Rust dispone de una interfaz CLI opcional;
+los ZIP por plataforma tienen su propia compilación y prueba de consumo.
+La integración nativa dentro del paquete R sigue siendo un trabajo separado.
+
+## Pendientes y orden de trabajo
+
+Las pruebas automáticas, el archivo Zenodo y el laboratorio Rust ya tienen
+evidencia. Las siguientes tareas requieren trabajo adicional:
+
+| Prioridad | Pendiente | Criterio para cerrarlo |
+|---|---|---|
+| 1 | **Piloto externo R4** | Una persona ajena al desarrollo instala el candidato identificado, repite las tareas y registra comprensión, ayuda y hallazgos con el [protocolo R4](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.md). La CI no sustituye esa evaluación. |
+| 2 | **Entrega estable del alcance R4** | Resolver los hallazgos, elegir versión y artefacto, comprobar ese mismo archivo y verificar su cita. El envío `0.5.0` a CRAN conserva su seguimiento independiente. |
+| 3 | **Evaluación adicional de Rust** | La API, el respaldo R y los ZIP para cuatro plataformas disponen de pruebas separadas. Falta evaluar otras cargas, equipos y memoria. Las mediciones existentes usaron el binario GNU Linux; no acreditan el rendimiento de los nuevos ZIP. Un enlace nativo dentro del paquete exigiría revisar ABI, toolchains, vendoring y licencias para CRAN. |
+| 4 | **Más constructores R4** | `Specimen` y `DiagnosticReport` ya están incorporados. Siguen medicamentos y actores según las fuentes; cada grupo necesita metadatos, colecciones, referencias y retorno SQL → FHIR → perfiles → tablas. |
+| 5 | **Federación entre servidores R4** | Conservar origen y procedencia, distinguir ids repetidos entre servidores, revisar referencias y contrastar las consultas conjuntas. |
+| 6 | **Adaptadores R4/R6** | Elegir recursos y reglas por versión, conservar el original y documentar pérdidas o campos sin equivalencia antes de exportar. |
+
+La nueva vista `alergias` amplía la extracción de **AllergyIntolerance**; la
+construcción SQL → FHIR admite siete tipos. La lectura de alergias
+no acredita un nuevo conversor ni sustituye la validación de perfiles.
+
+## Piloto y documentación local
+
+### Protocolo actual para el cierre R4
+
+**[Descargar el kit externo R4 ZIP](https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-r4-v2.zip)**
+· [SHA-256 del ZIP](https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-r4-v2.zip.sha256)
+
+El kit incluye el **paquete comprobado 0.5.0.9003**, su identidad, un lanzador,
+protocolos R/FHIR y un formulario local en **español e inglés**. El protocolo
+**2.1** distingue perfil de persona, nivel técnico y alcance núcleo/siete.
+Cada perfil tiene nueve tareas diferentes, preguntas de comprensión, criterios
+observables, evidencia, ayuda, tiempos activos/esperas y repetición por tarea.
+El alcance siete exige completo y laboratorio R09/F09; núcleo lo excluye
+expresamente. La autonomía se limita a tareas repetidas sin ayuda y con evidencia.
+[Evaluación detallada](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.md)
+· [English](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.en.md).
+Conserva las fichas 2.0 con su kit y hash: no se importan en 2.1.
+
+Extrae todo el ZIP y abre R desde esa carpeta. Instala las dependencias indicadas en `LEEME.md` y ejecuta:
+
+```r
+source("INICIAR.R")
+iniciar_piloto("basico", "sesion-P01-intento01")
+abrir_sesion("sesion-P01-intento01")
+```
+
+El lanzador verifica el archivo antes de instalarlo en una biblioteca aislada.
+Completo añade DBI/DuckDB y requiere R >= 4.2 en este kit; básico usa R >= 4.1.
+El formulario conserva fichas separadas, tareas, ayudas e incidencias, y exporta
+JSON/CSV/texto. No ejecuta R ni envía resultados. La comprobación técnica deja
+pendientes las tareas humanas y la decisión de cierre. Las
+[instrucciones del kit](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/LEEME.md)
+son la guía detallada para participantes: explican cómo comprobar la descarga,
+elegir perfil y nivel técnico, ejecutar y repetir tareas, interpretar los
+cinco controles, exportar fichas y compartir evidencia con privacidad. Los
+[protocolos de perfil R y FHIR](https://github.com/f-slg/fhirviews/tree/main/data-raw/piloto-r4-v2)
+describen las tareas individuales. El formulario y el lanzador son herramientas
+distintas: uno registra la sesión; el otro instala y ejecuta los controles.
+
+La [guía del participante R4](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.md) se incluye en el kit. Usa el candidato que indique su manifiesto
+y el ensayo instalado de esta sección. Para ejecutar solamente el recorrido
+de seis recursos, sin todo el kit de vigilancia:
+
+```r
+Sys.setenv(FHIRVIEWS_R4_SALIDA = "r4-basico-01", FHIRVIEWS_R4_SQL = "false")
+source(system.file("examples", "r4-estabilidad.R", package = "fhirviews"))
+```
+
+Con `FHIRVIEWS_R4_SQL = "true"` requiere DBI/DuckDB y compara ambos motores.
+Cada carpeta debe ser nueva. Este ejemplo local utiliza datos ficticios y
+conserva los JSON de salida y su resumen.
+
+### Kit anterior de participantes: candidato 0.5.0
+
+<details>
+<summary>Material histórico del piloto 0.5.0</summary>
+
+**[Descargar el kit del piloto ZIP](https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-v1.zip)**
+
+1. Descarga y descomprime el ZIP.
+2. Abre `FORMULARIO-PILOTO.html` en un navegador.
+3. Elige el perfil **R** o **FHIR**, registra el candidato y sigue las tareas.
+4. Exporta el JSON para conservar ambas fichas y prepara el aviso al mantenedor.
+   El envío se realiza manualmente por el canal acordado.
+
+El kit incluye protocolos detallados, casillas de comprobación, registro de
+tiempos y ayuda, incidencias, criterios de cierre y un anexo para el observador.
+El formulario funciona localmente y no transmite información automáticamente.
+El guardado del navegador no sustituye la exportación del informe.
+
+También puedes consultar los protocolos en el repositorio:
+
+- [Perfil R: analista, investigador o epidemiólogo](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/PROTOCOLO-PERFIL-R.md).
+- [Perfil FHIR: interoperabilidad e informática sanitaria](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/PROTOCOLO-PERFIL-FHIR.md).
+- [Instrucciones y archivos del kit](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/LEEME.md).
+
+El ZIP contiene los materiales de evaluación, no el paquete R. Para un
+piloto, el mantenedor entrega el archivo candidato
+identificado en el manifiesto para evaluar exactamente la misma versión.
+Este kit v1 mantiene la referencia histórica al candidato 0.5.0; para el
+cierre actual de SQL → FHIR R4 usa el protocolo R4 anterior.
+
+</details>
+
+### Alternativa avanzada: ejecutar el control técnico del paquete
+
+Este procedimiento manual instala un archivo fuente y ejecuta el ejemplo
+técnico incluido en el paquete. **No reemplaza el kit del piloto externo**:
+no verifica el ZIP completo, no instala en la biblioteca aislada del kit y no
+incluye por sí solo la observación de tareas, la ficha de participante ni el
+cierre humano. Para participar, sigue la sección anterior y su
+[guía detallada](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/LEEME.md).
+
+Úsalo solo si el mantenedor solicita explícitamente repetir ese control. El
+archivo debe ser el candidato exacto identificado en `CANDIDATO.json`; no
+descargues un `.tar.gz` de otra versión y lo presentes como resultado del kit.
+
+#### Control técnico manual (no es una sesión completa del piloto)
+
+El control usa los datos ficticios incluidos. Instala las dependencias y el
+archivo fuente que te entregue el mantenedor:
+
+```r
+install.packages(c("cli", "httr2", "jsonlite", "rlang", "V8"))
+install.packages("fhirviews_0.5.0.9003.tar.gz", repos = NULL, type = "source")
+```
+
+Reinicia R, elige una carpeta nueva y ejecuta:
+
+```r
+Sys.setenv(
+  FHIRVIEWS_PILOTO_SALIDA = "piloto-basico-01",
+  FHIRVIEWS_PILOTO_PERFIL = "basico"
+)
+source(system.file("examples", "piloto.R", package = "fhirviews"))
+```
+
+Abre `piloto-basico-01/aceptacion.csv` para ver los controles y
+`aceptacion.json` para sus diagnósticos. Los estados son `aprobado`, `fallo`,
+`requiere_revision`, `pendiente` y `no_evaluado`. Cualquier advertencia requiere
+revisión y evita la aprobación automática; el informe registra códigos seguros
+sin copiar los mensajes originales.
+
+El informe actual usa `esquema_informe = 2`. El perfil `basico` comprueba la API,
+los resultados de vigilancia, el rechazo estricto de un bloque incompatible y
+el recorrido R4 de cinco tipos desde tablas. Para comprobar también rollback,
+consultas SQL parametrizadas y ambas implementaciones de las cinco vistas,
+instala `DBI` y `duckdb`, cambia el perfil a `completo` y usa otra carpeta nueva.
+Los archivos permanecen locales; completa `experiencia-usuario.txt` con los
+obstáculos, la ayuda necesaria y tu evaluación. La aprobación técnica deja
+pendiente esa evaluación humana y no valida un servidor ni datos propios.
+
+La ayuda y las viñetas están disponibles en la instalación:
+
+```r
+help(package = "fhirviews")
+help("vista_ejecutar_lotes", package = "fhirviews")
+browseVignettes("fhirviews")
+```
+
+La [guía del mantenedor](https://github.com/f-slg/fhirviews/blob/main/inst/examples/PILOTO-MANTENEDOR.md) describe cómo
+construir y verificar el candidato, interpretar los códigos y cerrar el piloto.
+También se distribuye dentro del paquete, en `examples/PILOTO-MANTENEDOR.md`.
+
+## Citar el paquete
+
+**Autor y mantenedor:** Ronald Fabricio Salas Guerrero,
+[ORCID 0000-0001-5077-1522](https://orcid.org/0000-0001-5077-1522).
+
+```r
+citation("fhirviews")
+toBibtex(citation("fhirviews"))
+```
+
+| Qué utilizaste | Cómo identificarlo |
+|---|---|
+| Versión de desarrollo o candidato `0.5.0.9003` | Cita la versión instalada y conserva el SHA del commit. Todavía no tiene DOI de versión. |
+| Archivo `0.5.0.9000` | [DOI 10.5281/zenodo.24238726](https://doi.org/10.5281/zenodo.24238726), correspondiente al código archivado desde `565243e`. |
+| Proyecto y sus versiones | [DOI de concepto 10.5281/zenodo.24238725](https://doi.org/10.5281/zenodo.24238725). Para reproducir un análisis, identifica además la versión concreta. |
+
+ORCID identifica al autor; Zenodo preserva un archivo citable. Pueden utilizarse
+antes de la publicación en CRAN: no son un trámite previo obligatorio ni una
+certificación de aceptación. La cita de R incorpora el DOI de `0.5.0.9000` solo
+para esa versión. Las demás versiones conservan su propio número y la URL
+del repositorio. Los metadatos están en
+[`CITATION.cff`](https://github.com/f-slg/fhirviews/blob/main/CITATION.cff) y
+[`.zenodo.json`](https://github.com/f-slg/fhirviews/blob/main/.zenodo.json).
+
+La [guía de Zenodo](https://github.com/f-slg/fhirviews/blob/main/data-raw/zenodo/README.md)
+detalla autoría, archivos, hashes y futuras versiones. La
+[constancia de publicación](https://github.com/f-slg/fhirviews/blob/main/data-raw/zenodo/publicacion-0.5.0.9000.json)
+identifica el ZIP realmente preservado; el paquete R complementario de GitHub
+tiene un hash distinto y se documenta por separado. Los nuevos cambios no
+modifican el archivo al que corresponde el DOI anterior.
