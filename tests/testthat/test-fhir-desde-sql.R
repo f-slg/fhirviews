@@ -216,3 +216,14 @@ test_that("constructor R conserva tipos exactos de enteros, decimales y constant
   expect_identical(r_dec[[3]]$valueQuantity$value, 2147483648)
   expect_identical(r_dec, fhir_recursos(attr(r_dec, "fuente")))
 })
+
+test_that("una URL con salto de linea conserva la comprobacion de tipo", {
+  m <- fhir_mapa("Observation", c(id = "id", "subject.reference" = "ref",
+                                  "subject.type" = "tipo"),
+                 constantes = list(status = "final", "code.text" = "Prueba"))
+  d <- data.frame(id = "o1", ref = "https://ejemplo.invalid/a\nb/Patient/p1",
+                  tipo = "Group")
+  expect_error(fhir_desde_tabla(d, m), class = "fhirviews_error_mapeo")
+  d$tipo <- "Patient"
+  expect_length(fhir_desde_tabla(d, m), 1L)
+})

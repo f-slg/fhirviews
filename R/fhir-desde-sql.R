@@ -828,7 +828,7 @@ validar_referencia_mapeo <- function(referencia, destinos, fila, campo) {
       }
     } else if (startsWith(literal, "https://") || startsWith(literal, "http://")) {
       m <- regmatches(literal, regexec(
-        "\\Ahttps?://.+/([A-Z][A-Za-z0-9]+)/[A-Za-z0-9.-]{1,64}(/_history/[A-Za-z0-9.-]{1,64})?\\z",
+        "(?s)\\Ahttps?://.+/([A-Z][A-Za-z0-9]+)/[A-Za-z0-9.-]{1,64}(/_history/[A-Za-z0-9.-]{1,64})?\\z",
         literal, perl = TRUE))[[1]]
       if (length(m)) tipo <- m[2]
     } else if (!grepl("\\A[A-Za-z][A-Za-z0-9+.-]*:", literal, perl = TRUE)) {
