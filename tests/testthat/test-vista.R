@@ -238,3 +238,35 @@ test_that("avisa de recursos y elementos que no existen en R4", {
   expect_length(avisos(vista("Observation", col("component.code.coding.code"))),
                 0L)
 })
+
+test_that("repeat conserva el preorden con varias rutas y nodos sin hijos", {
+  qr <- fhir_recursos(c(
+    paste0('{"resourceType":"QuestionnaireResponse","id":"q1","item":[',
+           '{"linkId":"1","item":[{"linkId":"1.1"},{"linkId":"1.2",',
+           '"item":[{"linkId":"1.2.1"}]}],"answer":[{"valueBoolean":true,',
+           '"item":[{"linkId":"1a"}]}]},{"linkId":"2"}]}'),
+    '{"resourceType":"QuestionnaireResponse","id":"q2"}',
+    '{"resourceType":"QuestionnaireResponse","id":"q3","item":[{"linkId":"3"}]}'
+  ))
+  vista <- list(resource = "QuestionnaireResponse", select = list(
+    list(column = list(list(name = "id", path = "id"))),
+    list(`repeat` = list("item", "answer.item"),
+         column = list(list(name = "enlace", path = "linkId")))))
+  r <- vista_ejecutar(qr, vista)
+  expect_identical(r$enlace, c("1", "1.1", "1.2", "1.2.1", "1a", "2", "3"))
+  expect_identical(r$id, c(rep("q1", 6), "q3"))
+})
+
+test_that("una vista solo carga en el motor los recursos de su tipo", {
+  r <- fhir_recursos(c('{"resourceType":"Patient","id":"p1"}',
+                       '{"resourceType":"Observation","id":"o1"}',
+                       '{"resourceType":"Patient","id":"p2"}'))
+  m <- motor_actual()
+  inicio <- m$tamano()
+  on.exit(m$liberar(inicio))
+  cargados <- cargar_recursos_vista(r, "Patient", m)
+  expect_identical(m$tamano() - inicio, 2L)
+  expect_identical(is.na(cargados$ids), c(FALSE, TRUE, FALSE))
+  expect_identical(vista_ejecutar(r, vista_crear("Patient", c(clave = "id")))$clave,
+                   c("p1", "p2"))
+})

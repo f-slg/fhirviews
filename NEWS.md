@@ -11,6 +11,15 @@
   segundo contexto.
 * La descarga de archivos de Bulk Data renueva el token de SMART on FHIR una
   vez si el servidor responde 401.
+* `fhir_exportar_estado()` y `fhir_exportar_cancelar()` envian el token y las
+  cabeceras de la conexion a la direccion de estado aunque este fuera de la
+  ruta base, siempre que sea del mismo esquema, servidor y puerto.
+* Un subconjunto como `recursos[1:10]` conserva los decimales originales
+  (`91.50`) cuando los recursos se leyeron de NDJSON o de un texto por
+  recurso. Con Bundles y resultados de `fhir_buscar()` se descartan aun.
+* `repeat` ya no busca cada nodo en el vector completo, y las vistas cargan en
+  V8 solo los tipos que usan si hay un texto por recurso. `vista_duckdb()`
+  carga los recursos una sola vez para todas las vistas.
 
 # fhirviews 0.5.1
 

@@ -171,7 +171,7 @@ fhir_exportar_estado <- function(x, esperar = FALSE, descargar = TRUE,
 #' @export
 fhir_exportar_cancelar <- function(x) {
   comprobar_exportacion(x)
-  peticion_json(x$con, "DELETE", x$url_estado)
+  peticion_json(x$con, "DELETE", x$url_estado, por_origen = TRUE)
   x$estado <- "cancelada"
   invisible(x)
 }
@@ -249,7 +249,7 @@ parametros_exportacion <- function(tipos, desde, filtros) {
 # que pide esperar el servidor (NA si no lo indica)
 consultar_exportacion <- function(x) {
   res <- tryCatch(
-    peticion_json(x$con, "GET", x$url_estado),
+    peticion_json(x$con, "GET", x$url_estado, por_origen = TRUE),
     fhirviews_error_http = function(e) {
       cli::cli_abort(
         "La exportaci\u00f3n masiva fall\u00f3 en el servidor.",

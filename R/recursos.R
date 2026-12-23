@@ -54,7 +54,8 @@ fhir_recursos <- function(x) {
 
 # `fuente` guarda el texto JSON del que salieron los recursos (si se leyeron
 # de texto o de archivos) para que el motor lo use sin volver a convertirlos
-# a JSON. Cualquier modificación de la lista lo descarta.
+# a JSON. Modificar la lista lo descarta; extraer un subconjunto con `[` lo
+# conserva si hay un texto por recurso (`alineada`).
 #
 # `alineada` indica que cada texto de `fuente` es exactamente un recurso, en
 # el mismo orden (no un Bundle ni un arreglo), y que se puede escribir tal cual
@@ -197,7 +198,11 @@ print.fhir_recursos <- function(x, ...) {
 
 #' @export
 `[.fhir_recursos` <- function(x, i) {
-  nuevo_fhir_recursos(unclass(sin_fuente(x))[i])
+  fuente <- fuente_alineada(x)[i]
+  # Un indice fuera de rango da recursos NULL, sin texto que conservar
+  if (anyNA(fuente)) fuente <- NULL
+  nuevo_fhir_recursos(unclass(sin_fuente(x))[i], fuente = fuente,
+                      alineada = TRUE)
 }
 
 #' @export

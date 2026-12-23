@@ -90,5 +90,27 @@ test_that("la fuente alineada marca un texto por recurso", {
   expect_null(fuente_alineada(c(fhir_recursos(nd[1]), fhir_recursos(b1))))
   expect_length(fuente_alineada(c(fhir_recursos(nd[1]), fhir_recursos(nd[1]))),
                 2L)
-  expect_null(attr(fhir_recursos(nd[1])[1], "fuente_alineada"))
+  expect_length(fuente_alineada(fhir_recursos(nd[1])[1]), 1L)
+})
+
+test_that("un subconjunto conserva el texto original y sus decimales", {
+  obs <- sprintf(paste0('{"resourceType":"Observation","id":"o%d",',
+                        '"valueQuantity":{"value":%d.50}}'), 1:3, 1:3)
+  r <- fhir_recursos(obs)
+  s <- r[c(3, 1)]
+  expect_identical(attr(s, "fuente"), obs[c(3, 1)])
+  archivo <- tempfile(fileext = ".ndjson")
+  on.exit(unlink(archivo))
+  fhir_escribir(s, archivo)
+  expect_match(readLines(archivo), "\"value\":[31]\\.50")
+  expect_identical(attr(r[c(TRUE, FALSE, TRUE)], "fuente"), obs[c(1, 3)])
+  expect_identical(attr(r[-1], "fuente"), obs[-1])
+  expect_length(r[0], 0L)
+  # Fuera de rango no hay texto; un Bundle no tiene un texto por recurso
+  expect_null(attr(r[3:4], "fuente"))
+  b <- fhir_recursos(sprintf(
+    '{"resourceType":"Bundle","entry":[{"resource":%s},{"resource":%s}]}',
+    obs[1], obs[2]))
+  expect_null(attr(b[1], "fuente"))
+  expect_identical(b[1][[1]]$id, "o1")
 })

@@ -511,7 +511,12 @@ url_completa <- function(con, ruta) {
 }
 
 # El token solo se envía a la base del servidor o a rutas bajo ella
-mismo_servidor <- function(con, url) {
+# (o, con `por_origen`, a cualquier ruta del mismo esquema, host y puerto: la
+# dirección de estado de $export puede estar fuera de la base)
+mismo_servidor <- function(con, url, por_origen = FALSE) {
+  if (por_origen && identical(origen_url(url), origen_url(con$url))) {
+    return(TRUE)
+  }
   identical(url, con$url) || startsWith(url, paste0(con$url, "/")) ||
     startsWith(url, paste0(con$url, "?"))
 }
@@ -526,17 +531,19 @@ agente <- function() {
 # un error con el OperationOutcome.
 peticion_json <- function(con, metodo, ruta, cuerpo = NULL,
                           parametros = list(), cabeceras = list(),
-                          permitir = integer()) {
+                          permitir = integer(), por_origen = FALSE) {
   url <- url_completa(con, ruta)
   # El token solo se envía al servidor de la conexión, no a otras URL
-  oauth <- !is.null(con$auth) && is.null(con$token) && mismo_servidor(con, url)
+  oauth <- !is.null(con$auth) && is.null(con$token) &&
+    mismo_servidor(con, url, por_origen)
   resp <- enviar_peticion(con, metodo, url, cuerpo, parametros, cabeceras,
-                          oauth = oauth)
+                          oauth = oauth, por_origen = por_origen)
   # Token rechazado (revocado o caducado antes de tiempo): se pide otro y se
   # reintenta una vez
   if (oauth && httr2::resp_status(resp) == 401L) {
     resp <- enviar_peticion(con, metodo, url, cuerpo, parametros, cabeceras,
-                            oauth = oauth, renovar = TRUE)
+                            oauth = oauth, renovar = TRUE,
+                            por_origen = por_origen)
   }
 
   estado <- httr2::resp_status(resp)
@@ -589,19 +596,22 @@ codificar <- function(x) {
 }
 
 enviar_peticion <- function(con, metodo, url, cuerpo, parametros, cabeceras,
-                            oauth = FALSE, renovar = FALSE) {
+                            oauth = FALSE, renovar = FALSE,
+                            por_origen = FALSE) {
   if (length(parametros) > 0L) {
     url <- agregar_consulta(url, parametros)
   }
   req <- httr2::request(url)
   req <- httr2::req_method(req, metodo)
   req <- httr2::req_user_agent(req, agente())
-  cabeceras_con <- if (mismo_servidor(con, url)) con$cabeceras else list()
+  cabeceras_con <- if (mismo_servidor(con, url, por_origen)) con$cabeceras else
+    list()
   req <- httr2::req_headers(req, Accept = "application/fhir+json",
                             !!!cabeceras_con, !!!cabeceras)
   if (oauth) {
     req <- httr2::req_auth_bearer_token(req, token_acceso(con, renovar))
-  } else if (!is.null(con$token) && mismo_servidor(con, url)) {
+  } else if (!is.null(con$token) &&
+             mismo_servidor(con, url, por_origen)) {
     req <- httr2::req_auth_bearer_token(req, con$token)
   }
   if (!is.null(cuerpo)) {
