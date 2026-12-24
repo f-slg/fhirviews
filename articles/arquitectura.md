@@ -311,7 +311,7 @@ vista <- vista_crear("Patient", c(sistema = "system", valor = "value"),
                      por_cada = "telecom")
 system.time(vista_ejecutar(caso, vista))
 #>    user  system elapsed 
-#>   0.017   0.001   0.016
+#>   0.010   0.002   0.011
 ```
 
 ### Orden de columnas y de filas

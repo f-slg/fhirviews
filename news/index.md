@@ -1,7 +1,15 @@
 # Changelog
 
-## fhirviews (development version)
+## fhirviews 0.5.2
 
+- Las dos pruebas que ejecutaban el motor DuckDB en CRAN se omiten alli
+  y donde no se puede cargar la extension `json`. Fallaban en Linux con
+  duckdb compilado con libc++, que desactiva las extensiones.
+- [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md)
+  explica en el error si la instalacion de duckdb tiene desactivadas las
+  extensiones, en lugar de atribuirlo a la falta de internet, y remite a
+  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md),
+  que no las necesita.
 - El caso clinico de ejemplo (`inst/extdata/caso_clinico.ndjson`) sigue
   la version corregida del taller aprende-fhir: la vacuna se llama dT y
   es un refuerzo contra tetanos y difteria, el cancer de mama usa el
@@ -10,6 +18,8 @@
   Los ids no cambian.
 
 ## fhirviews 0.5.1
+
+CRAN release: 2026-12-23
 
 - Reenvio a CRAN. `Title` y `Description` solo usan comillas simples
   para nombres de software y paquetes (‘fhirpath.js’, ‘V8’, ‘DuckDB’,
