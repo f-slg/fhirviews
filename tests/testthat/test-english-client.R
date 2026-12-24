@@ -187,8 +187,6 @@ test_that("authentication settings are the same with both names", {
   expect_identical(a, fhir_auth_cliente("id", "s", alcances = "system/*.rs",
                                         envio = "cuerpo",
                                         url_token = "https://x/token"))
-  expect_identical(fhir_auth_interactive("id", redirect_uri = "http://localhost:1/"),
-                   fhir_auth_interactiva("id", redireccion = "http://localhost:1/"))
   expect_error(fhir_auth_client("id", "s", secret_in = "cuerpo"), "header")
   e <- tryCatch(fhir_auth_client("id", "s", scopes = 1), error = identity)
   expect_match(conditionMessage(e), "`scopes`", fixed = TRUE)
@@ -196,6 +194,13 @@ test_that("authentication settings are the same with both names", {
   skip_if_not_installed("jose")
   key <- openssl::rsa_keygen(2048)
   expect_s3_class(fhir_auth_backend_service("id", key, kid = "k"), "fhir_auth")
+})
+
+test_that("interactive login settings are the same with both names", {
+  skip_if_not_installed("httpuv")
+  english()
+  expect_identical(fhir_auth_interactive("id", redirect_uri = "http://localhost:1/"),
+                   fhir_auth_interactiva("id", redireccion = "http://localhost:1/"))
 })
 
 test_that("RStudio code uses the English names", {
