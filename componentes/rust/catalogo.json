@@ -1,9 +1,9 @@
 {
-  "commit_fuente": "a94fb411ebfd7474e4d16715f9e5cc3329c783a7",
+  "commit_fuente": "a302d741cbfc7da88cc014c35fee40f2e2834f6a",
   "componente": "fhirviews-rust-validator",
   "contrato": "fhirviews-r4-validator/1",
   "formato": 1,
-  "inmutable": "https://f-slg.github.io/fhirviews/componentes/rust/0.1.0/a94fb411ebfd7474e4d16715f9e5cc3329c783a7/MANIFIESTO-DISTRIBUCION.json",
+  "inmutable": "https://f-slg.github.io/fhirviews/componentes/rust/0.1.0/a302d741cbfc7da88cc014c35fee40f2e2834f6a/MANIFIESTO-DISTRIBUCION.json",
   "plataformas": {
     "linux-x86_64": {
       "archivo": "fhirviews-rust-validator-0.1.0-x86_64-unknown-linux-musl.zip",
@@ -13,10 +13,10 @@
       "directorio": "fhirviews-rust-validator-0.1.0-x86_64-unknown-linux-musl",
       "ejecutable": "bin/fhirviews-rust-validator",
       "plataforma": "linux-x86_64",
-      "sha256": "3427843330e101ac71e7d83f41183221e41122571ae2bb1e00b37b859a340c8a",
+      "sha256": "5158c3e6b81f972758d0d269d6eed51f39b4cd27e69e80b960b26c0307180b01",
       "sistema": "Linux",
       "target": "x86_64-unknown-linux-musl",
-      "url": "https://f-slg.github.io/fhirviews/componentes/rust/0.1.0/a94fb411ebfd7474e4d16715f9e5cc3329c783a7/fhirviews-rust-validator-0.1.0-x86_64-unknown-linux-musl.zip"
+      "url": "https://f-slg.github.io/fhirviews/componentes/rust/0.1.0/a302d741cbfc7da88cc014c35fee40f2e2834f6a/fhirviews-rust-validator-0.1.0-x86_64-unknown-linux-musl.zip"
     },
     "macos-apple-silicon": {
       "archivo": "fhirviews-rust-validator-0.1.0-aarch64-apple-darwin.zip",
@@ -26,10 +26,10 @@
       "directorio": "fhirviews-rust-validator-0.1.0-aarch64-apple-darwin",
       "ejecutable": "bin/fhirviews-rust-validator",
       "plataforma": "macos-apple-silicon",
-      "sha256": "a1e0373056beced8fcbee7e4d5aac2f6b7b41faa9db79db2fd911dd7b921e563",
+      "sha256": "76b2eb9515129ceebbc021859793c8b32075480ec5ceeb3fa094a58e0ff836a3",
       "sistema": "Darwin",
       "target": "aarch64-apple-darwin",
-      "url": "https://f-slg.github.io/fhirviews/componentes/rust/0.1.0/a94fb411ebfd7474e4d16715f9e5cc3329c783a7/fhirviews-rust-validator-0.1.0-aarch64-apple-darwin.zip"
+      "url": "https://f-slg.github.io/fhirviews/componentes/rust/0.1.0/a302d741cbfc7da88cc014c35fee40f2e2834f6a/fhirviews-rust-validator-0.1.0-aarch64-apple-darwin.zip"
     },
     "macos-intel": {
       "archivo": "fhirviews-rust-validator-0.1.0-x86_64-apple-darwin.zip",
@@ -39,10 +39,10 @@
       "directorio": "fhirviews-rust-validator-0.1.0-x86_64-apple-darwin",
       "ejecutable": "bin/fhirviews-rust-validator",
       "plataforma": "macos-intel",
-      "sha256": "2f2f78ed289e7ab6d5e7e22ad82d9c80520d3ca73e6bd3be14fc0f2878980e8f",
+      "sha256": "fdaeaf987cef71381ebb1f80d5fe2573e8b2ea76dd502886e91401c5d4bb8111",
       "sistema": "Darwin",
       "target": "x86_64-apple-darwin",
-      "url": "https://f-slg.github.io/fhirviews/componentes/rust/0.1.0/a94fb411ebfd7474e4d16715f9e5cc3329c783a7/fhirviews-rust-validator-0.1.0-x86_64-apple-darwin.zip"
+      "url": "https://f-slg.github.io/fhirviews/componentes/rust/0.1.0/a302d741cbfc7da88cc014c35fee40f2e2834f6a/fhirviews-rust-validator-0.1.0-x86_64-apple-darwin.zip"
     },
     "windows-x86_64": {
       "archivo": "fhirviews-rust-validator-0.1.0-x86_64-pc-windows-msvc.zip",
@@ -52,10 +52,10 @@
       "directorio": "fhirviews-rust-validator-0.1.0-x86_64-pc-windows-msvc",
       "ejecutable": "bin/fhirviews-rust-validator.exe",
       "plataforma": "windows-x86_64",
-      "sha256": "844a9f9f7f90c9480d26f3b657b5079ee47e323275f2ad5f42f362b7f0a66269",
+      "sha256": "2dbd328b9883ef13113ff7d66c9e6f3a2f8c6b062114e88c301d75d5f562a81d",
       "sistema": "Windows",
       "target": "x86_64-pc-windows-msvc",
-      "url": "https://f-slg.github.io/fhirviews/componentes/rust/0.1.0/a94fb411ebfd7474e4d16715f9e5cc3329c783a7/fhirviews-rust-validator-0.1.0-x86_64-pc-windows-msvc.zip"
+      "url": "https://f-slg.github.io/fhirviews/componentes/rust/0.1.0/a302d741cbfc7da88cc014c35fee40f2e2834f6a/fhirviews-rust-validator-0.1.0-x86_64-pc-windows-msvc.zip"
     }
   },
   "version": "0.1.0",
