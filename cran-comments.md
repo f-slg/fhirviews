@@ -1,24 +1,14 @@
-## Resubmission
+## Update
 
-This is a resubmission of the new package 'fhirviews' (first submitted as
-0.5.0 on 7 November 2026). In response to the review of 29 November 2026:
+This patch release fixes the test ERROR of fhirviews 0.5.1 on
+r-devel-linux-x86_64-fedora-clang. There, 'duckdb' is built with libc++ and
+does not allow loading extensions, and two tests needed the 'DuckDB' 'json'
+extension. Those tests were also missing the CRAN skip described below.
 
-* Title and Description now use single quotes only around software and
-  package names ('fhirpath.js', 'V8', 'DuckDB', 'RStudio'). Quotes were
-  removed from standards, specifications, file formats and API operations
-  (HL7 FHIR, SQL on FHIR, SMART on FHIR, OAuth2, FHIRPath, ViewDefinition,
-  NDJSON, Parquet, $everything, $validate, $export, $expand, $lookup,
-  $validate-code).
-
-The version was increased to 0.5.1 because it also contains the
-development work done since 0.5.0, described in NEWS.md: explicit mappings
-from database query results to FHIR R4 resources, the bundled
-'lossless-json' library and FHIR R4 mapping metadata (see below), and a
-minimum duckdb version of 1.5.5 (older versions lack functions used by the
-SQL engine).
-
-The source repository (<https://github.com/f-slg/fhirviews>) and the
-documentation site (<https://f-slg.github.io/fhirviews/>) are public.
+* Both tests are now skipped on CRAN and wherever the extension cannot be
+  loaded.
+* The error message of `vista_ejecutar_duckdb()` now explains this case.
+* An example data file was corrected.
 
 ## Test environments
 
@@ -31,7 +21,9 @@ documentation site (<https://f-slg.github.io/fhirviews/>) are public.
 
 0 errors | 0 warnings | 1 note
 
-* This is a new submission.
+* Days since last update: this update fixes the ERROR described above.
+  The same NOTE lists <https://orcid.org/0000-0001-5077-1522> with status 403;
+  the address is valid and orcid.org rejects automated requests.
 
 ## Notes for the reviewers
 
