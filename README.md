@@ -128,6 +128,10 @@ errors, such as `fhirviews_error_vista`, are the same in both.
 | Run a SQL-translatable view on NDJSON or Parquet | `view_run_duckdb()` — experimental |
 | Query several tables with SQL | `view_duckdb()` — views evaluated with V8 and stored in one transaction |
 | Build 143 R4 resource types from SQL queries or tables | `fhir_mapping()`, `fhir_from_table()`, `fhir_from_sql()` |
+| Convert large queries in batches | `fhir_from_sql_batches()` |
+| Find the fields and codes of a resource, and review a table before building | `fhir_mapping_fields()`, `fhir_mapping_codes()`, `fhir_mapping_check()` |
+| Group resources in a Bundle and upload them to a server | `fhir_bundle()`, `fhir_upload()` |
+| See earlier versions, change part of a resource and count results | `fhir_history()`, `fhir_patch()`, `fhir_count()` |
 | Select the optional external Rust structural validator | `fhir_rust_component()` and the `component` argument |
 | Save resources preserving original JSON decimals | `fhir_write()` — JSON or NDJSON |
 | Start from public health views | `view_catalog()`, `view_template()` |
@@ -858,6 +862,21 @@ connection open for its caller to close. Automatic row grouping, bulk upload
 and `StructureMap` translation are outside this first version. An executable
 example is installed at `system.file("examples", "sql-to-fhir.R", package =
 "fhirviews")`.
+
+### Prepare, review and upload
+
+```r
+# What can be filled in, and with which codes
+fhir_mapping_fields("Observation", required = TRUE)
+fhir_mapping_codes("Observation", "status")
+
+# All the rows with problems, instead of stopping at the first one
+fhir_mapping_check(data, mapping)
+
+# One row per resource, with the answer of the server
+result <- fhir_upload(con_fhir, fhir_from_table(data, mapping))
+result[!result$ok, ]
+```
 
 ### Encounters and diagnoses from SQL
 

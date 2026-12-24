@@ -109,6 +109,10 @@ Publicar en GitHub o Zenodo y ser aceptado por CRAN son procesos independientes.
 | Ejecutar una vista traducible a SQL sobre NDJSON o Parquet | `vista_ejecutar_duckdb()` — experimental |
 | Consultar varias tablas con SQL | `vista_duckdb()` — vistas evaluadas con V8 y guardadas en una transacción |
 | Construir 143 tipos de recursos R4 desde tablas o consultas SQL | `fhir_mapa()`, `fhir_desde_tabla()`, `fhir_desde_sql()` |
+| Convertir consultas grandes por bloques | `fhir_desde_sql_lotes()` |
+| Ver los campos y códigos de un recurso, y revisar una tabla antes de construir | `fhir_mapa_campos()`, `fhir_mapa_codigos()`, `fhir_mapa_revisar()` |
+| Agrupar recursos en un Bundle y subirlos a un servidor | `fhir_crear_bundle()`, `fhir_subir()` |
+| Ver versiones anteriores, cambiar parte de un recurso y contar resultados | `fhir_historial()`, `fhir_parchar()`, `fhir_contar()` |
 | Seleccionar el validador estructural Rust externo opcional | `fhir_componente_rust()` y argumento `componente` |
 | Guardar recursos conservando decimales del JSON original | `fhir_escribir()` — JSON o NDJSON |
 | Partir de vistas para salud pública | `vista_catalogo()`, `vista_plantilla()` |
@@ -842,6 +846,21 @@ abierta; ciérrala cuando termines. Este módulo no ofrece todavía agrupación
 automática de filas, envío masivo ni traducción de `StructureMap`. El ejemplo
 ejecutable se instala en `system.file("examples", "sql-a-fhir.R", package =
 "fhirviews")`.
+
+### Preparar, revisar y subir
+
+```r
+# Qué se puede llenar y con qué códigos
+fhir_mapa_campos("Observation", obligatorios = TRUE)
+fhir_mapa_codigos("Observation", "status")
+
+# Todas las filas con problemas, sin detenerse en la primera
+fhir_mapa_revisar(datos, mapa)
+
+# Una fila por recurso, con la respuesta del servidor
+resultado <- fhir_subir(con_fhir, fhir_desde_tabla(datos, mapa))
+resultado[!resultado$ok, ]
+```
 
 ### Encuentros y diagnósticos desde SQL
 

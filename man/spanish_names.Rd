@@ -430,6 +430,8 @@ vista_ejecutar(recursos, vista, validar = TRUE)
 
 \item{como_recursos}{Same as \code{as_resources} in the English function.}
 
+\item{si_no_existe}{Same as \code{if_none_exist} in the English function.}
+
 \item{perfil}{Same as \code{profile} in the English function.}
 
 \item{binario}{Same as \code{binary} in the English function.}

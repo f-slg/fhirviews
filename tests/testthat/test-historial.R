@@ -156,6 +156,7 @@ test_that("fhir_contar pide solo el total", {
 })
 
 test_that("fhir_parchar envia JSON Patch", {
+  skip_if_not_installed("httpuv")
   p <- simular(function(req, ruta) respuesta_fhir(paciente("p1")))
   con <- con_simulada()
   r <- fhir_parchar(con, "Patient", "p1", list(

@@ -163,6 +163,7 @@
 #' @param estricto Same as `strict` in the English function.
 #' @param expresion Same as `expression` in the English function.
 #' @param variables Same argument as in the English function.
+#' @param si_no_existe Same as `if_none_exist` in the English function.
 #' @param simplificar Same as `simplify` in the English function.
 #' @param bonito Same as `pretty` in the English function.
 #' @param profundidad Same as `depth` in the English function.
