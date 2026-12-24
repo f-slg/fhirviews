@@ -208,11 +208,20 @@ cargar_json_duckdb <- function(con) {
     DBI::dbExecute(con, "INSTALL json")
     DBI::dbExecute(con, "LOAD json")
   }, error = function(e) {
+    detalle <- limpiar_mensaje(conditionMessage(e))
+    # duckdb compilado con libc++ en Linux no admite extensiones
+    ayuda <- if (grepl("allow_extensions", detalle, fixed = TRUE)) {
+      c("i" = "Esta instalaci\u00f3n de {.pkg duckdb} tiene desactivadas las
+               extensiones; no es un problema de conexi\u00f3n a internet.",
+        "i" = "{.fn vista_ejecutar} usa el motor V8 y no las necesita.")
+    } else {
+      c("i" = "DuckDB la descarga la primera vez con {.code INSTALL json};
+               hace falta conexi\u00f3n a internet esa vez.")
+    }
     cli::cli_abort(c(
       "No se pudo cargar la extensi\u00f3n {.val json} de DuckDB.",
-      "x" = "{limpiar_mensaje(conditionMessage(e))}",
-      "i" = "DuckDB la descarga la primera vez con {.code INSTALL json};
-             hace falta conexi\u00f3n a internet esa vez."
+      "x" = "{detalle}",
+      ayuda
     ), class = "fhirviews_error", call = NULL)
   })
   invisible(TRUE)

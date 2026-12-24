@@ -61,18 +61,22 @@ test_that("lo que no se traduce da un error que sugiere vista_ejecutar()", {
                class = "fhirviews_error_sql")
 })
 
-# Las pruebas que ejecutan SQL necesitan la extension json de DuckDB, que
-# se descarga la primera vez
-skip_on_cran()
-skip_if_not_installed("DBI")
-skip_if_not_installed("duckdb", "1.5.5")
-json_disponible <- tryCatch({
-  con <- conectar_duckdb()
-  cargar_json_duckdb(con)
-  DBI::dbDisconnect(con)
-  TRUE
-}, error = function(e) FALSE)
-skip_if_not(json_disponible, "la extensi\u00f3n json de DuckDB no est\u00e1 disponible")
+test_that("el error de la extension json distingue la causa", {
+  skip_if_not_installed("DBI")
+  local_mocked_bindings(
+    dbExecute = function(...) stop("extension loading is disabled; use duckdb(allow_extensions = TRUE)"),
+    .package = "DBI")
+  e <- tryCatch(cargar_json_duckdb(NULL), error = identity)
+  expect_s3_class(e, "fhirviews_error")
+  expect_match(conditionMessage(e), "vista_ejecutar", fixed = TRUE)
+  expect_no_match(conditionMessage(e), "INSTALL json", fixed = TRUE)
+  local_mocked_bindings(dbExecute = function(...) stop("HTTP {error}"), .package = "DBI")
+  e <- tryCatch(cargar_json_duckdb(NULL), error = identity)
+  expect_match(conditionMessage(e), "INSTALL json", fixed = TRUE)
+})
+
+# Las pruebas que ejecutan SQL necesitan la extension json de DuckDB
+skip_sin_json_duckdb()
 
 caso <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
 

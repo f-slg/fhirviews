@@ -37,6 +37,15 @@
   carga los recursos una sola vez para todas las vistas.
 * Los README en espanol e ingles se reducen a instalacion, ejemplos, funciones
   y limites. El detalle pasa a cuatro articulos del sitio en cada idioma.
+
+# fhirviews 0.5.2
+
+* Las dos pruebas que ejecutaban el motor DuckDB en CRAN se omiten alli y
+  donde no se puede cargar la extension `json`. Fallaban en Linux con duckdb
+  compilado con libc++, que desactiva las extensiones.
+* `vista_ejecutar_duckdb()` explica en el error si la instalacion de duckdb
+  tiene desactivadas las extensiones, en lugar de atribuirlo a la falta de
+  internet, y remite a `vista_ejecutar()`, que no las necesita.
 * El caso clinico de ejemplo (`inst/extdata/caso_clinico.ndjson`) sigue la
   version corregida del taller aprende-fhir: la vacuna se llama dT y es un
   refuerzo contra tetanos y difteria, el cancer de mama usa el codigo C50.4 de
