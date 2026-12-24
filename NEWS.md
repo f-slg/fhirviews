@@ -22,6 +22,7 @@
 
 * `vista_ejecutar_lotes()` y la comprobacion de los archivos de
   `fhir_exportar()` leen bien las tildes cuando R no usa UTF-8.
+* `citation("fhirviews")` usa el DOI de concepto de Zenodo.
 
 # fhirviews 0.5.1
 

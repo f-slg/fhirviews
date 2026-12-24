@@ -27,7 +27,7 @@ in both languages, so a test log may contain Spanish text.
 ## Test environments
 
 * Local: Ubuntu Linux, R 4.5.2 (`R CMD check --as-cran`)
-* Local container: R-devel (2026-12-21 r91136), clang 23 with libc++ and
+* Local container: R-devel (2026-12-22 r91143), clang 23 with libc++ and
   duckdb 2.0.1 without extensions (`R CMD check`, no manual or vignettes).
   It reproduces the two failures with 0.5.1; 0.5.2 passes
 * Local, also: without the packages in Suggests

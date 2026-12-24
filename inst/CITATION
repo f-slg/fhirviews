@@ -1,11 +1,7 @@
-# El DOI de version pertenece al codigo archivado 0.5.0.9000 (565243e).
-# No se atribuye automaticamente a versiones anteriores o posteriores.
-doi_zenodo <- if (identical(meta$Version, "0.5.0.9000")) {
-  "10.5281/zenodo.24238726"
-} else NULL
-url_cita <- if (is.null(doi_zenodo)) "https://github.com/f-slg/fhirviews" else {
-  paste0("https://doi.org/", doi_zenodo)
-}
+# DOI de concepto de Zenodo: identifica el proyecto y lleva a su version mas
+# reciente. El de cada version se asigna al archivarla, despues de publicarla,
+# asi que no puede ir dentro del paquete; la version exacta va en la nota.
+doi_zenodo <- "10.5281/zenodo.24238725"
 bibentry(
   bibtype = "Manual",
   key = "fhirviews",
@@ -14,12 +10,12 @@ bibentry(
                   email = "fabriciosalasguerrero@gmail.com",
                   comment = c(ORCID = "0000-0001-5077-1522")),
   year = "2026",
-  note = paste("Paquete de R versión", meta$Version),
+  note = paste("R package version", meta$Version),
   doi = doi_zenodo,
-  url = url_cita,
+  url = "https://github.com/f-slg/fhirviews",
   textVersion = paste0(
     "Salas Guerrero, R. F. (2026). fhirviews: FHIR desde R y vistas ",
-    "tabulares con SQL on FHIR. Paquete de R versión ", meta$Version,
-    ". ", url_cita
+    "tabulares con SQL on FHIR. R package version ", meta$Version,
+    ". https://doi.org/", doi_zenodo
   )
 )

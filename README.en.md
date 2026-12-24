@@ -75,7 +75,7 @@ about omitted or aggregated columns.
 | Version or component | Status and use |
 |---|---|
 | **`0.5.2`** | Shows messages in English, or in Spanish if R runs in Spanish. Fixes the tests and the error message where DuckDB does not allow loading extensions, and the example clinical case. Functions are the same as in 0.5.1. The CRAN badge at the top shows the version available there. |
-| **`0.5.1`** | First version published on [CRAN](https://CRAN.R-project.org/package=fhirviews), on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalogue views; the DuckDB engine requires duckdb >= 1.5.5. No version DOI assigned yet. |
+| **`0.5.1`** | First version published on [CRAN](https://CRAN.R-project.org/package=fhirviews), on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalogue views; the DuckDB engine requires duckdb >= 1.5.5. Version DOI: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
 | **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending. |
 | **Archived `0.5.0.9000`** | Earlier source preserved in [Zenodo](https://doi.org/10.5281/zenodo.24238726). Its DOI identifies that specific archive. |
 | **`0.5.0`** | [GitHub release](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), submitted to CRAN on 7 November 2026 and returned to fix the description formatting; superseded by 0.5.1. Does not include SQL → FHIR. |
@@ -1959,14 +1959,14 @@ toBibtex(citation("fhirviews"))
 
 | What you used | How to identify it |
 |---|---|
-| CRAN version | Cite the installed version, shown by `packageVersion("fhirviews")`. No Zenodo version DOI assigned yet. |
+| CRAN version | Cite the installed version, shown by `packageVersion("fhirviews")`. Version 0.5.1 has DOI [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998); each new version gets its own when it is released on GitHub. |
 | GitHub version | Cite the installed version and keep the commit SHA. |
 | Archived `0.5.0.9000` | [DOI 10.5281/zenodo.24238726](https://doi.org/10.5281/zenodo.24238726), for source archived from `565243e`. |
 | The project and its versions | [Concept DOI 10.5281/zenodo.24238725](https://doi.org/10.5281/zenodo.24238725). Also identify the specific version for reproducibility. |
 
 ORCID identifies the author; Zenodo preserves a citable archive. Neither is a
-CRAN requirement. R's citation includes the `0.5.0.9000` DOI only for that
-version; the others carry their number and the repository URL.
+CRAN requirement. R's citation uses the concept DOI and states the installed
+version.
 Metadata is recorded in
 [CITATION.cff](https://github.com/f-slg/fhirviews/blob/main/CITATION.cff) and
 [.zenodo.json](https://github.com/f-slg/fhirviews/blob/main/.zenodo.json).
