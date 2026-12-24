@@ -1,9 +1,9 @@
-Name: Ejecutar petición FHIR
-Description: Envía al servidor FHIR activo la petición seleccionada (por ejemplo GET Patient?family=Paredes, con cabeceras y cuerpo JSON opcionales) y muestra la respuesta.
-Binding: addin_peticion
+Name: Run FHIR request
+Description: Sends the selected request to the active FHIR server (for example GET Patient?family=Paredes, with optional headers and JSON body) and shows the response.
+Binding: addin_request
 Interactive: false
 
-Name: Ejecutar ViewDefinition
-Description: Ejecuta el ViewDefinition seleccionado (o el archivo JSON abierto) contra el servidor FHIR activo y abre la tabla resultante.
-Binding: addin_vista
+Name: Run ViewDefinition
+Description: Runs the selected ViewDefinition (or the open JSON file) against the active FHIR server and opens the resulting table.
+Binding: addin_view
 Interactive: false

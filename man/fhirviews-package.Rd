@@ -4,66 +4,68 @@
 \name{fhirviews-package}
 \alias{fhirviews}
 \alias{fhirviews-package}
-\title{fhirviews: FHIR desde R y vistas tabulares con SQL on FHIR}
+\title{fhirviews: HL7 FHIR client and SQL on FHIR view engine}
 \description{
-Cliente para servidores HL7 FHIR R4 y motor que convierte recursos FHIR en
-tablas siguiendo la especificación SQL on FHIR (\code{ViewDefinition}).
+Client for HL7 FHIR R4 servers and engine that converts FHIR resources into tables following
+the SQL on FHIR specification (\code{ViewDefinition}).
 }
 \details{
-\subsection{Partes del paquete}{
+\subsection{Parts of the package}{
 \itemize{
-\item \strong{Cliente FHIR} (funciones \verb{fhir_*}): conectarse a un servidor, buscar
-con paginación automática, leer, crear, actualizar, borrar y ejecutar
-las operaciones \verb{$everything}, \verb{$validate} y \verb{$export} (Bulk Data).
-\item \strong{Terminología} (funciones \verb{tx_*}): \verb{$expand}, \verb{$lookup} y
-\verb{$validate-code}.
-\item \strong{Vistas} (funciones \verb{vista_*}): ejecutar un \code{ViewDefinition} sobre una
-lista de recursos, un Bundle o un archivo NDJSON y obtener un
-\code{data.frame}, con fhirpath.js o con DuckDB.
-\item \strong{SQL a FHIR}: \code{fhir_mapa()}, \code{fhir_desde_tabla()} y
-\code{fhir_desde_sql()} construyen Patient, Observation, Encounter, Condition
-Immunization, Specimen y DiagnosticReport con mapeos
-explicitos. \code{fhir_escribir()} guarda JSON o NDJSON.
+\item \strong{FHIR client} (\verb{fhir_*} functions): connect to a server, search with automatic paging,
+read, create, update, delete and run the \verb{$everything}, \verb{$validate} and \verb{$export} (Bulk
+Data) operations.
+\item \strong{Terminology} (\verb{tx_*} functions): \verb{$expand}, \verb{$lookup} and \verb{$validate-code}.
+\item \strong{Views} (\verb{view_*} functions): run a \code{ViewDefinition} on a list of resources, a Bundle or
+an NDJSON file and get a \code{data.frame}, with fhirpath.js or with DuckDB.
+\item \strong{SQL to FHIR}: \code{\link[=fhir_mapping]{fhir_mapping()}}, \code{\link[=fhir_from_table]{fhir_from_table()}} and \code{\link[=fhir_from_sql]{fhir_from_sql()}} build Patient,
+Observation, Encounter, Condition, Immunization, Specimen and DiagnosticReport resources
+with explicit mappings. \code{\link[=fhir_write]{fhir_write()}} saves JSON or NDJSON.
 }
 
-Las expresiones FHIRPath se evalúan con la biblioteca \code{fhirpath.js} a
-través del paquete V8.
+FHIRPath expressions are evaluated with the \code{fhirpath.js} library through the 'V8' package.
+
+Every function also has a Spanish name; see \link{spanish_names}.
 }
 
-\subsection{Opciones}{
+\subsection{Options}{
 \itemize{
-\item \code{fhirviews.idioma}: idioma de los mensajes, \code{"es"} o \code{"en"}. Sin esta
-opción se usa español si R está en español e inglés en los demás casos.
-Los nombres de funciones, argumentos y columnas no cambian.
-\item \code{fhirviews.mostrar_consulta}: los mensajes de error muestran la URL de
-la petición sin los valores de la consulta (\verb{identifier=***}), que
-pueden ser datos de pacientes o credenciales y terminar en registros o
-capturas de pantalla; solo se ven los parámetros de control como
-\verb{_count}. Con \code{TRUE} se muestra la URL completa, útil para depurar.
-\item \code{fhirviews.mostrar_detalles}: con \code{TRUE}, incluye el contenido del servidor
-en los errores HTTP y respuestas no JSON. Por defecto se omite porque puede
-contener datos de pacientes. El OperationOutcome sigue disponible en el
-campo \code{outcome} de la condición de error.
-\item \code{fhirviews.motor}: motor de FHIRPath (hoy solo \code{"v8"}).
-\item \code{fhirviews.sql_profundidad}: niveles que recorre \code{repeat} en el motor
-DuckDB (12 por defecto).
-\item \code{fhirviews.addin_paginas}: páginas que descarga el complemento de
-RStudio (5 por defecto).
-}
+\item \code{fhirviews.language}: language of the messages, \code{"en"} or \code{"es"}. Without this option,
+messages are in Spanish if R runs in Spanish and in English otherwise.
+\item \code{fhirviews.show_query}: error messages show the URL of the request without the values of the
+query (\verb{identifier=***}), which may be patient data or credentials and end up in logs or
+screenshots; only control parameters such as \verb{_count} are shown. With \code{TRUE} the full URL is
+shown, which is useful for debugging.
+\item \code{fhirviews.show_details}: with \code{TRUE}, HTTP errors and non-JSON responses include the content
+sent by the server. By default it is left out because it may contain patient data. The
+OperationOutcome is still available in the \code{outcome} field of the error condition.
+\item \code{fhirviews.engine}: FHIRPath engine (for now only \code{"v8"}).
+\item \code{fhirviews.sql_depth}: levels that \code{repeat} goes through in the DuckDB engine (12 by default).
+\item \code{fhirviews.addin_pages}: pages downloaded by the RStudio addin (5 by default).
 }
 
-\subsection{Limitaciones conocidas}{
+The previous Spanish names of these options (\code{fhirviews.idioma}, \code{fhirviews.mostrar_consulta},
+\code{fhirviews.mostrar_detalles}, \code{fhirviews.motor}, \code{fhirviews.sql_profundidad} and
+\code{fhirviews.addin_paginas}) still work.
+}
+
+\subsection{Classes}{
+
+Classes of objects and errors keep their original names, some of them in Spanish, so that
+existing code that checks them does not break: for example \code{fhir_conexion}, \code{fhir_recursos},
+\code{fhir_vista}, \code{fhirviews_error_http} or \code{fhirviews_error_vista}. All the errors raised by the
+package have the class \code{fhirviews_error}.
+}
+
+\subsection{Known limitations}{
 \itemize{
-\item La evaluacion y escritura JSON conservan los literales decimales de la
-fuente. Los numeros ordinarios de R no conservan escala; modificar las
-listas descarta el JSON original. Los limites decimales SQL admiten
-rutas estaticas con indices explicitos y escalas de -18 a 8, sin
-inferir precision despues de operaciones o iteraciones.
-\item SQL a FHIR admite Patient, Observation, Encounter, Condition, Immunization,
-Specimen y DiagnosticReport,
-una fila por recurso, sin
-agrupacion automatica ni recursos contained. Las comprobaciones locales
-no sustituyen la validacion de perfiles con \code{fhir_validar()}.
+\item JSON evaluation and writing keep the decimal literals of the source. Ordinary R numbers do not
+keep the scale; modifying the lists discards the original JSON. SQL decimal boundaries support
+static paths with explicit indices and scales from -18 to 8, without inferring the precision
+after operations or iterations.
+\item SQL to FHIR supports Patient, Observation, Encounter, Condition, Immunization, Specimen and
+DiagnosticReport, one row per resource, without automatic grouping or contained resources. The
+local checks do not replace the validation of profiles with \code{\link[=fhir_validate]{fhir_validate()}}.
 }
 }
 }

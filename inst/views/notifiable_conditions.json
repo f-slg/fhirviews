@@ -1,0 +1,76 @@
+{
+  "resourceType": "ViewDefinition",
+  "name": "notifiable_conditions",
+  "title": "Notifiable conditions (example of Ecuador)",
+  "description": "Diagnoses (Condition) whose ICD-10 code belongs to the list of categories in the constant codes, separated by commas (by default dengue A90-A91, malaria B50-B54 and tuberculosis A15-A19). The category (first three characters of the code) is compared. Change the list with view_template(\"notifiable_conditions\", constants = list(codes = \"...\")).",
+  "status": "active",
+  "resource": "Condition",
+  "constant": [
+    {
+      "name": "codes",
+      "valueString": "A90,A91,B50,B51,B52,B53,B54,A15,A16,A17,A18,A19"
+    },
+    {
+      "name": "icd10_system",
+      "valueString": "http://hl7.org/fhir/sid/icd-10"
+    }
+  ],
+  "select": [
+    {
+      "column": [
+        {
+          "name": "id",
+          "path": "getResourceKey()",
+          "description": "Key of the condition"
+        },
+        {
+          "name": "patient",
+          "path": "subject.getReferenceKey(Patient)",
+          "description": "Key of the patient"
+        },
+        {
+          "name": "icd10",
+          "path": "code.coding.where(system = %icd10_system).code.first()",
+          "type": "code",
+          "description": "ICD-10 code"
+        },
+        {
+          "name": "category",
+          "path": "code.coding.where(system = %icd10_system).code.first().substring(0, 3)",
+          "type": "code",
+          "description": "ICD-10 category (three characters)"
+        },
+        {
+          "name": "description",
+          "path": "code.text",
+          "type": "string",
+          "description": "Text of the diagnosis"
+        },
+        {
+          "name": "onset_date",
+          "path": "onset.ofType(dateTime)",
+          "type": "dateTime",
+          "description": "Date of onset of symptoms"
+        },
+        {
+          "name": "recorded_date",
+          "path": "recordedDate",
+          "type": "dateTime",
+          "description": "Date of recording"
+        },
+        {
+          "name": "verification_status",
+          "path": "verificationStatus.coding.code.first()",
+          "type": "code",
+          "description": "Verification status (confirmed, provisional...)"
+        }
+      ]
+    }
+  ],
+  "where": [
+    {
+      "path": "code.coding.where(system = %icd10_system and %codes.contains(code.substring(0, 3))).exists()",
+      "description": "ICD-10 code in the list"
+    }
+  ]
+}

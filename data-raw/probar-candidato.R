@@ -44,7 +44,7 @@ writeLines(c(
   'if (!nzchar(script)) stop("El candidato no incluye el kit de piloto; reconstruya el archivo.", call. = FALSE)',
   'for (nombre in c("vista_ejecutar_lotes", "fhir_mapa", "fhir_desde_sql", "fhir_desde_tabla", "fhir_escribir")) stopifnot(length(utils::help(nombre, package = "fhirviews")) == 1L)',
   'vinetas <- utils::vignette(package = "fhirviews")$results',
-  'if (is.null(vinetas) || !all(c("fhirviews", "vistas", "servidores-y-volumen") %in% vinetas[, "Item"])) stop("El candidato no incluye las vinetas construidas; reconstruya con R CMD build.", call. = FALSE)',
+  'if (is.null(vinetas) || !all(c("fhirviews", "views", "servers-and-volume") %in% vinetas[, "Item"])) stop("El candidato no incluye las vinetas construidas; reconstruya con R CMD build.", call. = FALSE)',
   'writeLines(c("ayuda=vista_ejecutar_lotes", paste0("vinetas=", paste(vinetas[, "Item"], collapse = ","))), file.path(dirname(args[2L]), "documentacion-local.txt"))',
   'source(script)',
   'informe <- jsonlite::read_json(file.path(args[2L], "aceptacion.json"))',

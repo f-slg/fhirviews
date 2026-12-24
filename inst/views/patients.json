@@ -1,0 +1,78 @@
+{
+  "resourceType": "ViewDefinition",
+  "name": "patients",
+  "title": "Patients",
+  "description": "One row per patient with sex, date of birth, death and home address (canton or municipality, city, province and code of the administrative division, as used in Ecuador). The home address is the first one with use home or without a stated use.",
+  "status": "active",
+  "resource": "Patient",
+  "select": [
+    {
+      "column": [
+        {
+          "name": "id",
+          "path": "getResourceKey()",
+          "description": "Key of the patient"
+        },
+        {
+          "name": "sex",
+          "path": "gender",
+          "type": "code",
+          "description": "Administrative sex (male, female, other, unknown)"
+        },
+        {
+          "name": "birth_date",
+          "path": "birthDate",
+          "type": "date",
+          "description": "Date of birth"
+        },
+        {
+          "name": "deceased",
+          "path": "iif(deceased.ofType(dateTime).exists(), true, deceased.ofType(boolean))",
+          "type": "boolean",
+          "description": "Whether the patient died (empty if not recorded)"
+        },
+        {
+          "name": "death_date",
+          "path": "deceased.ofType(dateTime)",
+          "type": "dateTime",
+          "description": "Date of death"
+        }
+      ]
+    },
+    {
+      "forEachOrNull": "address.where(use = 'home' or use.empty()).first()",
+      "column": [
+        {
+          "name": "canton",
+          "path": "district",
+          "type": "string",
+          "description": "Canton or municipality (Address.district)"
+        },
+        {
+          "name": "city",
+          "path": "city",
+          "type": "string",
+          "description": "City or parish (Address.city)"
+        },
+        {
+          "name": "province",
+          "path": "state",
+          "type": "string",
+          "description": "Province or department (Address.state)"
+        },
+        {
+          "name": "country",
+          "path": "country",
+          "type": "string",
+          "description": "Country"
+        },
+        {
+          "name": "dpa_code",
+          "path": "extension('https://f-slg.github.io/fhirviews/StructureDefinition/codigo-dpa').value.ofType(code).first()",
+          "type": "code",
+          "description": "Code of the administrative division"
+        }
+      ]
+    }
+  ]
+}

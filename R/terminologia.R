@@ -1,61 +1,5 @@
-#' Expandir un ValueSet en un servidor de terminología ($expand)
-#'
-#' Pide a un servidor de terminología FHIR (por ejemplo
-#' `https://tx.fhir.org/r4`, un Snowstorm o un HAPI con terminologías
-#' cargadas) la lista de códigos de un `ValueSet` con la operación
-#' `ValueSet/$expand`. Las expansiones grandes se descargan por páginas
-#' (parámetros `offset` y `count`), así que sirve para conjuntos de miles de
-#' códigos, como todos los diagnósticos de diabetes de la CIE-10 o de
-#' SNOMED CT.
-#'
-#' Las funciones de terminología llevan el prefijo `tx_` (abreviatura de
-#' *terminology* que usa la comunidad FHIR, como en `tx.fhir.org`) para
-#' distinguirlas de las que trabajan con recursos clínicos (`fhir_*`) y con
-#' vistas (`vista_*`). Usan la misma conexión de [fhir_conectar()], con su
-#' token o su autenticación SMART on FHIR, y los mismos errores con el
-#' `OperationOutcome` del servidor.
-#'
-#' @param con Conexión al servidor de terminología creada con
-#'   [fhir_conectar()].
-#' @param valueset El `ValueSet`: su URL canónica (con versión opcional,
-#'   `"http://.../ValueSet/x|2.0"`), o el recurso completo como lista de R,
-#'   texto JSON o ruta a un archivo JSON (útil para un `ValueSet` propio que
-#'   no está publicado en el servidor; por ejemplo, uno con `compose.include`
-#'   y un filtro `is-a` de SNOMED CT).
-#' @param filtro Texto opcional para filtrar los códigos por su nombre
-#'   (parámetro `filter`; cada servidor decide cómo lo aplica).
-#' @param max Número máximo de códigos que se descargan.
-#' @param tamano_pagina Códigos que se piden en cada petición.
-#' @param parametros Lista con nombre de otros parámetros de `$expand`, por
-#'   ejemplo `list(displayLanguage = "es", activeOnly = TRUE)`.
-#'
-#' @return Un `data.frame` con una fila por código y las columnas `system`,
-#'   `code`, `display` y, si el servidor la informa, `version`. Las
-#'   jerarquías (`contains` anidados) se aplanan y se omiten los códigos
-#'   abstractos (`abstract = true`), que no se usan para codificar. Los
-#'   atributos `valueset` (URL), `total` (total que informa el servidor) y
-#'   `expansion` (datos de la expansión sin los códigos) documentan de dónde
-#'   salió la lista. Se puede pasar a [vista_con_valueset()].
-#' @seealso [tx_buscar_codigo()], [tx_validar_codigo()],
-#'   [vista_con_valueset()].
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://tx.fhir.org/r4")
-#' tx <- fhir_conectar("https://tx.fhir.org/r4", panel = FALSE)
-#'
-#' # Un ValueSet publicado, por su URL canónica
-#' sexo <- tx_expandir(tx, "http://hl7.org/fhir/ValueSet/administrative-gender")
-#' sexo
-#'
-#' # Un ValueSet propio: los descendientes de "diabetes mellitus" en SNOMED CT
-#' diabetes <- tx_expandir(tx, list(
-#'   resourceType = "ValueSet",
-#'   compose = list(include = list(list(
-#'     system = "http://snomed.info/sct",
-#'     filter = list(list(property = "concept", op = "is-a",
-#'                        value = "73211009"))
-#'   )))
-#' ), max = 200)
-#' head(diabetes)
 tx_expandir <- function(con, valueset, filtro = NULL, max = Inf,
                         tamano_pagina = 1000L, parametros = list()) {
   comprobar_conexion(con)
@@ -126,35 +70,8 @@ tx_expandir <- function(con, valueset, filtro = NULL, max = Inf,
   tabla
 }
 
-#' Buscar un código en un sistema de codificación ($lookup)
-#'
-#' Consulta un código en un servidor de terminología con la operación
-#' `CodeSystem/$lookup` y devuelve su nombre (*display*), sus designaciones
-#' (por ejemplo, en otros idiomas) y sus propiedades (padres, estado,
-#' sinónimos, etc., según el sistema).
-#'
-#' @inheritParams tx_expandir
-#' @param sistema URL del sistema de codificación, por ejemplo
-#'   `"http://snomed.info/sct"`, `"http://loinc.org"` o
-#'   `"http://hl7.org/fhir/sid/icd-10"`.
-#' @param codigo El código.
-#' @param version Versión opcional del sistema.
-#' @param propiedades Vector de caracteres opcional con las propiedades que
-#'   se piden (parámetro `property`); por defecto, las que el servidor
-#'   devuelva.
-#'
-#' @return Una lista con `sistema`, `codigo`, `nombre` (nombre del sistema),
-#'   `version`, `display`, `designaciones` (`data.frame` con `idioma`, `uso`
-#'   y `valor`) y `propiedades` (`data.frame` con `propiedad`, `valor` y
-#'   `descripcion`). La respuesta completa (`Parameters`) queda en el
-#'   atributo `respuesta`.
-#' @seealso [tx_expandir()], [tx_validar_codigo()].
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://tx.fhir.org/r4")
-#' tx <- fhir_conectar("https://tx.fhir.org/r4", panel = FALSE)
-#' glucosa <- tx_buscar_codigo(tx, "http://loinc.org", "2345-7")
-#' glucosa$display
-#' head(glucosa$propiedades)
 tx_buscar_codigo <- function(con, sistema, codigo, version = NULL,
                              propiedades = NULL) {
   comprobar_conexion(con)
@@ -204,39 +121,8 @@ tx_buscar_codigo <- function(con, sistema, codigo, version = NULL,
   resultado
 }
 
-#' Validar códigos contra un ValueSet ($validate-code)
-#'
-#' Pregunta al servidor de terminología si cada código pertenece a un
-#' `ValueSet`, con la operación `ValueSet/$validate-code`. Sirve, por
-#' ejemplo, para revisar los diagnósticos de una base de datos antes de
-#' calcular un indicador.
-#'
-#' La función se llama `tx_validar_codigo()`, en infinitivo como
-#' [fhir_validar()], [tx_expandir()] y [tx_buscar_codigo()].
-#'
-#' @inheritParams tx_expandir
-#' @param sistema URL del sistema de codificación de los códigos; se recicla
-#'   si es uno solo.
-#' @param codigo Vector de códigos.
-#' @param display Vector opcional de nombres (*display*) que el servidor
-#'   también comprueba.
-#' @param lote Si es `TRUE` (por defecto), hay varios códigos y `valueset`
-#'   es una URL canónica, se envían en Bundles `batch` de hasta 100 códigos,
-#'   con una petición por Bundle. Si el servidor no admite `batch`, o si
-#'   `valueset` es un recurso, se valida un código por petición, como con
-#'   `lote = FALSE`.
-#'
-#' @return Un `data.frame` con una fila por código y las columnas `sistema`,
-#'   `codigo`, `valido` (lógico), `display` (el nombre que da el servidor) y
-#'   `mensaje` (la explicación del servidor, sobre todo cuando no es
-#'   válido).
-#' @seealso [tx_expandir()], [tx_buscar_codigo()].
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://tx.fhir.org/r4")
-#' tx <- fhir_conectar("https://tx.fhir.org/r4", panel = FALSE)
-#' tx_validar_codigo(tx, "http://hl7.org/fhir/ValueSet/administrative-gender",
-#'                   "http://hl7.org/fhir/administrative-gender",
-#'                   c("female", "mujer"))
 tx_validar_codigo <- function(con, valueset, sistema, codigo, display = NULL,
                               lote = TRUE) {
   comprobar_conexion(con)
@@ -296,78 +182,8 @@ tx_validar_codigo <- function(con, valueset, sistema, codigo, display = NULL,
   )
 }
 
-#' Filtrar una vista con los códigos de un ValueSet
-#'
-#' Agrega a un `ViewDefinition` una condición FHIRPath con los códigos de una
-#' expansión (de [tx_expandir()] o hecha a mano), para que la vista quede
-#' autocontenida: [vista_ejecutar()] y [vista_ejecutar_duckdb()] la aplican
-#' sin consultar el servidor de terminología. Así un indicador definido con
-#' un `ValueSet` (por ejemplo, "todas las personas con diagnóstico de
-#' diabetes") se expande una vez y se calcula sobre millones de recursos sin
-#' red.
-#'
-#' Cada sistema de codificación y su lista de códigos se guardan como
-#' constantes de la vista (`%{nombre}_sistema` y `%{nombre}_codigos`, o
-#' `_sistema_1`, `_codigos_1`... si hay varios sistemas); la lista es un texto
-#' con los códigos separados por `|`. La condición queda, por ejemplo:
-#'
-#' `code.coding.where(system = %vs_sistema and %vs_codigos.contains('|' & code & '|')).exists()`
-#'
-#' Esta forma (y no una cadena de `or`) mantiene la expresión corta aunque el
-#' `ValueSet` tenga miles de códigos, y el motor DuckDB la traduce a una sola
-#' búsqueda de texto. La vista guarda en su JSON la lista exacta que se usó,
-#' lo que también documenta el indicador.
-#'
-#' @param vista Un `ViewDefinition` en cualquier forma que acepte
-#'   [vista_leer()].
-#' @param expansion Un `data.frame` con las columnas `system` y `code`, como
-#'   el que devuelve [tx_expandir()].
-#' @param ruta Expresión FHIRPath, desde el recurso, que lleva a los
-#'   `Coding` que se comparan: `"code.coding"` (por defecto, para
-#'   `Condition`, `Observation` o `Procedure`),
-#'   `"valueCodeableConcept.coding"`,
-#'   `"medication.ofType(CodeableConcept).coding"`, `"class"`, etc.
-#' @param nombre Prefijo de las constantes que se agregan a la vista. Debe
-#'   ser un nombre válido de FHIRPath.
-#' @param columna Si es `NULL` (por defecto), la condición se agrega como
-#'   `where` y la vista solo devuelve los recursos con algún código del
-#'   `ValueSet`. Si es un texto, en vez de filtrar se agrega una columna
-#'   lógica con ese nombre que indica si el recurso tiene algún código del
-#'   `ValueSet`; sirve para marcar varios grupos en una misma vista.
-#'
-#' @return La vista modificada, de clase `fhir_vista`.
-#' @seealso [tx_expandir()].
+#' @rdname spanish_names
 #' @export
-#' @examples
-#' # Expansión hecha a mano (normalmente sale de tx_expandir())
-#' diabetes <- data.frame(
-#'   system = "http://hl7.org/fhir/sid/icd-10",
-#'   code = c("E10", "E11", "E13", "E14")
-#' )
-#' vista <- vista_crear("Condition", c(
-#'   paciente = "subject.getReferenceKey(Patient)",
-#'   codigo = "code.coding.first().code"
-#' ))
-#' vista <- vista_con_valueset(vista, diabetes, nombre = "diabetes")
-#' vista$where
-#'
-#' condiciones <- fhir_recursos(list(
-#'   list(resourceType = "Condition", id = "c1",
-#'        subject = list(reference = "Patient/p1"),
-#'        code = list(coding = list(list(
-#'          system = "http://hl7.org/fhir/sid/icd-10", code = "E11")))),
-#'   list(resourceType = "Condition", id = "c2",
-#'        subject = list(reference = "Patient/p2"),
-#'        code = list(coding = list(list(
-#'          system = "http://hl7.org/fhir/sid/icd-10", code = "I10"))))
-#' ))
-#' vista_ejecutar(condiciones, vista)
-#'
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://tx.fhir.org/r4")
-#' # Con un servidor de terminología
-#' tx <- fhir_conectar("https://tx.fhir.org/r4", panel = FALSE)
-#' sexo <- tx_expandir(tx, "http://hl7.org/fhir/ValueSet/administrative-gender")
-#' sexo
 vista_con_valueset <- function(vista, expansion, ruta = "code.coding",
                                nombre = "vs", columna = NULL) {
   vista <- vista_leer(vista)
@@ -405,8 +221,10 @@ vista_con_valueset <- function(vista, expansion, ruta = "code.coding",
 
   unicos <- unique(sistemas)
   sufijo <- if (length(unicos) == 1L) "" else paste0("_", seq_along(unicos))
-  nombres_sis <- paste0(nombre, "_sistema", sufijo)
-  nombres_cod <- paste0(nombre, "_codigos", sufijo)
+  partes_nombre <- if (is_api_en()) c("_system", "_codes") else
+    c("_sistema", "_codigos")
+  nombres_sis <- paste0(nombre, partes_nombre[1], sufijo)
+  nombres_cod <- paste0(nombre, partes_nombre[2], sufijo)
   existentes <- vapply(vista$constant, function(k) as.character(k$name %||% NA),
                        character(1))
   repetidas <- intersect(c(nombres_sis, nombres_cod), existentes)

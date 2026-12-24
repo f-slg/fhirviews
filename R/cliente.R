@@ -1,48 +1,5 @@
-#' Conectarse a un servidor FHIR
-#'
-#' Crea una conexión a un servidor HL7 FHIR R4 que usan las demás funciones
-#' `fhir_*`. Las peticiones piden y envían `application/fhir+json`, se
-#' reintentan si el servidor está saturado (códigos 429 y 503) y los errores
-#' muestran el `OperationOutcome` del servidor.
-#'
-#' @param url Dirección base del servidor, por ejemplo
-#'   `"https://hapi.fhir.org/baseR4"` o `"http://localhost:8080/fhir"`.
-#' @param token Token de acceso (OAuth2 *bearer*) opcional. No se muestra al
-#'   imprimir la conexión, solo se envía a URL del propio servidor y, si el
-#'   servidor no usa https (y no es local), se avisa de que viajaría sin
-#'   cifrar. Para no escribirlo en el código, guárdalo en una
-#'   variable de entorno y usa por ejemplo `Sys.getenv("FHIR_TOKEN")`.
-#'   Para tokens que caducan, usa mejor `autenticacion`.
-#' @param autenticacion Autenticación SMART on FHIR / OAuth2 creada con
-#'   [fhir_auth_cliente()], [fhir_auth_backend()] o
-#'   [fhir_auth_interactiva()]. Las URL del servidor de autorización se
-#'   descubren con [fhir_smart_configuracion()] si no se indican. El token se
-#'   pide en la primera petición, se renueva solo al expirar y, como con
-#'   `token`, solo se envía al propio servidor. No se puede usar junto con
-#'   `token`.
-#' @param cabeceras Lista con nombre de cabeceras HTTP adicionales.
-#' @param tiempo Segundos de espera máxima por petición.
-#' @param verificar Si es `TRUE` (por defecto), consulta el `CapabilityStatement`
-#'   (`GET [base]/metadata`) para comprobar que el servidor responde y anotar
-#'   su software y versión de FHIR.
-#' @param panel Si es `TRUE` (por defecto) y se usa RStudio, registra la
-#'   conexión en el panel *Connections* (ver [fhir_conexion_activa()]).
-#'
-#' @return Un objeto de clase `fhir_conexion`, que además queda como conexión
-#'   activa para los addins y [fhir_ejecutar_texto()].
-#' @seealso [fhir_buscar()], [fhir_leer()], [fhir_crear()], [fhir_peticion()],
-#'   [fhir_auth].
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://hapi.fhir.org/baseR4")
-#' con <- fhir_conectar("https://hapi.fhir.org/baseR4")
-#' con
-#' @examplesIf interactive()
-#' # Servidor protegido con SMART Backend Services
-#' con <- fhir_conectar(
-#'   "https://fhir.ejemplo.org/r4",
-#'   autenticacion = fhir_auth_backend("mi-cliente", "privada.pem",
-#'                                     kid = "clave-2026")
-#' )
 fhir_conectar <- function(url, token = NULL, cabeceras = list(), tiempo = 60,
                           verificar = TRUE, panel = TRUE,
                           autenticacion = NULL) {
@@ -98,7 +55,7 @@ fhir_conectar <- function(url, token = NULL, cabeceras = list(), tiempo = 60,
 
 #' @export
 print.fhir_conexion <- function(x, ...) {
-  cat("<fhir_conexion> ", x$url, "\n", sep = "")
+  cat(tr("<fhir_conexion> "), x$url, "\n", sep = "")
   if (!is.na(x$servidor) && nzchar(x$servidor)) {
     cat(tr("  Servidor:     "), x$servidor, "\n", sep = "")
   }
@@ -113,18 +70,8 @@ print.fhir_conexion <- function(x, ...) {
   invisible(x)
 }
 
-#' Comprobar si un servidor FHIR responde
-#'
-#' Hace una petición rápida a `[base]/metadata`. Útil para omitir ejemplos o
-#' pruebas cuando no hay conexión.
-#'
-#' @param url Dirección base del servidor.
-#' @param tiempo Segundos de espera máxima.
-#'
-#' @return `TRUE` si el servidor responde con éxito; `FALSE` si no.
+#' @rdname spanish_names
 #' @export
-#' @examples
-#' fhir_disponible("https://hapi.fhir.org/baseR4")
 fhir_disponible <- function(url, tiempo = 5) {
   req <- httr2::request(paste0(sub("/+$", "", url), "/metadata"))
   req <- httr2::req_headers(req, Accept = "application/fhir+json")
@@ -134,35 +81,8 @@ fhir_disponible <- function(url, tiempo = 5) {
   !is.null(resp) && httr2::resp_status(resp) < 400L
 }
 
-#' Hacer una petición FHIR cualquiera
-#'
-#' Envía una petición HTTP al servidor, al estilo de Postman, y devuelve el
-#' cuerpo de la respuesta como lista de R. Las demás funciones `fhir_*`
-#' cubren los casos habituales; esta sirve para todo lo demás (operaciones
-#' `$`, historial, `_history`, peticiones condicionales, etc.).
-#'
-#' @param con Conexión creada con [fhir_conectar()].
-#' @param metodo Método HTTP: `"GET"`, `"POST"`, `"PUT"`, `"PATCH"` o
-#'   `"DELETE"`.
-#' @param ruta Ruta relativa a la base (por ejemplo `"Patient/123/_history"`
-#'   o `"Patient?family=Paredes"`) o URL completa.
-#' @param cuerpo Cuerpo de la petición: lista de R, texto JSON o ruta a un
-#'   archivo JSON.
-#' @param parametros Lista con nombre de parámetros de consulta. Un vector
-#'   repite el parámetro (equivale a un *Y* en búsquedas FHIR).
-#' @param cabeceras Lista con nombre de cabeceras adicionales.
-#'
-#' @return El cuerpo de la respuesta como lista de R de clase
-#'   `fhir_respuesta` (vacía si el servidor no devolvió cuerpo), con los
-#'   atributos `estado` (código HTTP) y `cabeceras`. Al imprimirla muestra el
-#'   estado y el JSON con sangría, como Postman. Si es un Bundle, se puede
-#'   pasar a [fhir_recursos()], [fhir_tabla()] o [vista_ejecutar()].
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://hapi.fhir.org/baseR4")
-#' con <- fhir_conectar("https://hapi.fhir.org/baseR4")
-#' r <- fhir_peticion(con, "GET", "Patient", parametros = list(`_count` = 1,
-#'                                                           `_summary` = "count"))
-#' r$total
 fhir_peticion <- function(con, metodo = "GET", ruta = "", cuerpo = NULL,
                           parametros = list(), cabeceras = list()) {
   comprobar_conexion(con)
@@ -191,7 +111,7 @@ print.fhir_respuesta <- function(x, ..., lineas = 40L) {
   } else if (!is.null(x$id)) {
     resumen <- paste0(tipo, "/", x$id)
   }
-  cat("<fhir_respuesta> ", estado %||% "", " \u00b7 ", resumen, "\n", sep = "")
+  cat(tr("<fhir_respuesta> "), estado %||% "", " \u00b7 ", resumen, "\n", sep = "")
   if (length(x) > 0L) {
     json <- strsplit(as.character(jsonlite::toJSON(
       unclass(x), auto_unbox = TRUE, pretty = TRUE, null = "null",
@@ -204,33 +124,8 @@ print.fhir_respuesta <- function(x, ..., lineas = 40L) {
   invisible(x)
 }
 
-#' Buscar recursos con paginación automática
-#'
-#' Hace una búsqueda FHIR (`GET [base]/[tipo]?parametros`) y sigue los
-#' enlaces `next` de cada Bundle hasta reunir todos los resultados.
-#'
-#' @param con Conexión creada con [fhir_conectar()].
-#' @param recurso Tipo de recurso, por ejemplo `"Patient"` u `"Observation"`.
-#' @param ... Parámetros de búsqueda con nombre, por ejemplo
-#'   `family = "Paredes"`, `birthdate = "ge1980-01-01"` o
-#'   `` `_count` = 100 ``. Un vector repite el parámetro (Y lógico); para un O
-#'   lógico usa comas dentro del texto (`code = "8480-6,8462-4"`).
-#' @param parametros Lista con nombre de parámetros adicionales, útil para
-#'   nombres como `"subject:Patient"` o construidos en un programa.
-#' @param max_paginas Número máximo de páginas que se descargan.
-#' @param progreso Si es `TRUE`, muestra el avance (por defecto, en sesiones
-#'   interactivas).
-#'
-#' @return Una lista de recursos de clase `fhir_recursos` (ver
-#'   [fhir_recursos()]) que se puede pasar directamente a [vista_ejecutar()].
-#'   El atributo `total` guarda el total que informa el servidor, si lo hace.
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://hapi.fhir.org/baseR4")
-#' con <- fhir_conectar("https://hapi.fhir.org/baseR4")
-#' pacientes <- fhir_buscar(con, "Patient", gender = "female", `_count` = 5,
-#'                          max_paginas = 1)
-#' pacientes
-#' vista_ejecutar(pacientes, vista_crear("Patient", c(nacimiento = "birthDate")))
 fhir_buscar <- function(con, recurso, ..., parametros = list(),
                         max_paginas = Inf, progreso = interactive()) {
   comprobar_conexion(con)
@@ -240,30 +135,8 @@ fhir_buscar <- function(con, recurso, ..., parametros = list(),
           max_paginas, progreso)
 }
 
-#' Leer un recurso
-#'
-#' Lee un recurso por su tipo e id (`GET [base]/[tipo]/[id]`), o una versión
-#' concreta (`_history`).
-#'
-#' @param con Conexión creada con [fhir_conectar()].
-#' @param recurso Tipo de recurso (`"Patient"`) o referencia completa
-#'   (`"Patient/123"`).
-#' @param id Id del recurso; no hace falta si `recurso` es una referencia.
-#' @param version Versión opcional (`vid`) para leer el historial.
-#' @param como_recursos Con `TRUE`, devuelve [fhir_recursos()] con la fuente
-#'   JSON original, para conservar escala decimal al ejecutar vistas o
-#'   escribir NDJSON. Con `FALSE` (por defecto), devuelve la lista habitual
-#'   de R, cuyos numeros no conservan ceros finales. Para un Bundle se
-#'   aplican las reglas de extraccion de [fhir_recursos()].
-#'
-#' @return El recurso como lista de R; con `como_recursos = TRUE`, una
-#'   coleccion `fhir_recursos` con su JSON fuente.
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://hapi.fhir.org/baseR4")
-#' con <- fhir_conectar("https://hapi.fhir.org/baseR4")
-#' uno <- fhir_buscar(con, "Patient", `_count` = 1, max_paginas = 1)
-#' paciente <- fhir_leer(con, "Patient", uno[[1]]$id)
-#' paciente$resourceType
 fhir_leer <- function(con, recurso, id = NULL, version = NULL,
                       como_recursos = FALSE) {
   comprobar_conexion(con)
@@ -277,23 +150,8 @@ fhir_leer <- function(con, recurso, id = NULL, version = NULL,
   res$datos
 }
 
-#' Todos los datos de un paciente u otro compartimento ($everything)
-#'
-#' Ejecuta la operación `$everything` (`GET [base]/Patient/[id]/$everything`)
-#' y sigue la paginación del Bundle que devuelve.
-#'
-#' @inheritParams fhir_buscar
-#' @param recurso Tipo de recurso del compartimento; casi siempre
-#'   `"Patient"` (también existe para `"Encounter"` en algunos servidores).
-#' @param id Id del recurso.
-#'
-#' @return Una lista de recursos de clase `fhir_recursos`.
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://hapi.fhir.org/baseR4")
-#' con <- fhir_conectar("https://hapi.fhir.org/baseR4")
-#' uno <- fhir_buscar(con, "Patient", `_count` = 1, max_paginas = 1)
-#' todo <- fhir_everything(con, "Patient", uno[[1]]$id, max_paginas = 1)
-#' todo
 fhir_everything <- function(con, recurso = "Patient", id, parametros = list(),
                             max_paginas = Inf, progreso = interactive()) {
   comprobar_conexion(con)
@@ -301,44 +159,8 @@ fhir_everything <- function(con, recurso = "Patient", id, parametros = list(),
   paginar(con, ruta, parametros_busqueda(parametros), max_paginas, progreso)
 }
 
-#' Crear, actualizar y borrar recursos
-#'
-#' * `fhir_crear()` envía un recurso nuevo (`POST [base]/[tipo]`); el
-#'   servidor le asigna el id. Un Bundle de tipo `transaction` o `batch` se
-#'   envía a la base del servidor (`POST [base]`), que lo procesa: crea,
-#'   actualiza o borra cada entrada según su `request`.
-#' * `fhir_actualizar()` reemplaza un recurso existente
-#'   (`PUT [base]/[tipo]/[id]`), o lo crea con ese id si el servidor lo
-#'   permite.
-#' * `fhir_borrar()` lo elimina (`DELETE [base]/[tipo]/[id]`).
-#'
-#' @param con Conexión creada con [fhir_conectar()].
-#' @param recurso Para crear o actualizar: el recurso como lista de R, texto
-#'   JSON o ruta a un archivo JSON. Para borrar: el tipo de recurso
-#'   (`"Patient"`), una referencia (`"Patient/123"`) o el recurso mismo.
-#' @param id Para borrar, el id del recurso, si `recurso` es solo el tipo.
-#'
-#' @return `fhir_crear()` y `fhir_actualizar()` devuelven el recurso tal como
-#'   lo guardó el servidor (con su id y `meta.versionId`); para un Bundle
-#'   `transaction` o `batch`, el Bundle de respuesta del servidor
-#'   (`transaction-response` o `batch-response`). `fhir_borrar()` devuelve
-#'   `TRUE` de forma invisible.
+#' @rdname spanish_names
 #' @export
-#' @examplesIf interactive() && fhir_disponible("http://localhost:8080/fhir")
-#' # Con un servidor HAPI local (por ejemplo, el del taller aprende-fhir)
-#' con <- fhir_conectar("http://localhost:8080/fhir")
-#' paciente <- fhir_crear(con, list(
-#'   resourceType = "Patient",
-#'   name = list(list(family = "Paredes Cevallos", given = list("Ana"))),
-#'   gender = "female", birthDate = "1985-03-12"
-#' ))
-#' paciente$id
-#'
-#' paciente$telecom <- list(list(system = "phone", value = "0991234567"))
-#' paciente <- fhir_actualizar(con, paciente)
-#' paciente$meta$versionId
-#'
-#' fhir_borrar(con, paciente)
 fhir_crear <- function(con, recurso) {
   comprobar_conexion(con)
   datos <- leer_recurso(recurso)
@@ -353,7 +175,7 @@ fhir_crear <- function(con, recurso) {
   representacion(con, res)
 }
 
-#' @rdname fhir_crear
+#' @rdname spanish_names
 #' @export
 fhir_actualizar <- function(con, recurso) {
   comprobar_conexion(con)
@@ -370,7 +192,7 @@ fhir_actualizar <- function(con, recurso) {
   representacion(con, res)
 }
 
-#' @rdname fhir_crear
+#' @rdname spanish_names
 #' @export
 fhir_borrar <- function(con, recurso, id = NULL) {
   comprobar_conexion(con)
@@ -383,25 +205,8 @@ fhir_borrar <- function(con, recurso, id = NULL) {
   invisible(TRUE)
 }
 
-#' Validar un recurso en el servidor ($validate)
-#'
-#' Envía un recurso a la operación `$validate` del servidor
-#' (`POST [base]/[tipo]/$validate`) y devuelve los problemas encontrados.
-#'
-#' @param con Conexión creada con [fhir_conectar()].
-#' @param recurso El recurso como lista de R, texto JSON o ruta a un archivo.
-#' @param perfil URL canónica opcional de un perfil (`StructureDefinition`)
-#'   contra el que validar.
-#'
-#' @return Un `data.frame` de clase `fhir_validacion` con una fila por
-#'   problema (`severidad`, `codigo`, `mensaje`, `ubicacion`) y el atributo
-#'   `valido` (`TRUE` sin errores, `FALSE` con errores, `NA` si el servidor
-#'   no pudo validar o no devuelve un OperationOutcome completo). El atributo
-#'   `estado` conserva el estado HTTP. Al imprimirlo, resume el resultado.
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://hapi.fhir.org/baseR4")
-#' con <- fhir_conectar("https://hapi.fhir.org/baseR4")
-#' fhir_validar(con, list(resourceType = "Patient", gender = "mujer"))
 fhir_validar <- function(con, recurso, perfil = NULL) {
   comprobar_conexion(con)
   datos <- leer_recurso(recurso)
@@ -427,12 +232,17 @@ fhir_validar <- function(con, recurso, perfil = NULL) {
 
 #' @export
 print.fhir_validacion <- function(x, ...) {
-  errores <- sum(x$severidad %in% c("error", "fatal"))
-  avisos <- sum(x$severidad %in% "warning")
+  imprimir_validacion(x, attr(x, "valido"), x$severidad,
+                      c("severidad", "codigo", "ubicacion", "mensaje"))
+}
+
+imprimir_validacion <- function(x, valido, severidad, columnas) {
+  errores <- sum(severidad %in% c("error", "fatal"))
+  avisos <- sum(severidad %in% "warning")
   plural <- function(n, s, p) paste(n, tr(if (n == 1L) s else p))
-  if (is.na(attr(x, "valido"))) {
+  if (is.na(valido)) {
     cat(tr("No se pudo determinar la validez del recurso.\n"))
-  } else if (isTRUE(attr(x, "valido"))) {
+  } else if (isTRUE(valido)) {
     cat(tr("V\u00e1lido ("), plural(avisos, "advertencia", "advertencias"),
         ").\n", sep = "")
   } else {
@@ -440,28 +250,14 @@ print.fhir_validacion <- function(x, ...) {
         plural(avisos, "advertencia", "advertencias"), ".\n", sep = "")
   }
   if (nrow(x) > 0L) {
-    print(as.data.frame(unclass(x), stringsAsFactors = FALSE)[, c(
-      "severidad", "codigo", "ubicacion", "mensaje")], right = FALSE)
+    print(as.data.frame(unclass(x), stringsAsFactors = FALSE)[, columnas],
+          right = FALSE)
   }
   invisible(x)
 }
 
-#' Capacidades del servidor
-#'
-#' Lee el `CapabilityStatement` (`GET [base]/metadata`) y resume qué
-#' recursos admite el servidor y qué se puede hacer con cada uno.
-#'
-#' @param con Conexión creada con [fhir_conectar()].
-#'
-#' @return Un `data.frame` con una fila por tipo de recurso: `recurso`,
-#'   `interacciones` (`read`, `search-type`, `create`...) y
-#'   `parametros_busqueda`. El `CapabilityStatement` completo queda en el
-#'   atributo `capability`.
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://hapi.fhir.org/baseR4")
-#' con <- fhir_conectar("https://hapi.fhir.org/baseR4")
-#' cap <- fhir_capacidades(con)
-#' head(cap)
 fhir_capacidades <- function(con) {
   comprobar_conexion(con)
   cs <- peticion_json(con, "GET", "metadata")$datos
@@ -558,7 +354,7 @@ peticion_json <- function(con, metodo, ruta, cuerpo = NULL,
     abortar(c(
       "La respuesta del servidor no es JSON.",
       "x" = "{metodo} {url_mensaje(url)}",
-      "i" = if (isTRUE(getOption("fhirviews.mostrar_detalles")))
+      "i" = if (isTRUE(package_option("show_details", "mostrar_detalles")))
         "Comienza con: {.val {substr(texto, 1, 80)}}" else
         "El contenido del servidor se omite para proteger datos sensibles."
     ), class = "fhirviews_error", call = NULL)
@@ -633,7 +429,7 @@ error_http <- function(metodo, url, estado, descripcion, datos, texto) {
   } else if (nzchar(trimws(texto))) {
     problemas <- substr(gsub("\\s+", " ", texto), 1, 200)
   }
-  if (!isTRUE(getOption("fhirviews.mostrar_detalles"))) problemas <- character()
+  if (!isTRUE(package_option("show_details", "mostrar_detalles"))) problemas <- character()
   problemas <- escapar_cli(utils::head(problemas, 10L))
   abortar(c(
     "El servidor respondi\u00f3 {estado} {descripcion %||% ''}.",
@@ -649,7 +445,7 @@ error_http <- function(metodo, url, estado, descripcion, datos, texto) {
 # (firmas de URL de descarga). Se conservan los parámetros de control, como
 # `_count`. Con options(fhirviews.mostrar_consulta = TRUE) se muestra entera.
 url_mensaje <- function(url) {
-  if (isTRUE(getOption("fhirviews.mostrar_consulta")) ||
+  if (isTRUE(package_option("show_query", "mostrar_consulta")) ||
       !grepl("?", url, fixed = TRUE)) {
     return(url)
   }

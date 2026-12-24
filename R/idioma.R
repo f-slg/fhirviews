@@ -7,7 +7,7 @@
 # "es" o "en". La opción `fhirviews.idioma` tiene prioridad sobre el idioma
 # de R; cualquier idioma distinto del español usa los mensajes en inglés.
 idioma_mensajes <- function() {
-  opcion <- getOption("fhirviews.idioma")
+  opcion <- package_option("language", "idioma")
   if (es_texto(opcion)) {
     return(elegir_idioma(opcion))
   }
@@ -42,6 +42,11 @@ tr <- function(x) {
   if (!is.character(x)) {
     return(x)
   }
+  x <- traducir(x)
+  if (is_api_en()) use_english_names(x) else x
+}
+
+traducir <- function(x) {
   # Los textos largos se parten en varias líneas en el código
   junto <- gsub("(?<=\\S)[ ]*\n[ ]+(?=\\S)", " ", x, perl = TRUE)
   i <- match(junto, mensajes_en[, 1L])
@@ -57,6 +62,7 @@ tr <- function(x) {
 trf <- function(plantilla, ...) sprintf(tr(plantilla), ...)
 
 abortar <- function(message, ..., call = .envir, .envir = parent.frame()) {
+  if (is_api_en() && !is.null(call)) call <- .fhirviews$api
   cli::cli_abort(tr(message), ..., call = call, .envir = .envir)
 }
 

@@ -1,0 +1,81 @@
+{
+  "resourceType": "ViewDefinition",
+  "name": "conditions",
+  "title": "Conditions",
+  "description": "One row per diagnosis (Condition) with the ICD-10 and SNOMED CT codes, the text, the clinical and verification statuses, the onset and recorded dates, the patient and the encounter. The code systems are constants that can be changed with view_template().",
+  "status": "active",
+  "resource": "Condition",
+  "constant": [
+    {
+      "name": "icd10_system",
+      "valueString": "http://hl7.org/fhir/sid/icd-10"
+    },
+    {
+      "name": "snomed_system",
+      "valueString": "http://snomed.info/sct"
+    }
+  ],
+  "select": [
+    {
+      "column": [
+        {
+          "name": "id",
+          "path": "getResourceKey()",
+          "description": "Key of the condition"
+        },
+        {
+          "name": "patient",
+          "path": "subject.getReferenceKey(Patient)",
+          "description": "Key of the patient"
+        },
+        {
+          "name": "encounter",
+          "path": "encounter.getReferenceKey(Encounter)",
+          "description": "Key of the encounter"
+        },
+        {
+          "name": "icd10",
+          "path": "code.coding.where(system = %icd10_system).code.first()",
+          "type": "code",
+          "description": "ICD-10 code"
+        },
+        {
+          "name": "snomed",
+          "path": "code.coding.where(system = %snomed_system).code.first()",
+          "type": "code",
+          "description": "SNOMED CT code"
+        },
+        {
+          "name": "description",
+          "path": "code.text",
+          "type": "string",
+          "description": "Text of the diagnosis"
+        },
+        {
+          "name": "clinical_status",
+          "path": "clinicalStatus.coding.code.first()",
+          "type": "code",
+          "description": "Clinical status (active, resolved...)"
+        },
+        {
+          "name": "verification_status",
+          "path": "verificationStatus.coding.code.first()",
+          "type": "code",
+          "description": "Verification status (confirmed, provisional...)"
+        },
+        {
+          "name": "onset_date",
+          "path": "onset.ofType(dateTime)",
+          "type": "dateTime",
+          "description": "Date of onset of symptoms"
+        },
+        {
+          "name": "recorded_date",
+          "path": "recordedDate",
+          "type": "dateTime",
+          "description": "Date of recording"
+        }
+      ]
+    }
+  ]
+}

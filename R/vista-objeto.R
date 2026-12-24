@@ -1,28 +1,5 @@
-#' Leer un ViewDefinition
-#'
-#' Lee un `ViewDefinition` de SQL on FHIR desde texto JSON, un archivo o una
-#' lista de R y lo valida con [vista_validar()].
-#'
-#' @param x Texto JSON, ruta a un archivo `.json` o lista de R con el
-#'   `ViewDefinition`.
-#' @param validar Si es `TRUE` (por defecto), comprueba que la vista sea
-#'   válida.
-#'
-#' @return Una lista de clase `fhir_vista`.
-#' @seealso [vista_crear()] para armar vistas sencillas desde R y
-#'   [vista_ejecutar()] para aplicarlas.
+#' @rdname spanish_names
 #' @export
-#' @examples
-#' vista <- vista_leer('{
-#'   "resourceType": "ViewDefinition",
-#'   "name": "pacientes",
-#'   "resource": "Patient",
-#'   "select": [{"column": [
-#'     {"name": "id", "path": "getResourceKey()"},
-#'     {"name": "sexo", "path": "gender"}
-#'   ]}]
-#' }')
-#' vista
 vista_leer <- function(x, validar = TRUE) {
   if (inherits(x, "fhir_vista")) {
     v <- x
@@ -47,46 +24,8 @@ vista_leer <- function(x, validar = TRUE) {
   v
 }
 
-#' Crear un ViewDefinition sencillo
-#'
-#' Arma un `ViewDefinition` con una columna por expresión FHIRPath, sin
-#' escribir JSON. Para vistas con varios niveles (`select` anidados,
-#' `unionAll`, `repeat`) escribe el JSON o la lista completa y léela con
-#' [vista_leer()].
-#'
-#' @param recurso Tipo de recurso FHIR, por ejemplo `"Patient"`.
-#' @param columnas Vector de caracteres con nombre: el nombre es el de la
-#'   columna y el valor, la expresión FHIRPath.
-#' @param por_cada Expresión FHIRPath opcional (`forEach`): se genera una fila
-#'   por cada elemento que devuelve, y las columnas se evalúan sobre él.
-#' @param incluir_vacios Con `por_cada`, si es `TRUE` usa `forEachOrNull`: los
-#'   recursos sin elementos dan una fila con `NA` en vez de no aparecer.
-#' @param columnas_recurso Vector de caracteres con nombre, como `columnas`,
-#'   con columnas que se evalúan sobre el recurso (no sobre cada elemento de
-#'   `por_cada`). Por defecto, la clave del recurso en la columna `id`.
-#' @param where Vector de caracteres con condiciones FHIRPath; solo se
-#'   incluyen los recursos que las cumplen todas.
-#' @param constantes Lista con nombre de constantes, que las expresiones usan
-#'   como `%nombre`.
-#' @param nombre Nombre de la vista (opcional).
-#'
-#' @return Una lista de clase `fhir_vista`.
+#' @rdname spanish_names
 #' @export
-#' @examples
-#' vista_crear("Patient", c(sexo = "gender", nacimiento = "birthDate"))
-#'
-#' # Una fila por cada nombre del paciente
-#' vista_crear("Patient", c(apellido = "family", nombres = "given.join(' ')"),
-#'             por_cada = "name")
-#'
-#' # Observaciones de presión arterial de un paciente
-#' vista_crear(
-#'   "Observation",
-#'   c(paciente = "subject.getReferenceKey(Patient)",
-#'     valor = "value.ofType(Quantity).value"),
-#'   where = "code.coding.where(code = %codigo_pa).exists()",
-#'   constantes = list(codigo_pa = "85354-9")
-#' )
 vista_crear <- function(recurso, columnas, por_cada = NULL,
                         incluir_vacios = FALSE,
                         columnas_recurso = c(id = "getResourceKey()"),
@@ -130,16 +69,8 @@ vista_crear <- function(recurso, columnas, por_cada = NULL,
   vista_leer(v)
 }
 
-#' Convertir un ViewDefinition en JSON
-#'
-#' @param vista Un `ViewDefinition` en cualquier forma que acepte
-#'   [vista_leer()].
-#' @param bonito Si es `TRUE` (por defecto), con sangría.
-#'
-#' @return Texto JSON de clase `json`.
+#' @rdname spanish_names
 #' @export
-#' @examples
-#' vista_json(vista_crear("Patient", c(sexo = "gender")))
 vista_json <- function(vista, bonito = TRUE) {
   vista <- vista_leer(vista, validar = FALSE)
   jsonlite::toJSON(unclass(vista), auto_unbox = TRUE, pretty = bonito,
@@ -167,6 +98,7 @@ print.fhir_vista <- function(x, ...) {
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 texto_simple <- function(x, arg) {
+  arg <- argument_name(arg)
   if (!is.character(x) || length(x) != 1L || is.na(x) || !nzchar(x)) {
     abortar("{.arg {arg}} debe ser un texto no vac\u00edo.",
             class = "fhirviews_error", call = NULL)
@@ -175,6 +107,7 @@ texto_simple <- function(x, arg) {
 }
 
 columnas_nombradas <- function(x, arg) {
+  arg <- argument_name(arg)
   if (is.list(x)) x <- unlist(x)
   if (!is.character(x) || length(x) == 0L || is.null(names(x)) ||
       any(!nzchar(names(x)))) {

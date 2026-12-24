@@ -1,0 +1,82 @@
+{
+  "resourceType": "ViewDefinition",
+  "name": "encounters",
+  "title": "Encounters",
+  "description": "One row per encounter (Encounter) with the class (ambulatory, inpatient, emergency...), the type, the period, the first reason and the facility.",
+  "status": "active",
+  "resource": "Encounter",
+  "select": [
+    {
+      "column": [
+        {
+          "name": "id",
+          "path": "getResourceKey()",
+          "description": "Key of the encounter"
+        },
+        {
+          "name": "patient",
+          "path": "subject.getReferenceKey(Patient)",
+          "description": "Key of the patient"
+        },
+        {
+          "name": "status",
+          "path": "status",
+          "type": "code",
+          "description": "Status of the encounter"
+        },
+        {
+          "name": "class",
+          "path": "class.code",
+          "type": "code",
+          "description": "Class (AMB, IMP, EMER...)"
+        },
+        {
+          "name": "type",
+          "path": "type.coding.code.first()",
+          "type": "code",
+          "description": "Code of the type of encounter"
+        },
+        {
+          "name": "type_text",
+          "path": "type.text.first()",
+          "type": "string",
+          "description": "Text of the type of encounter"
+        },
+        {
+          "name": "start",
+          "path": "period.start",
+          "type": "dateTime",
+          "description": "Start"
+        },
+        {
+          "name": "end",
+          "path": "period.end",
+          "type": "dateTime",
+          "description": "End"
+        },
+        {
+          "name": "reason",
+          "path": "reasonCode.coding.code.first()",
+          "type": "code",
+          "description": "Code of the first reason"
+        },
+        {
+          "name": "reason_text",
+          "path": "reasonCode.text.first()",
+          "type": "string",
+          "description": "Text of the first reason"
+        },
+        {
+          "name": "facility",
+          "path": "serviceProvider.getReferenceKey(Organization)",
+          "description": "Key of the facility (Organization)"
+        },
+        {
+          "name": "location",
+          "path": "location.location.getReferenceKey(Location).first()",
+          "description": "Key of the first location (Location)"
+        }
+      ]
+    }
+  ]
+}

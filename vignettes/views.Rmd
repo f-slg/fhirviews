@@ -1,0 +1,258 @@
+---
+title: "ViewDefinition in detail"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{ViewDefinition in detail}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+options(fhirviews.language = "en")
+has_duckdb <- requireNamespace("duckdb", quietly = TRUE) &&
+  requireNamespace("DBI", quietly = TRUE)
+```
+
+A `ViewDefinition` describes, in a portable way, how to go from FHIR resources (JSON
+trees) to a table. It is the core of the [SQL on FHIR](https://sql-on-fhir.org/)
+specification: the same view works in fhirviews, Pathling, Aidbox or any other
+implementation. This vignette goes through all its elements with the clinical case of the
+[aprende-fhir](https://github.com/f-slg/aprende-fhir) workshop, whose texts are in Spanish.
+
+```{r}
+library(fhirviews)
+case <- fhir_resources(system.file("extdata", "caso_clinico.ndjson",
+                                   package = "fhirviews"))
+```
+
+In R it is convenient to write the JSON between `r"-(` and `)-"` (raw strings): the double
+quotes of JSON and the single quotes of FHIRPath then need no escaping.
+
+## Structure
+
+```json
+{
+  "resourceType": "ViewDefinition",
+  "name": "...",          // name of the table
+  "resource": "Patient",  // resource type
+  "constant": [...],      // constants (%name)
+  "select": [...],        // columns and nesting
+  "where": [...]          // filters
+}
+```
+
+Each element of `select` can have:
+
+| Element | What it does |
+|---|---|
+| `column` | columns: `name`, `path` (FHIRPath), `type`, `collection` |
+| `select` | nested selections, whose rows are combined with those of the parent |
+| `forEach` | one row per element of the expression |
+| `forEachOrNull` | the same, but with a row of `NA` if there are no elements |
+| `repeat` | goes through a recursive structure at any depth |
+| `unionAll` | joins the rows of several selections with the same columns |
+
+## Columns, types and collections
+
+`type` sets the type of the column in R. If an expression can return several values, choose
+one (`first()`) or declare `"collection": true`, which gives a list column:
+
+```{r}
+view_run(case, r"-({
+  "resource": "Patient",
+  "select": [{"column": [
+    {"name": "id", "path": "getResourceKey()"},
+    {"name": "given", "path": "name.where(use = 'official').given", "collection": true},
+    {"name": "active", "path": "active", "type": "boolean"},
+    {"name": "birth_date", "path": "birthDate", "type": "date"}
+  ]}]
+})-")
+```
+
+Without `collection`, an expression with several values gives an error that explains what to
+do:
+
+```{r, error = TRUE}
+view_run(case, view_create("Patient", c(given = "name.given")))
+```
+
+## forEach, forEachOrNull and `%rowIndex`
+
+`forEach` gives one row per element; `%rowIndex` gives its position (from 0). These are the
+encounters of the case and who took part in each one:
+
+```{r}
+view_run(case, r"-({
+  "resource": "Encounter",
+  "select": [
+    {"column": [
+      {"name": "encounter", "path": "getResourceKey()"},
+      {"name": "type", "path": "serviceType.text"},
+      {"name": "start", "path": "period.start"}
+    ]},
+    {"forEachOrNull": "participant", "column": [
+      {"name": "position", "path": "%rowIndex"},
+      {"name": "practitioner", "path": "individual.display"}
+    ]}
+  ]
+})-")
+```
+
+With `forEach` instead of `forEachOrNull`, encounters without participants would not appear.
+
+## repeat: nested structures
+
+Questionnaires (`QuestionnaireResponse`) nest questions inside questions. `repeat` goes
+through all of them, depth first, without knowing in advance how many levels there are:
+
+```{r}
+view_run(case, r"-({
+  "resource": "QuestionnaireResponse",
+  "select": [
+    {"column": [
+      {"name": "response", "path": "getResourceKey()"},
+      {"name": "date", "path": "authored"}
+    ]},
+    {"repeat": ["item"], "column": [
+      {"name": "question", "path": "linkId"},
+      {"name": "value", "path": "answer.value.first().toString()"}
+    ]}
+  ]
+})-")
+```
+
+## unionAll: several forms in one column
+
+The value of an observation can be a number, a string, a code, a boolean or a ratio. With
+`unionAll` and a `forEach` on each type we get a single text column:
+
+```{r}
+values <- view_read(r"-({
+  "name": "observed_values",
+  "resource": "Observation",
+  "select": [
+    {"column": [
+      {"name": "id", "path": "getResourceKey()"},
+      {"name": "encounter", "path": "encounter.getReferenceKey(Encounter)"},
+      {"name": "measure", "path": "code.text"}
+    ]},
+    {"unionAll": [
+      {"forEach": "value.ofType(Quantity)", "column": [
+        {"name": "type", "path": "'Quantity'"},
+        {"name": "value", "path": "value.toString() + ' ' + unit"}]},
+      {"forEach": "value.ofType(string)", "column": [
+        {"name": "type", "path": "'string'"},
+        {"name": "value", "path": "$this"}]},
+      {"forEach": "value.ofType(CodeableConcept)", "column": [
+        {"name": "type", "path": "'CodeableConcept'"},
+        {"name": "value", "path": "text"}]},
+      {"forEach": "value.ofType(boolean)", "column": [
+        {"name": "type", "path": "'boolean'"},
+        {"name": "value", "path": "iif($this, 'yes', 'no')"}]},
+      {"forEach": "value.ofType(Ratio)", "column": [
+        {"name": "type", "path": "'Ratio'"},
+        {"name": "value", "path": "numerator.value.toString() + ':' + denominator.value.toString()"}]}
+    ]}
+  ]
+})-")
+view_run(case, values)[, c("measure", "type", "value")]
+```
+
+The branches of a `unionAll` must have the same columns in the same order; otherwise the view
+is not valid. Columns appear in this order: those of the `column` of the selection, those of
+its nested `select` and, at the end, those of the `unionAll`.
+
+## Constants and filters
+
+`constant` defines values used in the expressions as `%name`; `where` keeps only the resources
+that meet all the conditions. Dates are compared as dates:
+
+```{r}
+view_run(case, r"-({
+  "resource": "MedicationRequest",
+  "constant": [
+    {"name": "since", "valueDate": "2025-08-01"},
+    {"name": "snomed", "valueUri": "http://snomed.info/sct"}
+  ],
+  "where": [{"path": "authoredOn >= %since"}],
+  "select": [{"column": [
+    {"name": "medication", "path": "medication.ofType(CodeableConcept).text"},
+    {"name": "snomed", "path": "medication.ofType(CodeableConcept).coding.where(system = %snomed).code.first()"},
+    {"name": "status", "path": "status"},
+    {"name": "date", "path": "authoredOn", "type": "date"}
+  ]}]
+})-")
+```
+
+## References between resources
+
+`getResourceKey()` gives the key of each resource and `getReferenceKey(Type)` that of the
+resource a reference points to (empty if it points to another type). With them, views are
+joined as tables, for example with `merge()`:
+
+```{r}
+conditions <- view_run(case, view_create("Condition", c(
+  patient = "subject.getReferenceKey(Patient)",
+  diagnosis = "code.text",
+  icd10 = "code.coding.where(system = 'http://hl7.org/fhir/sid/icd-10').code.first()",
+  onset = "onset.ofType(dateTime)"
+)))
+patients <- view_run(case, view_create("Patient", c(
+  name = "name.where(use = 'official').text", sex = "gender"
+)))
+merge(patients, conditions, by.x = "id", by.y = "patient",
+      suffixes = c("_patient", "_condition"))
+```
+
+## Validation
+
+`view_read()` and `view_run()` validate the view: structure, column names (letters, digits and
+`_`), repeated columns, branches of `unionAll`, constants, and that each FHIRPath expression
+can be compiled. All the problems are reported at once:
+
+```{r, error = TRUE}
+view_validate(list(
+  resource = "Patient",
+  select = list(list(column = list(
+    list(name = "1id", path = "id"),
+    list(name = "sex", path = "gender.("),
+    list(name = "sex", path = "gender")
+  )))
+))
+```
+
+## SQL with DuckDB
+
+`view_duckdb()` runs several views and stores each one as a table in a
+[DuckDB](https://duckdb.org/) database (in memory, unless you give another connection), ready
+to be queried with SQL:
+
+```{r, eval = has_duckdb}
+db <- view_duckdb(case, list(
+  patient = view_create("Patient", c(name = "name.where(use = 'official').text")),
+  encounter = view_create("Encounter", c(
+    patient = "subject.getReferenceKey(Patient)",
+    type = "serviceType.text", start = "period.start")),
+  observed = values
+))
+DBI::dbGetQuery(db, '
+  SELECT p.name, e.type AS visit, left(e."start", 10) AS date,
+         o.measure, o.value
+  FROM observed o
+  JOIN encounter e ON o.encounter = e.id
+  JOIN patient p ON e.patient = p.id
+  ORDER BY o.measure')
+DBI::dbDisconnect(db)
+```
+
+## Conformance with the specification
+
+fhirviews includes the official SQL on FHIR test suite and passes all the tests of the
+*shareable* profile, the one that every implementation must pass. `view_conformance()` runs
+them and summarizes the result; with `report = "file.json"` it writes the report in the
+official format.
+
+```{r}
+view_conformance(c("basic.json", "foreach.json", "union.json"))
+```

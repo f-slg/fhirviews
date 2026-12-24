@@ -1,7 +1,7 @@
 Package: fhirviews
 Type: Package
 Title: HL7 FHIR Client and SQL on FHIR View Engine
-Version: 0.5.2
+Version: 0.6.0
 Authors@R:
     c(
       person("Ronald Fabricio", "Salas Guerrero",
@@ -43,7 +43,7 @@ Description: A client for HL7 FHIR R4 servers (search with automatic
     Immunization, Specimen and DiagnosticReport resources,
     export of views to 'DuckDB', and
     integration with the 'RStudio' Connections pane and addins.
-    Documentation is in Spanish.
+    Functions are also available under their original Spanish names.
 License: MIT + file LICENSE
 Copyright: See file inst/COPYRIGHTS for the bundled JavaScript libraries.
 URL: https://f-slg.github.io/fhirviews/, https://github.com/f-slg/fhirviews
@@ -73,6 +73,6 @@ Suggests:
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Encoding: UTF-8
-Language: es
+Language: en-US
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.1

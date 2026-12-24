@@ -154,7 +154,7 @@ vistas_vinetas <- function() {
   if (!dir.exists(carpeta)) {
     carpeta <- system.file("doc", package = "fhirviews")
   }
-  archivos <- file.path(carpeta, c("fhirviews.Rmd", "vistas.Rmd",
+  archivos <- file.path(carpeta, c("fhirviews.Rmd", "views.Rmd",
                                    file.path("articles", "tasas-pobecu.Rmd")))
   archivos <- archivos[file.exists(archivos)]
   vistas <- list()
@@ -173,9 +173,9 @@ vistas_vinetas <- function() {
       if (!is.call(e)) return()
       fn <- if (is.symbol(e[[1]])) as.character(e[[1]]) else ""
       v <- NULL
-      if (fn %in% c("vista_crear", "vista_leer")) {
+      if (fn %in% c("vista_crear", "vista_leer", "view_create", "view_read")) {
         v <- tryCatch(eval(e, asNamespace("fhirviews")), error = function(x) NULL)
-      } else if (fn == "vista_ejecutar" && length(e) >= 3L &&
+      } else if (fn %in% c("vista_ejecutar", "view_run") && length(e) >= 3L &&
                  is.character(e[[3]])) {
         v <- tryCatch(vista_leer(e[[3]]), error = function(x) NULL)
       }

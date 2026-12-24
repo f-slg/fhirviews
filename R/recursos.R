@@ -1,29 +1,5 @@
-#' Reunir recursos FHIR en una lista
-#'
-#' Convierte las formas habituales de recibir datos FHIR en una lista de
-#' recursos, que es lo que usan [vista_fhirpath()] y el resto de funciones de
-#' vistas.
-#'
-#' @param x Recursos FHIR en cualquiera de estas formas:
-#'   * un recurso (lista de R con `resourceType`);
-#'   * un `Bundle`: se toman los recursos de `entry[].resource`;
-#'   * una lista de recursos o de Bundles;
-#'   * texto JSON con un recurso, un Bundle o un arreglo de recursos;
-#'   * texto NDJSON (un recurso por línea) o un vector de caracteres con un
-#'     recurso JSON por elemento;
-#'   * la ruta a un archivo `.json`, `.ndjson` o `.ndjson.gz`, o un vector de
-#'     rutas (los recursos de todos los archivos se juntan).
-#'
-#' @return Una lista de recursos (listas de R) de clase `fhir_recursos`.
+#' @rdname spanish_names
 #' @export
-#' @examples
-#' paciente <- '{"resourceType": "Patient", "id": "p1",
-#'               "name": [{"family": "Paredes Cevallos", "given": ["Ana"]}]}'
-#' fhir_recursos(paciente)
-#'
-#' ndjson <- c('{"resourceType": "Patient", "id": "p1"}',
-#'             '{"resourceType": "Observation", "id": "o1", "status": "final"}')
-#' fhir_recursos(ndjson)
 fhir_recursos <- function(x) {
   if (inherits(x, "fhir_recursos")) {
     return(x)
@@ -186,7 +162,7 @@ print.fhir_recursos <- function(x, ...) {
     t <- r[["resourceType"]]
     if (is.null(t)) NA_character_ else as.character(t)
   }, character(1))
-  cat("<fhir_recursos> ", length(x),
+  cat(tr("<fhir_recursos> "), length(x),
       if (length(x) == 1L) tr(" recurso") else tr(" recursos"), "\n", sep = "")
   if (length(x) > 0L) {
     tabla <- table(tipos, useNA = "ifany")

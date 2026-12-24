@@ -1,0 +1,87 @@
+{
+  "resourceType": "ViewDefinition",
+  "name": "medications",
+  "title": "Medication requests",
+  "description": "One row per prescription (MedicationRequest) with the medication (code, system and text, or the reference to Medication), the status, the intent, the date and the first reason.",
+  "status": "active",
+  "resource": "MedicationRequest",
+  "select": [
+    {
+      "column": [
+        {
+          "name": "id",
+          "path": "getResourceKey()",
+          "description": "Key of the prescription"
+        },
+        {
+          "name": "patient",
+          "path": "subject.getReferenceKey(Patient)",
+          "description": "Key of the patient"
+        },
+        {
+          "name": "encounter",
+          "path": "encounter.getReferenceKey(Encounter)",
+          "description": "Key of the encounter"
+        },
+        {
+          "name": "medication_code",
+          "path": "medication.ofType(CodeableConcept).coding.code.first()",
+          "type": "code",
+          "description": "Code of the medication"
+        },
+        {
+          "name": "medication_system",
+          "path": "medication.ofType(CodeableConcept).coding.system.first()",
+          "type": "uri",
+          "description": "System of medication_code"
+        },
+        {
+          "name": "medication",
+          "path": "medication.ofType(CodeableConcept).text",
+          "type": "string",
+          "description": "Text of the medication"
+        },
+        {
+          "name": "medication_ref",
+          "path": "medication.ofType(Reference).getReferenceKey(Medication)",
+          "description": "Key of the Medication resource, if a reference is used"
+        },
+        {
+          "name": "status",
+          "path": "status",
+          "type": "code",
+          "description": "Status (active, completed, stopped...)"
+        },
+        {
+          "name": "intent",
+          "path": "intent",
+          "type": "code",
+          "description": "Intent (order, plan...)"
+        },
+        {
+          "name": "date",
+          "path": "authoredOn",
+          "type": "dateTime",
+          "description": "Date of the prescription"
+        },
+        {
+          "name": "reason",
+          "path": "reasonCode.coding.code.first()",
+          "type": "code",
+          "description": "Code of the first reason"
+        },
+        {
+          "name": "reason_text",
+          "path": "reasonCode.text.first()",
+          "type": "string",
+          "description": "Text of the first reason"
+        },
+        {
+          "name": "reason_ref",
+          "path": "reasonReference.getReferenceKey(Condition).first()",
+          "description": "Key of the Condition that justifies the prescription"
+        }
+      ]
+    }
+  ]
+}

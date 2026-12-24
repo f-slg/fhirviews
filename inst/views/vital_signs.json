@@ -1,0 +1,122 @@
+{
+  "resourceType": "ViewDefinition",
+  "name": "vital_signs",
+  "title": "Vital signs",
+  "description": "Observations of the vital-signs category, one row per measurement with a numeric value. Blood pressure panels (85354-9) are split into one row for the systolic pressure (8480-6) and another for the diastolic pressure (8462-4).",
+  "status": "active",
+  "resource": "Observation",
+  "constant": [
+    {
+      "name": "loinc_system",
+      "valueString": "http://loinc.org"
+    }
+  ],
+  "select": [
+    {
+      "column": [
+        {
+          "name": "id",
+          "path": "getResourceKey()",
+          "description": "Key of the observation"
+        },
+        {
+          "name": "patient",
+          "path": "subject.getReferenceKey(Patient)",
+          "description": "Key of the patient"
+        },
+        {
+          "name": "encounter",
+          "path": "encounter.getReferenceKey(Encounter)",
+          "description": "Key of the encounter"
+        },
+        {
+          "name": "status",
+          "path": "status",
+          "type": "code",
+          "description": "Status of the observation"
+        },
+        {
+          "name": "date",
+          "path": "effective.ofType(dateTime)",
+          "type": "dateTime",
+          "description": "Date and time of the measurement"
+        }
+      ]
+    },
+    {
+      "unionAll": [
+        {
+          "forEach": "where(value.ofType(Quantity).exists())",
+          "column": [
+            {
+              "name": "code",
+              "path": "code.coding.where(system = %loinc_system).code.first()",
+              "type": "code",
+              "description": "LOINC code of the measurement"
+            },
+            {
+              "name": "description",
+              "path": "code.text",
+              "type": "string",
+              "description": "Text of the code"
+            },
+            {
+              "name": "value",
+              "path": "value.ofType(Quantity).value",
+              "type": "decimal",
+              "description": "Measured value"
+            },
+            {
+              "name": "unit",
+              "path": "value.ofType(Quantity).unit",
+              "type": "string",
+              "description": "Human-readable unit"
+            },
+            {
+              "name": "ucum_unit",
+              "path": "value.ofType(Quantity).code",
+              "type": "code",
+              "description": "UCUM unit"
+            }
+          ]
+        },
+        {
+          "forEach": "component.where(code.coding.where(system = %loinc_system and (code = '8480-6' or code = '8462-4')).exists())",
+          "column": [
+            {
+              "name": "code",
+              "path": "code.coding.where(system = %loinc_system).code.first()",
+              "type": "code"
+            },
+            {
+              "name": "description",
+              "path": "code.text",
+              "type": "string"
+            },
+            {
+              "name": "value",
+              "path": "value.ofType(Quantity).value",
+              "type": "decimal"
+            },
+            {
+              "name": "unit",
+              "path": "value.ofType(Quantity).unit",
+              "type": "string"
+            },
+            {
+              "name": "ucum_unit",
+              "path": "value.ofType(Quantity).code",
+              "type": "code"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "where": [
+    {
+      "path": "category.coding.where(code = 'vital-signs').exists()",
+      "description": "Only vital signs"
+    }
+  ]
+}
