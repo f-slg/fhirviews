@@ -47,7 +47,7 @@
 <p><strong>From FHIR resources to reproducible tables in R, and from SQL to FHIR through explicit mappings.</strong></p>
 <p><a href="README.html">Español</a> · <strong>English</strong></p>
 <!-- badges: start -->
-<p><a href="https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://f-slg.github.io/fhirviews/"><img src="https://github.com/f-slg/fhirviews/actions/workflows/pkgdown.yaml/badge.svg" alt="Documentation"></a> <a href="#conformance-and-tests"><img src="https://img.shields.io/badge/SQL%20on%20FHIR-144%2F144-2a78d6.svg" alt="SQL on FHIR: 144/144"></a> <a href="https://hl7.org/fhir/R4/" class="external-link"><img src="https://img.shields.io/badge/FHIR-R4-0F2233.svg" alt="FHIR R4"></a> <a href="LICENSE.html"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a> <a href="https://doi.org/10.5281/zenodo.24238725" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24238725.svg" alt="DOI"></a> <!-- badges: end --></p>
+<p><a href="https://CRAN.R-project.org/package=fhirviews" class="external-link"><img src="https://www.r-pkg.org/badges/version/fhirviews" alt="CRAN"></a> <a href="https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://f-slg.github.io/fhirviews/"><img src="https://github.com/f-slg/fhirviews/actions/workflows/pkgdown.yaml/badge.svg" alt="Documentation"></a> <a href="#conformance-and-tests"><img src="https://img.shields.io/badge/SQL%20on%20FHIR-144%2F144-2a78d6.svg" alt="SQL on FHIR: 144/144"></a> <a href="https://hl7.org/fhir/R4/" class="external-link"><img src="https://img.shields.io/badge/FHIR-R4-0F2233.svg" alt="FHIR R4"></a> <a href="LICENSE.html"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a> <a href="https://doi.org/10.5281/zenodo.24238725" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24238725.svg" alt="DOI"></a> <!-- badges: end --></p>
 <blockquote>
 <p><strong>About the language.</strong> This is a translation of the Spanish README. The package is aimed at users in Ecuador and Latin America: function names, arguments, messages, the reference documentation and the vignettes are in Spanish. See the <a href="#glossary-of-function-names">glossary</a> below.</p>
 </blockquote>
@@ -55,7 +55,7 @@
 <p>It also builds <strong>Patient, Observation, Encounter, Condition, Immunization, Specimen and DiagnosticReport</strong> from a <code>data.frame</code> or a SQL query through DBI, with explicit column, constant and reference mappings. JSON and NDJSON output preserve decimal scale.</p>
 <p>It is designed for clinical analysis, research, epidemiological surveillance and teaching in R. It includes SMART on FHIR authentication, views for public health and block-wise NDJSON processing, without installing Java or Spark.</p>
 <p>The technical pipeline combines an HTTP client based on <code>httr2</code>, a FHIRPath evaluator using <code>fhirpath.js</code> in V8, and an optional SQL translator for DuckDB. The extraction definition is independent of the source: the same <code>ViewDefinition</code> can be applied to resources fetched over REST or to local files. Compatibility of the SQL engine is tested separately.</p>
-<p><a href="https://f-slg.github.io/fhirviews/">Documentation</a> · <a href="https://f-slg.github.io/fhirviews/reference/">Reference</a> · <a href="NEWS.html">What’s new in 0.5.1</a> · <a href="https://github.com/f-slg/fhirviews/issues/new/choose" class="external-link">Report a problem</a></p>
+<p><a href="https://f-slg.github.io/fhirviews/">Documentation</a> · <a href="https://f-slg.github.io/fhirviews/reference/">Reference</a> · <a href="NEWS.html">What’s new</a> · <a href="https://github.com/f-slg/fhirviews/issues/new/choose" class="external-link">Report a problem</a></p>
 <pre class="mermaid"><code>flowchart TB
     accTitle: fhirviews workflows with FHIR R4
     accDescr: A view projects FHIR resources into tables. A separate explicit mapping builds R4 resources from rows, preserves decimal scale and supports server profile validation.
@@ -78,8 +78,10 @@
 <h2 id="status-and-versions">Status and versions<a class="anchor" aria-label="anchor" href="#status-and-versions"></a></h2>
 <table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Version or component</th>
 <th>Status and use</th>
-</tr></thead><tbody><tr><td><strong><code>0.5.1</code></strong></td>
-<td>Stable version, published on <a href="https://CRAN.R-project.org/package=fhirviews" class="external-link">CRAN</a> on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalogue views; the DuckDB engine requires duckdb &gt;= 1.5.5. No version DOI assigned yet.</td>
+</tr></thead><tbody><tr><td><strong><code>0.5.2</code></strong></td>
+<td>Fixes the tests and the error message where DuckDB does not allow loading extensions, and the example clinical case. Functions are the same as in 0.5.1. The CRAN badge at the top shows the version available there.</td>
+</tr><tr><td><strong><code>0.5.1</code></strong></td>
+<td>First version published on <a href="https://CRAN.R-project.org/package=fhirviews" class="external-link">CRAN</a>, on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalogue views; the DuckDB engine requires duckdb &gt;= 1.5.5. No version DOI assigned yet.</td>
 </tr><tr><td><strong>Pilot candidate <code>0.5.0.9003</code></strong></td>
 <td>Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending.</td>
 </tr><tr><td><strong>Archived <code>0.5.0.9000</code></strong></td>
@@ -624,6 +626,7 @@
 <span><span class="fu"><a href="reference/vista_sql.html">vista_sql</a></span><span class="op">(</span><span class="va">vista</span><span class="op">)</span>  <span class="co"># inspect the generated query</span></span></code></pre></div>
 <p>Test the view first with <code><a href="reference/vista_ejecutar.html">vista_ejecutar()</a></code> on a representative sample. Expressions that the translator does not support raise an error. For your own NDJSON or Parquet files, use their paths instead of <code>archivo</code>.</p>
 <p>The SQL engine needs DuckDB’s <code>json</code> extension and may download it the first time. In offline environments, prepare the extension for the same DuckDB version and check <code>LOAD json</code> before running the process. The standard vignette build avoids that download; its SQL examples are enabled explicitly with <code>FHIRVIEWS_VINETAS_DUCKDB=true</code>.</p>
+<p>On Linux, a <code>duckdb</code> built with <code>libc++</code> does not allow loading extensions, and <code><a href="reference/vista_ejecutar_duckdb.html">vista_ejecutar_duckdb()</a></code> stops with an error that explains it. In that case use <code><a href="reference/vista_ejecutar.html">vista_ejecutar()</a></code>, which runs on V8 and does not need the extension.</p>
 <div class="section level3">
 <h3 id="duckdb-versions">DuckDB versions<a class="anchor" aria-label="anchor" href="#duckdb-versions"></a></h3>
 <p>The minimum is <strong>duckdb 1.5.5</strong>, the oldest verified version of a supported line (1.5 is supported until March 2027; 1.4 ended on 17 November 2026). CI tests it together with the current CRAN version, <strong>2.0</strong>, which is also checked on Windows, macOS and Linux. The <code>DuckDB versiones</code> workflow fails if any engine test is skipped.</p>
@@ -1362,7 +1365,7 @@ Historical engine benchmarks and fhircrackr comparison
 </div>
 <div class="section level2">
 <h2 id="stabilising-r4">Stabilising R4<a class="anchor" aria-label="anchor" href="#stabilising-r4"></a></h2>
-<p>The current priority is to consolidate <strong>FHIR R4 4.0.1</strong> before federation or R4/R6 conversion. Current development and the updated pilot candidate are <code>0.5.0.9003</code>. The kit’s historical acceptance control covers six fictitious resources across five types; a separate full-level task, required under seven-type scope, runs the Specimen and DiagnosticReport laboratory example. Verifying a candidate does not publish a release, change its version or issue a DOI.</p>
+<p>The current priority is to consolidate <strong>FHIR R4 4.0.1</strong> before federation or R4/R6 conversion. The updated pilot candidate is <code>0.5.0.9003</code>. The kit’s historical acceptance control covers six fictitious resources across five types; a separate full-level task, required under seven-type scope, runs the Specimen and DiagnosticReport laboratory example. Verifying a candidate does not publish a release, change its version or issue a DOI.</p>
 <table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Component</th>
 <th>Scope of the R4 milestone</th>
 </tr></thead><tbody><tr><td>Client and V8 views</td>
@@ -1382,7 +1385,7 @@ Historical engine benchmarks and fhircrackr comparison
 </tr></tbody></table><p>Both acceptance profiles of the pilot require <code>r4_cinco_recursos</code>: six fictitious resources of five types, including two Immunization records. It checks references, false booleans, missing optional objects, date and dose choices, JSON/NDJSON round trips and the five V8 views. Decimal literals <code>72.00</code> and <code>0.50</code> retain their lower boundaries <code>71.995</code> and <code>0.495</code>. Five invalid cases must be rejected: missing required subject, duplicate ids, invalid status, missing patient and a prohibited SimpleQuantity comparator.</p>
 <p>The complete profile builds through parameterised DBI/DuckDB queries and checks all five views with the SQL engine. A mandatory HAPI group validates the exact six JSON resources against their base profiles and rejects an altered Patient. The separate R09/F09 task, required for seven-type scope and excluded with a reason for core scope, runs the installed laboratory example for Patient, Specimen, two Observations and DiagnosticReport, including variable result references and V8/DuckDB comparison. PostgreSQL and SQL Server integration continues to check native database types.</p>
 <p>An external participant must install the exact tested candidate, interpret the results, change a view, compare it with NDJSON and repeat the agreed tasks. <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md" class="external-link"><code>PILOTO-R4.md</code></a>, included in the updated kit, provides the protocol in English, with matching Spanish materials. Automated reports retain <code>validacion_usuario_externo = pendiente</code>; the local trial marks profile validation as unevaluated, with HAPI evidence recorded separately.</p>
-<p>After addressing the pilot findings, select the stable version and artifact. The earlier 0.5.0.9000 archive has a verified DOI and author ORCID; the current 0.5.0.9003 development has separate citation metadata. Later work will address federation between R4 servers, followed by resource-specific R4/R6 adapters and export. Rust has an optional CLI interface and separately built and consumer-tested platform ZIPs. Native integration within the R package remains separate work. Historical timings belong to their frozen laboratory commit; the current public API has its own measurement report.</p>
+<p>After addressing the pilot findings, select the stable version and artifact. The earlier 0.5.0.9000 archive has a verified DOI and author ORCID; the 0.5.0.9003 candidate has separate citation metadata. Later work will address federation between R4 servers, followed by resource-specific R4/R6 adapters and export. Rust has an optional CLI interface and separately built and consumer-tested platform ZIPs. Native integration within the R package remains separate work. Historical timings belong to their frozen laboratory commit; the current public API has its own measurement report.</p>
 </div>
 <div class="section level2">
 <h2 id="remaining-work-and-priorities">Remaining work and priorities<a class="anchor" aria-label="anchor" href="#remaining-work-and-priorities"></a></h2>
@@ -1395,7 +1398,7 @@ Historical engine benchmarks and fhircrackr comparison
 <td>An independent participant installs the identified candidate, repeats the tasks and records understanding, assistance and findings using the <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md" class="external-link">R4 protocol</a>. CI does not replace this assessment.</td>
 </tr><tr><td>2</td>
 <td><strong>Stable R4 delivery</strong></td>
-<td>Address findings, select the version and artifact, check that exact archive and verify its citation. The <code>0.5.0</code> CRAN submission has separate tracking.</td>
+<td>Address findings, select the version and artifact, check that exact archive and verify its citation. CRAN publication follows its own process.</td>
 </tr><tr><td>3</td>
 <td><strong>Further Rust evaluation</strong></td>
 <td>The API, R fallback and ZIPs for four platforms have separate tests. Evaluate other loads, machines and memory. Existing API timings used the GNU Linux executable and do not measure the new ZIPs. Native linking within the R package would require separate ABI, toolchain, vendoring and licence work.</td>
@@ -1503,9 +1506,10 @@ Historical participant kit for 0.5.0
 <span><span class="fu"><a href="https://rdrr.io/r/utils/toLatex.html" class="external-link">toBibtex</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation</a></span><span class="op">(</span><span class="st">"fhirviews"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>What you used</th>
 <th>How to identify it</th>
-</tr></thead><tbody><tr><td>Current development <code>0.5.0.9003</code>
-</td>
-<td>Cite the installed version and keep the commit SHA. No version DOI assigned yet.</td>
+</tr></thead><tbody><tr><td>CRAN version</td>
+<td>Cite the installed version, shown by <code>packageVersion("fhirviews")</code>. No Zenodo version DOI assigned yet.</td>
+</tr><tr><td>GitHub version</td>
+<td>Cite the installed version and keep the commit SHA.</td>
 </tr><tr><td>Archived <code>0.5.0.9000</code>
 </td>
 <td>
@@ -1513,7 +1517,7 @@ Historical participant kit for 0.5.0
 </tr><tr><td>The project and its versions</td>
 <td>
 <a href="https://doi.org/10.5281/zenodo.24238725" class="external-link">Concept DOI 10.5281/zenodo.24238725</a>. Also identify the specific version for reproducibility.</td>
-</tr></tbody></table><p>ORCID identifies the author; Zenodo preserves a citable archive. Both can be used before CRAN publication: they are not mandatory prior steps or evidence of CRAN acceptance. R’s citation includes the <code>0.5.0.9000</code> DOI only for that version. Development <code>0.5.0.9003</code> keeps its own version and repository URL. Metadata is recorded in <a href="https://github.com/f-slg/fhirviews/blob/main/CITATION.cff" class="external-link">CITATION.cff</a> and <a href="https://github.com/f-slg/fhirviews/blob/main/.zenodo.json" class="external-link">.zenodo.json</a>.</p>
+</tr></tbody></table><p>ORCID identifies the author; Zenodo preserves a citable archive. Neither is a CRAN requirement. R’s citation includes the <code>0.5.0.9000</code> DOI only for that version; the others carry their number and the repository URL. Metadata is recorded in <a href="https://github.com/f-slg/fhirviews/blob/main/CITATION.cff" class="external-link">CITATION.cff</a> and <a href="https://github.com/f-slg/fhirviews/blob/main/.zenodo.json" class="external-link">.zenodo.json</a>.</p>
 <p>The <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/zenodo/README.md" class="external-link">Zenodo guide</a> describes authorship, archives, hashes and later versions. The <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/zenodo/publicacion-0.5.0.9000.json" class="external-link">publication receipt</a> identifies the actual preserved ZIP; the supplementary GitHub R package has a different hash and separate evidence. New changes do not modify the archive identified by the earlier DOI.</p>
 </div>
 <div class="section level2">

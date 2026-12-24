@@ -320,7 +320,7 @@ data.frame(
   row.names = NULL
 )
 #>     paquete version  commit
-#> 1 fhirviews   0.5.2 32fe7dd
+#> 1 fhirviews   0.5.2 f226ddf
 #> 2    pobecu   0.5.0 be56f50
 #> 3    geoecu   0.5.0    RSPM
 #> 4        sf   1.1.4    RSPM

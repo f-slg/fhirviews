@@ -115,8 +115,12 @@
 </tr></thead>
 <tbody>
 <tr>
+<td><strong><code>0.5.2</code></strong></td>
+<td>Corrige las pruebas y el mensaje de error donde DuckDB no permite cargar extensiones, y el caso clínico de ejemplo. Las funciones son las mismas que en 0.5.1. La insignia de CRAN, al inicio, muestra la versión disponible allí.</td>
+</tr>
+<tr>
 <td><strong><code>0.5.1</code></strong></td>
-<td>Versión estable, publicada en <a href="https://CRAN.R-project.org/package=fhirviews" class="external-link">CRAN</a> el 23 de diciembre de 2026. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb &gt;= 1.5.5 para el motor DuckDB. Todavía sin DOI de versión propio.</td>
+<td>Primera versión publicada en <a href="https://CRAN.R-project.org/package=fhirviews" class="external-link">CRAN</a>, el 23 de diciembre de 2026. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb &gt;= 1.5.5 para el motor DuckDB. Todavía sin DOI de versión propio.</td>
 </tr>
 <tr>
 <td><strong>Candidato de piloto <code>0.5.0.9003</code></strong></td>
@@ -713,6 +717,7 @@
 <span><span class="fu"><a href="reference/vista_sql.html">vista_sql</a></span><span class="op">(</span><span class="va">vista</span><span class="op">)</span>  <span class="co"># inspeccionar la consulta generada</span></span></code></pre></div>
 <p>Prueba primero la vista con <code><a href="reference/vista_ejecutar.html">vista_ejecutar()</a></code> sobre una muestra representativa. Las expresiones que el traductor no admite producen un error. Para NDJSON o Parquet propios, usa sus rutas en lugar de <code>archivo</code>.</p>
 <p>El motor SQL necesita la extensión <code>json</code> de DuckDB y puede descargarla la primera vez. En entornos sin internet, prepara esa extensión con la misma versión de DuckDB y comprueba <code>LOAD json</code> antes de ejecutar el proceso. La construcción estándar de las viñetas evita esa descarga; sus ejemplos SQL se habilitan explícitamente con <code>FHIRVIEWS_VINETAS_DUCKDB=true</code>.</p>
+<p>En Linux, si <code>duckdb</code> se compiló con <code>libc++</code>, no permite cargar extensiones y <code><a href="reference/vista_ejecutar_duckdb.html">vista_ejecutar_duckdb()</a></code> se detiene con un error que lo explica. En ese caso usa <code><a href="reference/vista_ejecutar.html">vista_ejecutar()</a></code>, que trabaja con V8 y no necesita la extensión.</p>
 <div class="section level3">
 <h3 id="versiones-de-duckdb">Versiones de DuckDB<a class="anchor" aria-label="anchor" href="#versiones-de-duckdb"></a>
 </h3>
@@ -1782,7 +1787,7 @@ Mediciones históricas de motores y comparación con fhircrackr
 <div class="section level2">
 <h2 id="estabilización-de-r4">Estabilización de R4<a class="anchor" aria-label="anchor" href="#estabilizaci%C3%B3n-de-r4"></a>
 </h2>
-<p>La próxima entrega consolidará <strong>FHIR R4 4.0.1</strong> con un alcance explícito. La versión de desarrollo actual es <code>0.5.0.9003</code>; el kit actualizado entrega ese mismo archivo y prueba por separado el ejemplo de laboratorio. El archivo Zenodo de <code>0.5.0.9000</code> tiene un DOI propio, que no se transfiere a esta versión. Preparar el candidato no publica un lanzamiento ni emite otro DOI.</p>
+<p>La próxima entrega consolidará <strong>FHIR R4 4.0.1</strong> con un alcance explícito. El candidato del piloto es <code>0.5.0.9003</code>; el kit actualizado entrega ese mismo archivo y prueba por separado el ejemplo de laboratorio. El archivo Zenodo de <code>0.5.0.9000</code> tiene un DOI propio, que no se transfiere al candidato. Preparar el candidato no publica un lanzamiento ni emite otro DOI.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -1836,7 +1841,7 @@ Mediciones históricas de motores y comparación con fhircrackr
 </ul>
 <p>El perfil <code>completo</code> construye los recursos del control mediante consultas parametrizadas DBI/DuckDB y compara las cinco vistas con el motor SQL. La tarea R09/F09, obligatoria en alcance siete y excluida con motivo en núcleo, ejecuta <code>examples/laboratorio-r4.R</code>, que construye Specimen y DiagnosticReport con referencias repetibles y compara V8/DuckDB. El grupo obligatorio HAPI valida los recursos del control contra perfiles base; las integraciones PostgreSQL y SQL Server comprueban sus controladores y tipos.</p>
 <p>La <strong>evaluación externa</strong> requiere que otra persona instale el candidato, explique los resultados, modifique una vista, contraste el NDJSON y repita las tareas. El protocolo <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.md" class="external-link">PILOTO-R4.md</a> incluye tareas, referencias y criterios de cierre. Los informes automáticos dejan <code>validacion_usuario_externo = pendiente</code> hasta documentar esa evaluación aparte. El ensayo local marca la validación de perfiles como no evaluada; HAPI aporta su evidencia independiente, y los perfiles propios requieren otra comprobación.</p>
-<p>Después del piloto y de corregir sus hallazgos se fijará la versión estable y su artefacto. El archivo anterior 0.5.0.9000 conserva su DOI y el ORCID del autor; el desarrollo actual 0.5.0.9003 mantiene metadatos de cita separados. El orden posterior será federación entre servidores R4 y, después, adaptadores y exportación R4/R6 por recurso. Rust dispone de una interfaz CLI opcional; los ZIP por plataforma tienen su propia compilación y prueba de consumo. La integración nativa dentro del paquete R sigue siendo un trabajo separado.</p>
+<p>Después del piloto y de corregir sus hallazgos se fijará la versión estable y su artefacto. El archivo anterior 0.5.0.9000 conserva su DOI y el ORCID del autor; el candidato 0.5.0.9003 mantiene metadatos de cita separados. El orden posterior será federación entre servidores R4 y, después, adaptadores y exportación R4/R6 por recurso. Rust dispone de una interfaz CLI opcional; los ZIP por plataforma tienen su propia compilación y prueba de consumo. La integración nativa dentro del paquete R sigue siendo un trabajo separado.</p>
 </div>
 <div class="section level2">
 <h2 id="pendientes-y-orden-de-trabajo">Pendientes y orden de trabajo<a class="anchor" aria-label="anchor" href="#pendientes-y-orden-de-trabajo"></a>
@@ -1862,7 +1867,7 @@ Mediciones históricas de motores y comparación con fhircrackr
 <tr>
 <td>2</td>
 <td><strong>Entrega estable del alcance R4</strong></td>
-<td>Resolver los hallazgos, elegir versión y artefacto, comprobar ese mismo archivo y verificar su cita. El envío <code>0.5.0</code> a CRAN conserva su seguimiento independiente.</td>
+<td>Resolver los hallazgos, elegir versión y artefacto, comprobar ese mismo archivo y verificar su cita. La publicación en CRAN sigue su propio proceso.</td>
 </tr>
 <tr>
 <td>3</td>
@@ -2024,9 +2029,12 @@ Material histórico del piloto 0.5.0
 </tr></thead>
 <tbody>
 <tr>
-<td>Desarrollo actual <code>0.5.0.9003</code>
-</td>
-<td>Cita la versión instalada y conserva el SHA del commit. Todavía no tiene DOI de versión.</td>
+<td>Versión de CRAN</td>
+<td>Cita la versión instalada, que muestra <code>packageVersion("fhirviews")</code>. Todavía no tiene DOI de versión en Zenodo.</td>
+</tr>
+<tr>
+<td>Versión de GitHub</td>
+<td>Cita la versión instalada y conserva el SHA del commit.</td>
 </tr>
 <tr>
 <td>Archivo <code>0.5.0.9000</code>
@@ -2041,7 +2049,7 @@ Material histórico del piloto 0.5.0
 </tr>
 </tbody>
 </table>
-<p>ORCID identifica al autor; Zenodo preserva un archivo citable. Pueden utilizarse antes de la publicación en CRAN: no son un trámite previo obligatorio ni una certificación de aceptación. La cita de R incorpora el DOI de <code>0.5.0.9000</code> solo para esa versión. El desarrollo <code>0.5.0.9003</code> conserva su propia versión y la URL del repositorio. Los metadatos están en <a href="https://github.com/f-slg/fhirviews/blob/main/CITATION.cff" class="external-link"><code>CITATION.cff</code></a> y <a href="https://github.com/f-slg/fhirviews/blob/main/.zenodo.json" class="external-link"><code>.zenodo.json</code></a>.</p>
+<p>ORCID identifica al autor; Zenodo preserva un archivo citable. Ninguno de los dos es un requisito de CRAN. La cita de R incorpora el DOI de <code>0.5.0.9000</code> solo para esa versión; las demás llevan su número y la URL del repositorio. Los metadatos están en <a href="https://github.com/f-slg/fhirviews/blob/main/CITATION.cff" class="external-link"><code>CITATION.cff</code></a> y <a href="https://github.com/f-slg/fhirviews/blob/main/.zenodo.json" class="external-link"><code>.zenodo.json</code></a>.</p>
 <p>La <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/zenodo/README.md" class="external-link">guía de Zenodo</a> detalla autoría, archivos, hashes y futuras versiones. La <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/zenodo/publicacion-0.5.0.9000.json" class="external-link">constancia de publicación</a> identifica el ZIP realmente preservado; el paquete R complementario de GitHub tiene un hash distinto y se documenta por separado. Los nuevos cambios no modifican el archivo al que corresponde el DOI anterior.</p>
 </div>
 <div class="section level2">
@@ -2094,6 +2102,7 @@ Material histórico del piloto 0.5.0
 <div class="dev-status">
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
+<li><a href="https://CRAN.R-project.org/package=fhirviews" class="external-link"><img src="https://www.r-pkg.org/badges/version/fhirviews" alt="CRAN"></a></li>
 <li><a href="https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
 <li><a href="https://f-slg.github.io/fhirviews/"><img src="https://github.com/f-slg/fhirviews/actions/workflows/pkgdown.yaml/badge.svg" alt="Documentación"></a></li>
 <li><a href="#conformidad-y-pruebas"><img src="https://img.shields.io/badge/SQL%20on%20FHIR-144%2F144-2a78d6.svg" alt="SQL on FHIR: 144/144"></a></li>
