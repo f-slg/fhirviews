@@ -175,7 +175,7 @@ obtener_json <- function(url, tiempo) {
       !httr2::resp_has_body(resp)) {
     return(NULL)
   }
-  tryCatch(jsonlite::fromJSON(httr2::resp_body_string(resp, encoding = "UTF-8"),
+  tryCatch(jsonlite::parse_json(httr2::resp_body_string(resp, encoding = "UTF-8"),
                               simplifyVector = FALSE),
            error = function(e) NULL)
 }

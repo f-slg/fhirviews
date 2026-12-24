@@ -50,9 +50,11 @@ active connection for the addins and \code{\link[=fhir_run_text]{fhir_run_text()
 }
 \description{
 Creates a connection to an HL7 FHIR R4 server, used by the other \verb{fhir_*}
-functions. Requests ask for and send \code{application/fhir+json}, are retried
-when the server is overloaded (status 429 and 503), and errors show the
-\code{OperationOutcome} returned by the server.
+functions. Requests ask for and send \code{application/fhir+json}, and errors show
+the \code{OperationOutcome} returned by the server. Requests are retried when the
+server is overloaded (status 429 and 503). Those that create or patch
+resources are only retried with 429, because after a 503 the server may have
+processed them and a second attempt could duplicate the data.
 }
 \examples{
 \dontshow{if ((interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://hapi.fhir.org/baseR4")) withAutoprint(\{ # examplesIf}
