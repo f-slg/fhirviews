@@ -87,7 +87,7 @@ recorrer_consulta <- function(con_db, sql, mapa, procesar, tamano_lote,
 }
 
 registrar_ids <- function(recursos, vistos, leidas, bloque) {
-  ids <- vapply(recursos, function(r) r$id, character(1))
+  ids <- vapply(recursos, function(r) r[["id"]], character(1))
   repetidos <- unlist(mget(ids, envir = vistos, ifnotfound = FALSE),
                       use.names = FALSE)
   if (any(repetidos)) {

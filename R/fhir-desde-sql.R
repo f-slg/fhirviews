@@ -263,7 +263,7 @@ desenvolver_decimal_recurso <- function(x) {
 }
 
 finalizar_recursos_mapeados <- function(recursos, textos = NULL, mapa = NULL) {
-  ids <- vapply(recursos, function(r) r$id %||% "", character(1))
+  ids <- vapply(recursos, function(r) r[["id"]] %||% "", character(1))
   if (any(!nzchar(ids)) || anyDuplicated(ids)) {
     error_mapeo("Cada fila debe producir un id no vacio y unico.", campo = "id")
   }
@@ -348,6 +348,7 @@ esquema_mapeo <- function() {
 
 elemento_mapeo <- function(ctx, nombre) {
   esquema <- esquema_mapeo()$esquemas[[ctx$tipo]]
+  if (is.null(esquema)) return(NULL)
   ruta <- paste0(if (nzchar(ctx$prefijo)) paste0(ctx$prefijo, "."), nombre)
   e <- esquema[[ruta]]
   elegida <- NULL
@@ -730,7 +731,7 @@ validar_recurso_mapeado <- function(r, tipo, fila, prefijo = "", locales = NULL)
 # Reglas de FHIR para contained: id propio, sin repetir, y al menos una referencia
 # que lo una al recurso (invariante dom-3). Devuelve los tipos por id.
 validar_contenidos_mapeo <- function(r, fila) {
-  ids <- vapply(r$contained, function(x) x$id %||% "", character(1))
+  ids <- vapply(r$contained, function(x) x[["id"]] %||% "", character(1))
   if (any(!nzchar(ids)) || anyDuplicated(ids)) {
     error_mapeo("Cada recurso contained necesita un id unico dentro de la fila.", fila, "contained")
   }

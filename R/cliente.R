@@ -108,8 +108,8 @@ print.fhir_respuesta <- function(x, ..., lineas = 40L) {
     resumen <- paste0("Bundle (", x$type %||% "?",
                       if (!is.null(x$total)) paste0(", total ", x$total),
                       ", ", length(x$entry), tr(" entradas)"))
-  } else if (!is.null(x$id)) {
-    resumen <- paste0(tipo, "/", x$id)
+  } else if (!is.null(x[["id"]])) {
+    resumen <- paste0(tipo, "/", x[["id"]])
   }
   cat(tr("<fhir_respuesta> "), estado %||% "", " \u00b7 ", resumen, "\n", sep = "")
   if (length(x) > 0L) {
@@ -243,7 +243,7 @@ fhir_actualizar <- function(con, recurso, version = NULL) {
 fhir_borrar <- function(con, recurso, id = NULL) {
   comprobar_conexion(con)
   if (is.list(recurso)) {
-    ruta <- ruta_recurso(recurso$resourceType, recurso$id)
+    ruta <- ruta_recurso(recurso$resourceType, recurso[["id"]])
   } else {
     ruta <- ruta_recurso(recurso, id)
   }
@@ -763,7 +763,7 @@ leer_recurso <- function(recurso) {
             class = "fhirviews_error", call = NULL)
   }
   tipo_bundle <- datos$type
-  list(tipo = datos$resourceType, id = datos$id,
+  list(tipo = datos$resourceType, id = datos[["id"]],
        tipo_bundle = if (is.character(tipo_bundle)) tipo_bundle,
        version = if (is.list(datos$meta)) datos$meta$versionId,
        json = json)

@@ -227,3 +227,18 @@ test_that("una URL con salto de linea conserva la comprobacion de tipo", {
   d$tipo <- "Patient"
   expect_length(fhir_desde_tabla(d, m), 1L)
 })
+
+test_that("un id ausente no se confunde con identifier", {
+  mapa <- fhir_mapa("Patient", c(id = "id", "identifier[0].value" = "doc"))
+  expect_error(fhir_desde_tabla(data.frame(id = NA_character_, doc = "1"), mapa),
+               class = "fhirviews_error_mapeo")
+  con <- structure(list(url = "http://localhost/fhir"), class = "fhir_conexion")
+  sin_id <- list(resourceType = "Patient", identifier = list(list(value = "1")))
+  expect_error(fhir_borrar(con, sin_id), class = "fhirviews_error")
+  expect_error(fhir_actualizar(con, sin_id), "id", class = "fhirviews_error")
+})
+
+test_that("un destino dentro de un campo primitivo se rechaza", {
+  expect_error(fhir_mapa("Patient", c(id = "id", "gender.nada" = "x")),
+               class = "fhirviews_error_mapeo")
+})
