@@ -48,30 +48,30 @@ fhir_conectar <- function(url, token = NULL, cabeceras = list(), tiempo = 60,
                           autenticacion = NULL) {
   texto_simple(url, "url")
   if (!grepl("^https?://", url)) {
-    cli::cli_abort("{.arg url} debe empezar con {.val http://} o {.val https://}.",
-                   class = "fhirviews_error")
+    abortar("{.arg url} debe empezar con {.val http://} o {.val https://}.",
+            class = "fhirviews_error")
   }
   if (!is.null(token)) texto_simple(token, "token")
   if (!is.null(autenticacion)) {
     if (!inherits(autenticacion, "fhir_auth")) {
-      cli::cli_abort(c(
+      abortar(c(
         "{.arg autenticacion} debe crearse con {.fn fhir_auth_cliente},
          {.fn fhir_auth_backend} o {.fn fhir_auth_interactiva}.",
         "x" = "Se recibi\u00f3 un objeto de clase {.cls {class(autenticacion)}}."
       ), class = "fhirviews_error")
     }
     if (!is.null(token)) {
-      cli::cli_abort("Usa {.arg token} o {.arg autenticacion}, no ambos.",
-                     class = "fhirviews_error")
+      abortar("Usa {.arg token} o {.arg autenticacion}, no ambos.",
+              class = "fhirviews_error")
     }
   }
   if (!is.null(token) || !is.null(autenticacion)) {
-    avisar_http(url, "El token")
+    avisar_http(url, tr("El token"))
   }
   if (length(cabeceras) > 0L &&
       (is.null(names(cabeceras)) || any(!nzchar(names(cabeceras))))) {
-    cli::cli_abort("{.arg cabeceras} debe ser una lista con nombre.",
-                   class = "fhirviews_error")
+    abortar("{.arg cabeceras} debe ser una lista con nombre.",
+            class = "fhirviews_error")
   }
   con <- structure(
     list(url = sub("/+$", "", url), token = token,
@@ -100,15 +100,15 @@ fhir_conectar <- function(url, token = NULL, cabeceras = list(), tiempo = 60,
 print.fhir_conexion <- function(x, ...) {
   cat("<fhir_conexion> ", x$url, "\n", sep = "")
   if (!is.na(x$servidor) && nzchar(x$servidor)) {
-    cat("  Servidor:     ", x$servidor, "\n", sep = "")
+    cat(tr("  Servidor:     "), x$servidor, "\n", sep = "")
   }
   if (!is.na(x$version_fhir)) {
-    cat("  Versi\u00f3n FHIR: ", x$version_fhir, "\n", sep = "")
+    cat(tr("  Versi\u00f3n FHIR: "), x$version_fhir, "\n", sep = "")
   }
-  if (!is.null(x$token)) cat("  Token:        (oculto)\n")
+  if (!is.null(x$token)) cat(tr("  Token:        (oculto)\n"))
   if (!is.null(x$auth)) {
-    cat("  Autenticaci\u00f3n: ", etiqueta_auth(x$auth$tipo), "\n", sep = "")
-    cat("  Cliente:      ", x$auth$id, "\n", sep = "")
+    cat(tr("  Autenticaci\u00f3n: "), etiqueta_auth(x$auth$tipo), "\n", sep = "")
+    cat(tr("  Cliente:      "), x$auth$id, "\n", sep = "")
   }
   invisible(x)
 }
@@ -183,11 +183,11 @@ nueva_respuesta <- function(res) {
 print.fhir_respuesta <- function(x, ..., lineas = 40L) {
   estado <- attr(x, "estado")
   tipo <- x$resourceType
-  resumen <- if (is.null(tipo)) "sin cuerpo" else tipo
+  resumen <- if (is.null(tipo)) tr("sin cuerpo") else tipo
   if (identical(tipo, "Bundle")) {
     resumen <- paste0("Bundle (", x$type %||% "?",
                       if (!is.null(x$total)) paste0(", total ", x$total),
-                      ", ", length(x$entry), " entradas)")
+                      ", ", length(x$entry), tr(" entradas)"))
   } else if (!is.null(x$id)) {
     resumen <- paste0(tipo, "/", x$id)
   }
@@ -198,7 +198,7 @@ print.fhir_respuesta <- function(x, ..., lineas = 40L) {
       digits = NA)), "\n")[[1]]
     cat(utils::head(json, lineas), sep = "\n")
     if (length(json) > lineas) {
-      cat("... (", length(json) - lineas, " l\u00edneas m\u00e1s)\n", sep = "")
+      cat("... (", length(json) - lineas, tr(" l\u00edneas m\u00e1s)\n"), sep = "")
     }
   }
   invisible(x)
@@ -268,7 +268,7 @@ fhir_leer <- function(con, recurso, id = NULL, version = NULL,
                       como_recursos = FALSE) {
   comprobar_conexion(con)
   if (!is.logical(como_recursos) || length(como_recursos) != 1L || is.na(como_recursos)) {
-    cli::cli_abort("{.arg como_recursos} debe ser TRUE o FALSE.", class = "fhirviews_error")
+    abortar("{.arg como_recursos} debe ser TRUE o FALSE.", class = "fhirviews_error")
   }
   ruta <- ruta_recurso(recurso, id)
   if (!is.null(version)) ruta <- paste0(ruta, "/_history/", version)
@@ -359,7 +359,7 @@ fhir_actualizar <- function(con, recurso) {
   comprobar_conexion(con)
   datos <- leer_recurso(recurso)
   if (is.null(datos$id)) {
-    cli::cli_abort(c(
+    abortar(c(
       "El recurso no tiene {.field id}: no se sabe cu\u00e1l actualizar.",
       "i" = "Para un recurso nuevo usa {.fn fhir_crear}."
     ), class = "fhirviews_error")
@@ -429,14 +429,14 @@ fhir_validar <- function(con, recurso, perfil = NULL) {
 print.fhir_validacion <- function(x, ...) {
   errores <- sum(x$severidad %in% c("error", "fatal"))
   avisos <- sum(x$severidad %in% "warning")
-  plural <- function(n, s, p) paste(n, if (n == 1L) s else p)
+  plural <- function(n, s, p) paste(n, tr(if (n == 1L) s else p))
   if (is.na(attr(x, "valido"))) {
-    cat("No se pudo determinar la validez del recurso.\n")
+    cat(tr("No se pudo determinar la validez del recurso.\n"))
   } else if (isTRUE(attr(x, "valido"))) {
-    cat("V\u00e1lido (", plural(avisos, "advertencia", "advertencias"),
+    cat(tr("V\u00e1lido ("), plural(avisos, "advertencia", "advertencias"),
         ").\n", sep = "")
   } else {
-    cat("No v\u00e1lido: ", plural(errores, "error", "errores"), " y ",
+    cat(tr("No v\u00e1lido: "), plural(errores, "error", "errores"), tr(" y "),
         plural(avisos, "advertencia", "advertencias"), ".\n", sep = "")
   }
   if (nrow(x) > 0L) {
@@ -487,7 +487,7 @@ fhir_capacidades <- function(con) {
 
 comprobar_conexion <- function(con) {
   if (!inherits(con, "fhir_conexion")) {
-    cli::cli_abort(c(
+    abortar(c(
       "{.arg con} debe ser una conexi\u00f3n creada con {.fn fhir_conectar}.",
       "x" = "Se recibi\u00f3 un objeto de clase {.cls {class(con)}}."
     ), class = "fhirviews_error", call = rlang::caller_env())
@@ -555,7 +555,7 @@ peticion_json <- function(con, metodo, ruta, cuerpo = NULL,
                texto)
   }
   if (estado < 400L && nzchar(trimws(texto)) && is.null(datos)) {
-    cli::cli_abort(c(
+    abortar(c(
       "La respuesta del servidor no es JSON.",
       "x" = "{metodo} {url_mensaje(url)}",
       "i" = if (isTRUE(getOption("fhirviews.mostrar_detalles")))
@@ -615,7 +615,7 @@ enviar_peticion <- function(con, metodo, url, cuerpo, parametros, cabeceras,
   req <- httr2::req_error(req, is_error = function(resp) FALSE)
 
   tryCatch(httr2::req_perform(req), error = function(e) {
-    cli::cli_abort(c(
+    abortar(c(
       "No se pudo conectar con el servidor FHIR.",
       "x" = "{metodo} {url_mensaje(url)}",
       "i" = "{limpiar_mensaje(conditionMessage(e))}"
@@ -635,7 +635,7 @@ error_http <- function(metodo, url, estado, descripcion, datos, texto) {
   }
   if (!isTRUE(getOption("fhirviews.mostrar_detalles"))) problemas <- character()
   problemas <- escapar_cli(utils::head(problemas, 10L))
-  cli::cli_abort(c(
+  abortar(c(
     "El servidor respondi\u00f3 {estado} {descripcion %||% ''}.",
     "x" = "{metodo} {url_mensaje(url)}",
     stats::setNames(problemas, rep("*", length(problemas)))
@@ -702,7 +702,7 @@ parametros_busqueda <- function(x) {
     return(list())
   }
   if (is.null(names(x)) || any(!nzchar(names(x)))) {
-    cli::cli_abort(c(
+    abortar(c(
       "Los par\u00e1metros de b\u00fasqueda deben tener nombre.",
       "i" = "Por ejemplo: {.code family = \"Paredes\"}."
     ), class = "fhirviews_error", call = NULL)
@@ -744,8 +744,8 @@ paginar <- function(con, ruta, parametros, max_paginas, progreso) {
   pagina <- 0L
   if (progreso) {
     cli::cli_progress_bar(format = paste(
-      "{cli::pb_spin} Descargando p\u00e1gina {pagina}",
-      "({n_recursos} recursos)"
+      tr("{cli::pb_spin} Descargando p\u00e1gina {pagina}"),
+      tr("({n_recursos} recursos)")
     ), clear = TRUE)
   }
   repeat {
@@ -757,7 +757,7 @@ paginar <- function(con, ruta, parametros, max_paginas, progreso) {
     }
     bundle <- res$datos
     if (!identical(bundle$resourceType, "Bundle")) {
-      cli::cli_abort(c(
+      abortar(c(
         "El servidor no devolvi\u00f3 un Bundle.",
         "x" = "Devolvi\u00f3 {.val {bundle$resourceType %||% 'nada'}}."
       ), class = "fhirviews_error", call = NULL)
@@ -771,7 +771,7 @@ paginar <- function(con, ruta, parametros, max_paginas, progreso) {
     siguiente <- enlace_siguiente(bundle, con)
     if (!is.null(siguiente) &&
         exists(siguiente, envir = visitadas, inherits = FALSE)) {
-      cli::cli_warn(c(
+      advertir(c(
         "El servidor repiti\u00f3 un enlace {.field next} ya visitado; se
          detiene la paginaci\u00f3n para no entrar en un bucle.",
         "i" = "Se reunieron {n_recursos} recurso{?s} en {pagina}
@@ -801,7 +801,7 @@ ruta_recurso <- function(recurso, id = NULL) {
   texto_simple(recurso, "recurso")
   if (is.null(id)) {
     if (!grepl("^[A-Za-z]+/[^/]+", recurso)) {
-      cli::cli_abort(c(
+      abortar(c(
         "Falta el id del recurso.",
         "i" = "Usa {.code fhir_leer(con, \"Patient\", \"123\")} o
                {.code fhir_leer(con, \"Patient/123\")}."
@@ -825,14 +825,14 @@ leer_recurso <- function(recurso) {
     datos <- unclass(recurso)
     json <- as.character(a_json(datos))
   } else {
-    cli::cli_abort(
+    abortar(
       "{.arg recurso} debe ser una lista de R, texto JSON o la ruta a un archivo.",
       class = "fhirviews_error", call = NULL
     )
   }
   if (!es_texto(datos$resourceType)) {
-    cli::cli_abort("El recurso no tiene {.field resourceType}.",
-                   class = "fhirviews_error", call = NULL)
+    abortar("El recurso no tiene {.field resourceType}.",
+            class = "fhirviews_error", call = NULL)
   }
   tipo_bundle <- datos$type
   list(tipo = datos$resourceType, id = datos$id,

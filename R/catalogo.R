@@ -80,7 +80,7 @@ vista_plantilla <- function(nombre, constantes = NULL) {
   archivos <- archivos_catalogo()
   nombres <- sub("\\.json$", "", basename(archivos))
   if (!nombre %in% nombres) {
-    cli::cli_abort(c(
+    abortar(c(
       "No hay una vista llamada {.val {nombre}} en el cat\u00e1logo.",
       "i" = "Vistas disponibles: {.val {nombres}}."
     ), class = "fhirviews_error")
@@ -91,7 +91,7 @@ vista_plantilla <- function(nombre, constantes = NULL) {
     actuales <- vapply(vista$constant, function(k) k$name, character(1))
     desconocidas <- setdiff(names(constantes), actuales)
     if (length(desconocidas) > 0L) {
-      cli::cli_abort(c(
+      abortar(c(
         "La vista {.val {nombre}} no tiene la constante {.val {desconocidas}}.",
         "i" = if (length(actuales) > 0L) {
           "Constantes de la vista: {.val {actuales}}."

@@ -23,6 +23,9 @@
 #'
 #' ## Opciones
 #'
+#' * `fhirviews.idioma`: idioma de los mensajes, `"es"` o `"en"`. Sin esta
+#'   opción se usa español si R está en español e inglés en los demás casos.
+#'   Los nombres de funciones, argumentos y columnas no cambian.
 #' * `fhirviews.mostrar_consulta`: los mensajes de error muestran la URL de
 #'   la petición sin los valores de la consulta (`identifier=***`), que
 #'   pueden ser datos de pacientes o credenciales y terminar en registros o

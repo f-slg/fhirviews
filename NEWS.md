@@ -1,5 +1,13 @@
 # fhirviews 0.5.2
 
+* Los mensajes, avisos, errores y resumenes en pantalla salen en ingles salvo
+  que R este en espanol, como pidio CRAN. `options(fhirviews.idioma = "es")` o
+  `"en"` elige el idioma sin cambiar el de R. Los nombres de funciones,
+  argumentos y columnas, y las clases de error, no cambian. El codigo que
+  busque texto en los mensajes debe usar las clases (por ejemplo
+  `fhirviews_error_http`) o fijar el idioma.
+* Messages, warnings, errors and printed summaries are now in English unless R
+  runs in Spanish. Use `options(fhirviews.idioma = "en")` or `"es"` to choose.
 * Las dos pruebas que ejecutaban el motor DuckDB en CRAN se omiten alli y
   donde no se puede cargar la extension `json`. Fallaban en Linux con duckdb
   compilado con libc++, que desactiva las extensiones.

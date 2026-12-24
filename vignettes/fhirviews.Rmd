@@ -9,6 +9,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+options(fhirviews.idioma = "es")
 ```
 
 fhirviews tiene tres partes que se pueden combinar:

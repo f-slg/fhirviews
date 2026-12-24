@@ -106,7 +106,7 @@ fhir_auth_backend <- function(id, clave_privada, alcances = "system/*.read",
   texto_simple(id, "id")
   if (!is.null(kid)) texto_simple(kid, "kid")
   rlang::check_installed(c("jose", "openssl"),
-                         reason = "para firmar el JWT de SMART Backend Services.")
+                         reason = tr("para firmar el JWT de SMART Backend Services."))
   clave <- leer_clave(clave_privada, contrasena)
   nueva_auth("backend", id, alcances, url_token = url_token, clave = clave,
              kid = kid)
@@ -127,7 +127,7 @@ fhir_auth_interactiva <- function(id,
   texto_simple(redireccion, "redireccion")
   if (grepl("^http://(localhost|127\\.0\\.0\\.1)([:/]|$)", redireccion)) {
     rlang::check_installed("httpuv",
-                           reason = "para recibir la respuesta del navegador.")
+                           reason = tr("para recibir la respuesta del navegador."))
   }
   nueva_auth("interactiva", id, alcances, url_token = url_token,
              secreto = secreto, url_autorizacion = url_autorizacion,
@@ -137,11 +137,11 @@ fhir_auth_interactiva <- function(id,
 #' @export
 print.fhir_auth <- function(x, ...) {
   cat("<fhir_auth> ", etiqueta_auth(x$tipo), "\n", sep = "")
-  cat("  Cliente:  ", x$id, "\n", sep = "")
-  cat("  Alcances: ", x$alcances, "\n", sep = "")
-  if (!is.null(x$secreto)) cat("  Secreto:  (oculto)\n")
+  cat(tr("  Cliente:  "), x$id, "\n", sep = "")
+  cat(tr("  Alcances: "), x$alcances, "\n", sep = "")
+  if (!is.null(x$secreto)) cat(tr("  Secreto:  (oculto)\n"))
   if (!is.null(x$clave)) {
-    cat("  Clave:    (oculta, firma ", alg_clave(x$clave), ")\n", sep = "")
+    cat(tr("  Clave:    (oculta, firma "), alg_clave(x$clave), ")\n", sep = "")
   }
   if (!is.null(x$url_token)) cat("  Token:    ", x$url_token, "\n", sep = "")
   invisible(x)
@@ -183,7 +183,7 @@ fhir_smart_configuracion <- function(url, tiempo = 30) {
                 authorization_endpoint = uris$authorize,
                 fuente = "CapabilityStatement", configuracion = cs))
   }
-  cli::cli_abort(c(
+  abortar(c(
     "No se encontr\u00f3 la configuraci\u00f3n SMART de {.url {url}}.",
     "x" = "No responde {.path .well-known/smart-configuration} ni declara
            {.field oauth-uris} en su {.field CapabilityStatement}.",
@@ -200,8 +200,8 @@ nueva_auth <- function(tipo, id, alcances, url_token = NULL, secreto = NULL,
                        cache_disco = FALSE) {
   if (!is.character(alcances) || length(alcances) == 0L ||
       anyNA(alcances) || !all(nzchar(alcances))) {
-    cli::cli_abort("{.arg alcances} debe ser un vector de texto no vac\u00edo.",
-                   class = "fhirviews_error", call = rlang::caller_env())
+    abortar("{.arg alcances} debe ser un vector de texto no vac\u00edo.",
+            class = "fhirviews_error", call = rlang::caller_env())
   }
   if (!is.null(url_token)) texto_simple(url_token, "url_token")
   if (!is.null(url_autorizacion)) {
@@ -218,7 +218,7 @@ nueva_auth <- function(tipo, id, alcances, url_token = NULL, secreto = NULL,
 
 etiqueta_auth <- function(tipo) {
   switch(tipo,
-         cliente = "SMART client credentials (secreto)",
+         cliente = tr("SMART client credentials (secreto)"),
          backend = "SMART Backend Services (JWT)",
          interactiva = "SMART authorization code + PKCE (standalone)")
 }
@@ -228,14 +228,14 @@ leer_clave <- function(clave, contrasena = NULL) {
     if (is.character(clave) && length(clave) == 1L && !grepl("BEGIN", clave)) {
       clave <- path.expand(clave)
       if (!file.exists(clave)) {
-        cli::cli_abort("No existe el archivo de clave {.file {clave}}.",
-                       class = "fhirviews_error", call = rlang::caller_env())
+        abortar("No existe el archivo de clave {.file {clave}}.",
+                class = "fhirviews_error", call = rlang::caller_env())
       }
     }
     args <- list(clave)
     if (!is.null(contrasena)) args$password <- contrasena
     clave <- tryCatch(do.call(openssl::read_key, args), error = function(e) {
-      cli::cli_abort(c(
+      abortar(c(
         "No se pudo leer la clave privada.",
         "i" = "{limpiar_mensaje(conditionMessage(e))}"
       ), class = "fhirviews_error", call = NULL)
@@ -254,8 +254,8 @@ alg_clave <- function(clave) {
     bits <- if (length(modulo)) (length(modulo) - 1L) * 8L +
       floor(log2(as.integer(modulo[1L]))) + 1L else 0L
     if (bits < 2048L) {
-      cli::cli_abort("La clave RSA debe tener al menos 2048 bits.",
-                     class = "fhirviews_error", call = NULL)
+      abortar("La clave RSA debe tener al menos 2048 bits.",
+              class = "fhirviews_error", call = NULL)
     }
     return("RS384")
   }
@@ -263,7 +263,7 @@ alg_clave <- function(clave) {
       identical(as.list(clave)$data$curve, "P-384")) {
     return("ES384")
   }
-  cli::cli_abort(c(
+  abortar(c(
     "La clave privada debe ser RSA o EC de la curva P-384.",
     "i" = "SMART Backend Services firma con RS384 o ES384."
   ), class = "fhirviews_error", call = NULL)
@@ -313,7 +313,7 @@ es_local <- function(url) {
 
 avisar_http <- function(url, que) {
   if (grepl("^http://", url) && !es_local(url)) {
-    cli::cli_warn(c(
+    advertir(c(
       "{que} se enviar\u00e1 sin cifrar: {.url {url}} usa http, no https.",
       "i" = "Usa la direcci\u00f3n https del servidor si la tiene."
     ), class = "fhirviews_aviso_seguridad", call = NULL)
@@ -331,13 +331,13 @@ preparar_auth <- function(auth, base, tiempo) {
   url_token <- auth$url_token %||% cfg$token_endpoint
   url_autorizacion <- auth$url_autorizacion %||% cfg$authorization_endpoint
   if (auth$tipo == "interactiva" && !es_texto(url_autorizacion)) {
-    cli::cli_abort(c(
+    abortar(c(
       "El servidor no declara un {.field authorization_endpoint}.",
       "i" = "Ind\u00edcalo con {.arg url_autorizacion}."
     ), class = c("fhirviews_error_autenticacion", "fhirviews_error"),
     call = NULL)
   }
-  avisar_http(url_token, "Las credenciales del cliente")
+  avisar_http(url_token, tr("Las credenciales del cliente"))
 
   metodo <- "body"
   parametros <- list()
@@ -399,7 +399,7 @@ token_acceso <- function(con, renovar = FALSE) {
                               cache_disk = con$auth$cache_disco,
                               reauth = renovar),
     error = function(e) {
-      cli::cli_abort(c(
+      abortar(c(
         "No se pudo obtener el token de acceso.",
         "x" = "{.url {con$auth$url_token}}",
         "i" = "{limpiar_mensaje(conditionMessage(e))}"

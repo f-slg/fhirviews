@@ -17,6 +17,7 @@ tiene_duckdb <- requireNamespace("duckdb", quietly = TRUE) &&
   identical(Sys.getenv("FHIRVIEWS_VINETAS_DUCKDB"), "true") &&
   !nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_"))
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+options(fhirviews.idioma = "es")
 ```
 
 Las viñetas anteriores trabajan con servidores de prueba abiertos y con datos

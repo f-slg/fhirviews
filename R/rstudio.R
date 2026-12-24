@@ -21,7 +21,7 @@
 fhir_conexion_activa <- function() {
   con <- .fhirviews$activa
   if (is.null(con)) {
-    cli::cli_abort(c(
+    abortar(c(
       "No hay una conexi\u00f3n FHIR activa.",
       "i" = "Con\u00e9ctate antes con {.code fhir_conectar(\"https://...\")}."
     ), class = "fhirviews_error")
@@ -111,7 +111,7 @@ analizar_peticion <- function(texto) {
     lineas <- lineas[-1]
   }
   if (length(lineas) == 0L) {
-    cli::cli_abort(c(
+    abortar(c(
       "No hay ninguna petici\u00f3n en el texto.",
       "i" = "Escribe por ejemplo {.code GET Patient?family=Paredes}."
     ), class = "fhirviews_error", call = NULL)
@@ -187,14 +187,14 @@ abrir_panel <- function(con) {
     previewObject = function(rowLimit, recurso = NULL, ...) {
       panel_vista_previa(con, recurso, rowLimit)
     },
-    actions = list(
-      "Capacidades" = list(icon = icono_fhir(), callback = function() {
-        utils::View(fhir_capacidades(con), "Capacidades FHIR")
+    actions = stats::setNames(list(
+      list(icon = icono_fhir(), callback = function() {
+        utils::View(fhir_capacidades(con), tr("Capacidades FHIR"))
       }),
-      "Abrir metadata" = list(icon = icono_fhir(), callback = function() {
+      list(icon = icono_fhir(), callback = function() {
         utils::browseURL(paste0(con$url, "/metadata"))
       })
-    ),
+    ), tr(c("Capacidades", "Abrir metadata"))),
     connectionObject = con
   )
   invisible(TRUE)
@@ -215,7 +215,7 @@ panel_columnas <- function(con, recurso) {
     error = function(e) data.frame()
   )
   if (ncol(tabla) == 0L) {
-    return(data.frame(name = "(sin datos)", type = "", stringsAsFactors = FALSE))
+    return(data.frame(name = tr("(sin datos)"), type = "", stringsAsFactors = FALSE))
   }
   data.frame(
     name = names(tabla),
@@ -289,21 +289,21 @@ prefijo_conexion <- function() {
     return(character())
   }
   url <- rstudioapi::showPrompt(
-    "Servidor FHIR",
-    "No hay una conexi\u00f3n activa. URL del servidor FHIR:",
+    tr("Servidor FHIR"),
+    tr("No hay una conexi\u00f3n activa. URL del servidor FHIR:"),
     "https://hapi.fhir.org/baseR4"
   )
   if (is.null(url) || !nzchar(url)) {
-    cli::cli_abort("Se cancel\u00f3 la conexi\u00f3n.", class = "fhirviews_error")
+    abortar("Se cancel\u00f3 la conexi\u00f3n.", class = "fhirviews_error")
   }
   paste0("con <- fhir_conectar(", deparse1(url), ")")
 }
 
 contexto_rstudio <- function() {
-  rlang::check_installed("rstudioapi", reason = "para usar los addins.")
+  rlang::check_installed("rstudioapi", reason = tr("para usar los addins."))
   if (!rstudioapi::isAvailable()) {
-    cli::cli_abort("Los addins de fhirviews solo funcionan dentro de RStudio.",
-                   class = "fhirviews_error")
+    abortar("Los addins de fhirviews solo funcionan dentro de RStudio.",
+            class = "fhirviews_error")
   }
   ctx <- rstudioapi::getActiveDocumentContext()
   list(

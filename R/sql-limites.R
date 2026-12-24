@@ -63,9 +63,9 @@ limite_decimal_sql <- function(n, base, alto, ctx) {
   } else {
     ruta <- ruta_decimal_sql(n, ctx)
     if (is.null(ruta) || !is.null(ruta$eleccion)) {
-      no_traducible(paste("Los limites decimales requieren un literal o una ruta",
-                         "desde el recurso con indices explicitos; no se infiere",
-                         "la escala despues de operaciones o iteraciones."))
+      no_traducible("Los limites decimales requieren un literal o una ruta
+                     desde el recurso con indices explicitos; no se infiere la
+                     escala despues de operaciones o iteraciones.")
     }
     ctx$n$decimales <- TRUE
     # Dos propiedades numericas con el mismo nombre no son JSON FHIR valido.
@@ -76,7 +76,7 @@ limite_decimal_sql <- function(n, base, alto, ctx) {
   }
   # Comprueba tipo y cardinalidad de la expresion original, ademas de la
   # existencia de su literal. Esto detecta rutas con arreglos sin indice.
-  numero <- a_val(base, "DOUBLE", ctx, estricto = "limite decimal")
+  numero <- a_val(base, "DOUBLE", ctx, estricto = tr("limite decimal"))
   par <- sprintf("{'raw': %s, 'numero': %s}", raw, numero)
   sql <- ligar(par, function(v) {
     escala <- sprintf(paste0("length(regexp_extract(%1$s.raw, '\\.([0-9]+)', 1)) - ",

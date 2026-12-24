@@ -64,20 +64,20 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
                                  estricto = FALSE) {
   if (!is.character(archivos) || !length(archivos) || anyNA(archivos) ||
       any(!file.exists(archivos)) || any(dir.exists(archivos))) {
-    cli::cli_abort("{.arg archivos} debe contener rutas a archivos existentes.",
-                   class = "fhirviews_error")
+    abortar("{.arg archivos} debe contener rutas a archivos existentes.",
+            class = "fhirviews_error")
   }
   if (!is.function(procesar)) {
-    cli::cli_abort("{.arg procesar} debe ser una funci\u00f3n.", class = "fhirviews_error")
+    abortar("{.arg procesar} debe ser una funci\u00f3n.", class = "fhirviews_error")
   }
   if (!is.logical(estricto) || length(estricto) != 1L || is.na(estricto)) {
-    cli::cli_abort("{.arg estricto} debe ser TRUE o FALSE.", class = "fhirviews_error")
+    abortar("{.arg estricto} debe ser TRUE o FALSE.", class = "fhirviews_error")
   }
   if (!is.numeric(tamano_lote) || length(tamano_lote) != 1L ||
       is.na(tamano_lote) || !is.finite(tamano_lote) || tamano_lote < 1 ||
       tamano_lote != floor(tamano_lote) || tamano_lote > .Machine$integer.max) {
-    cli::cli_abort("{.arg tamano_lote} debe ser un entero positivo.",
-                   class = "fhirviews_error")
+    abortar("{.arg tamano_lote} debe ser un entero positivo.",
+            class = "fhirviews_error")
   }
   totales <- list(bloques = 0, recursos = 0, filas = 0)
   indice_archivo <- 0L
@@ -85,17 +85,17 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
   fallando <- FALSE
   fallar <- function(fase, columna = NULL, motivo = NULL, tipo = NULL) {
     fallando <<- TRUE
-    mensaje <- paste0("No se pudo completar el bloque {bloque} en la fase {.val {fase}}.")
-    if (!is.null(columna)) mensaje <- paste0(mensaje, " Columna {.field {columna}}.")
-    if (!is.null(tipo)) mensaje <- paste0(mensaje, " Tipo esperado: {.code {tipo}}.")
+    mensaje <- tr("No se pudo completar el bloque {bloque} en la fase {.val {tr(fase)}}.")
+    if (!is.null(columna)) mensaje <- paste0(mensaje, tr(" Columna {.field {columna}}."))
+    if (!is.null(tipo)) mensaje <- paste0(mensaje, tr(" Tipo esperado: {.code {tipo}}."))
     detalle <- switch(motivo %||% "",
-      falta_type = "Declare type para esta columna.",
-      tipo_no_admitido = "Use un tipo primitivo de FHIR R4.",
-      ramas_incompatibles = "Las ramas deben declarar el mismo tipo y collection.",
-      tipo_incompatible = "Los valores deben respetar el tipo declarado.",
-      numero_no_finito = "La entrada contiene numeros no finitos.", "")
+      falta_type = tr("Declare type para esta columna."),
+      tipo_no_admitido = tr("Use un tipo primitivo de FHIR R4."),
+      ramas_incompatibles = tr("Las ramas deben declarar el mismo tipo y collection."),
+      tipo_incompatible = tr("Los valores deben respetar el tipo declarado."),
+      numero_no_finito = tr("La entrada contiene numeros no finitos."), "")
     if (nzchar(detalle)) mensaje <- paste(mensaje, detalle)
-    cli::cli_abort(mensaje,
+    abortar(mensaje,
       class = c(if (fase == "esquema") "fhirviews_error_esquema",
                 "fhirviews_error_lotes", "fhirviews_error"),
       bloque = bloque, fase = fase, columna = columna, motivo = motivo,

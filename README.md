@@ -69,7 +69,7 @@ necesitan decisiones propias.
 
 | Versión o componente | Estado y uso |
 |---|---|
-| **`0.5.2`** | Corrige las pruebas y el mensaje de error donde DuckDB no permite cargar extensiones, y el caso clínico de ejemplo. Las funciones son las mismas que en 0.5.1. La insignia de CRAN, al inicio, muestra la versión disponible allí. |
+| **`0.5.2`** | Muestra los mensajes en inglés, o en español si R está en español. Corrige las pruebas y el mensaje de error donde DuckDB no permite cargar extensiones, y el caso clínico de ejemplo. Las funciones son las mismas que en 0.5.1. La insignia de CRAN, al inicio, muestra la versión disponible allí. |
 | **`0.5.1`** | Primera versión publicada en [CRAN](https://CRAN.R-project.org/package=fhirviews), el 23 de diciembre de 2026. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb >= 1.5.5 para el motor DuckDB. Todavía sin DOI de versión propio. |
 | **Candidato de piloto `0.5.0.9003`** | El kit actualizado incluye los siete constructores R4 y evaluación bilingüe por alcance; siete tipos exige la tarea Specimen → Observation → DiagnosticReport. No requiere Rust. |
 | **Archivo `0.5.0.9000`** | Código anterior preservado en [Zenodo](https://doi.org/10.5281/zenodo.24238726). Su DOI identifica ese archivo concreto. |
@@ -1268,6 +1268,13 @@ options(fhirviews.mostrar_consulta = TRUE) # valores completos de la consulta
 
 # Volver al comportamiento predeterminado
 options(fhirviews.mostrar_detalles = FALSE, fhirviews.mostrar_consulta = FALSE)
+```
+
+Los mensajes salen en español si R está en español y en inglés en los demás
+casos. Para elegir el idioma sin cambiar el de R:
+
+```r
+options(fhirviews.idioma = "es")  # o "en"
 ```
 
 Los detalles estructurados siguen disponibles en `error$outcome` al capturar

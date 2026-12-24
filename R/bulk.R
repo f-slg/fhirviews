@@ -101,8 +101,8 @@ fhir_exportar <- function(con, nivel = c("sistema", "paciente", "grupo"),
     paciente = "Patient/$export",
     grupo = {
       if (is.null(grupo)) {
-        cli::cli_abort("Para {.code nivel = \"grupo\"} falta {.arg grupo}.",
-                       class = "fhirviews_error")
+        abortar("Para {.code nivel = \"grupo\"} falta {.arg grupo}.",
+                class = "fhirviews_error")
       }
       paste0("Group/", texto_simple(as.character(grupo), "grupo"), "/$export")
     }
@@ -112,7 +112,7 @@ fhir_exportar <- function(con, nivel = c("sistema", "paciente", "grupo"),
                        cabeceras = list(Prefer = "respond-async"))
   url_estado <- res$cabeceras[["content-location"]]
   if (res$estado != 202L || !es_texto(url_estado)) {
-    cli::cli_abort(c(
+    abortar(c(
       "El servidor no inici\u00f3 la exportaci\u00f3n as\u00edncrona.",
       "x" = "Respondi\u00f3 {res$estado} {if (!es_texto(url_estado))
              'sin cabecera Content-Location'}.",
@@ -147,8 +147,8 @@ fhir_exportar_estado <- function(x, esperar = FALSE, descargar = TRUE,
                                  progreso = interactive()) {
   comprobar_exportacion(x)
   if (identical(x$estado, "cancelada")) {
-    cli::cli_abort("La exportaci\u00f3n fue cancelada.",
-                   class = "fhirviews_error_exportacion")
+    abortar("La exportaci\u00f3n fue cancelada.",
+            class = "fhirviews_error_exportacion")
   }
   if (identical(x$estado, "en_curso")) {
     x <- if (esperar) {
@@ -178,29 +178,29 @@ fhir_exportar_cancelar <- function(x) {
 
 #' @export
 print.fhir_exportacion <- function(x, ...) {
-  estados <- c(en_curso = "en curso", completada = "completada",
-               cancelada = "cancelada")
-  cat("<fhir_exportacion> ", estados[[x$estado]], " (nivel ", x$nivel, ")\n",
+  estados <- tr(c(en_curso = "en curso", completada = "completada",
+                  cancelada = "cancelada"))
+  cat("<fhir_exportacion> ", estados[[x$estado]], tr(" (nivel "), x$nivel, ")\n",
       sep = "")
   if (identical(x$estado, "en_curso")) {
-    cat("  Estado:  ", x$url_estado, "\n", sep = "")
-    if (!is.na(x$progreso)) cat("  Avance:  ", x$progreso, "\n", sep = "")
+    cat(tr("  Estado:  "), x$url_estado, "\n", sep = "")
+    if (!is.na(x$progreso)) cat(tr("  Avance:  "), x$progreso, "\n", sep = "")
   }
   if (length(x$archivos) > 0L) {
-    cat("  Carpeta: ", x$carpeta, "\n", sep = "")
+    cat(tr("  Carpeta: "), x$carpeta, "\n", sep = "")
     conteo <- conteo_manifiesto(x$manifiesto$output)
     for (tipo in names(x$archivos)) {
       n <- conteo[tipo]
       cat("  ", formatC(tipo, width = -24L), " ",
           length(x$archivos[[tipo]]),
-          if (length(x$archivos[[tipo]]) == 1L) " archivo" else " archivos",
-          if (!is.na(n)) paste0(", ", n, " recursos"), "\n", sep = "")
+          if (length(x$archivos[[tipo]]) == 1L) tr(" archivo") else tr(" archivos"),
+          if (!is.na(n)) paste0(", ", n, tr(" recursos")), "\n", sep = "")
     }
   } else if (identical(x$estado, "completada")) {
-    cat("  Sin archivos descargados.\n")
+    cat(tr("  Sin archivos descargados.\n"))
   }
   if (length(x$errores) > 0L) {
-    cat("  Problemas informados por el servidor: ",
+    cat(tr("  Problemas informados por el servidor: "),
         paste(x$errores, collapse = ", "), "\n", sep = "")
   }
   invisible(x)
@@ -210,7 +210,7 @@ print.fhir_exportacion <- function(x, ...) {
 
 comprobar_exportacion <- function(x) {
   if (!inherits(x, "fhir_exportacion")) {
-    cli::cli_abort(c(
+    abortar(c(
       "{.arg x} debe ser una exportaci\u00f3n creada con {.fn fhir_exportar}.",
       "x" = "Se recibi\u00f3 un objeto de clase {.cls {class(x)}}."
     ), class = "fhirviews_error", call = rlang::caller_env())
@@ -221,8 +221,8 @@ parametros_exportacion <- function(tipos, desde, filtros) {
   p <- list()
   if (!is.null(tipos)) {
     if (!is.character(tipos) || length(tipos) == 0L || anyNA(tipos)) {
-      cli::cli_abort("{.arg tipos} debe ser un vector de tipos de recurso.",
-                     class = "fhirviews_error", call = NULL)
+      abortar("{.arg tipos} debe ser un vector de tipos de recurso.",
+              class = "fhirviews_error", call = NULL)
     }
     p[["_type"]] <- paste(tipos, collapse = ",")
   }
@@ -237,8 +237,8 @@ parametros_exportacion <- function(tipos, desde, filtros) {
   }
   if (!is.null(filtros)) {
     if (!is.character(filtros) || anyNA(filtros)) {
-      cli::cli_abort("{.arg filtros} debe ser un vector de caracteres.",
-                     class = "fhirviews_error", call = NULL)
+      abortar("{.arg filtros} debe ser un vector de caracteres.",
+              class = "fhirviews_error", call = NULL)
     }
     p[["_typeFilter"]] <- filtros
   }
@@ -251,7 +251,7 @@ consultar_exportacion <- function(x) {
   res <- tryCatch(
     peticion_json(x$con, "GET", x$url_estado),
     fhirviews_error_http = function(e) {
-      cli::cli_abort(
+      abortar(
         "La exportaci\u00f3n masiva fall\u00f3 en el servidor.",
         parent = e, estado = e$estado, outcome = e$outcome, call = NULL,
         class = c("fhirviews_error_exportacion",
@@ -267,7 +267,7 @@ consultar_exportacion <- function(x) {
   manifiesto <- res$datos
   if (res$estado != 200L || !is.list(manifiesto) ||
       is.null(manifiesto$output)) {
-    cli::cli_abort(c(
+    abortar(c(
       "La respuesta de estado no es un manifiesto de exportaci\u00f3n.",
       "x" = "Respondi\u00f3 {res$estado}; se esperaba 202 (en curso) o 200 con
              la lista {.field output}."
@@ -300,7 +300,7 @@ esperar_exportacion <- function(x, intervalo, max_espera, progreso) {
   avance <- ""
   if (progreso) {
     cli::cli_progress_bar(
-      format = "{cli::pb_spin} Exportando datos FHIR {avance} [{cli::pb_elapsed}]",
+      format = tr("{cli::pb_spin} Exportando datos FHIR {avance} [{cli::pb_elapsed}]"),
       clear = TRUE
     )
   }
@@ -323,7 +323,7 @@ esperar_exportacion <- function(x, intervalo, max_espera, progreso) {
     transcurrido <- as.numeric(difftime(Sys.time(), inicio, units = "secs"))
     if (transcurrido + espera > max_espera) {
       if (progreso) cli::cli_progress_done()
-      cli::cli_warn(c(
+      advertir(c(
         "La exportaci\u00f3n sigue en curso tras {round(transcurrido)} s
          ({.arg max_espera} = {max_espera}).",
         "i" = "Cons\u00faltala m\u00e1s tarde con
@@ -344,7 +344,7 @@ descargar_exportacion <- function(x, progreso) {
   con_token <- isTRUE(m$requiresAccessToken)
   salida <- m$output
   if (progreso && length(salida) > 0L) {
-    cli::cli_progress_bar("Descargando archivos", total = length(salida),
+    cli::cli_progress_bar(tr("Descargando archivos"), total = length(salida),
                           clear = TRUE)
   }
   tipos <- character()
@@ -413,8 +413,8 @@ descargar_archivo_recuperable <- function(x, url, archivo, con_token,
   descargar_archivo(x$con, url, temporal, con_token, tipo, conteo)
   md5 <- unname(tools::md5sum(temporal))
   if (is.na(md5) || !file.rename(temporal, archivo)) {
-    cli::cli_abort("No se pudo guardar el archivo {.file {archivo}}.",
-                   class = "fhirviews_error_exportacion")
+    abortar("No se pudo guardar el archivo {.file {archivo}}.",
+            class = "fhirviews_error_exportacion")
   }
   # Un registro ausente o incompleto fuerza una nueva descarga; nunca se acepta
   # la mera existencia del NDJSON como prueba de que terminó correctamente.
@@ -426,8 +426,8 @@ descargar_archivo_recuperable <- function(x, url, archivo, con_token,
 descargar_archivo <- function(con, url, archivo, con_token,
                                tipo = NULL, conteo = NULL) {
   if (!es_texto(url) || !grepl("^https?://", url)) {
-    cli::cli_abort("El manifiesto tiene una URL de archivo no v\u00e1lida: {.val {url}}.",
-                   class = "fhirviews_error_exportacion", call = NULL)
+    abortar("El manifiesto tiene una URL de archivo no v\u00e1lida: {.val {url}}.",
+            class = "fhirviews_error_exportacion", call = NULL)
   }
   mismo_origen <- identical(origen_url(url), origen_url(con$url))
   req <- httr2::request(url)
@@ -441,7 +441,7 @@ descargar_archivo <- function(con, url, archivo, con_token,
   if (usa_token) {
     # El token solo se envía a archivos del propio servidor
     if (!mismo_origen) {
-      cli::cli_abort(c(
+      abortar(c(
         "El archivo {.url {url}} requiere el token, pero est\u00e1 en otro
          servidor.",
         "i" = "Por seguridad, el token solo se env\u00eda a
@@ -461,7 +461,7 @@ descargar_archivo <- function(con, url, archivo, con_token,
   req <- httr2::req_error(req, is_error = function(resp) FALSE)
   resp <- tryCatch(httr2::req_perform(req, path = archivo), error = function(e) {
     unlink(archivo)
-    cli::cli_abort(c(
+    abortar(c(
       "No se pudo descargar un archivo de la exportaci\u00f3n.",
       "x" = "GET {url_mensaje(url)}",
       "i" = "{limpiar_mensaje(conditionMessage(e))}"
@@ -496,7 +496,7 @@ validar_archivo_exportacion <- function(archivo, tipo = NULL, conteo = NULL) {
   entrada <- gzfile(archivo, open = "rt", encoding = "UTF-8")
   on.exit(close(entrada), add = TRUE)
   n <- 0
-  fallo <- function() cli::cli_abort(
+  fallo <- function() abortar(
     "El archivo exportado no contiene NDJSON FHIR completo del tipo esperado.",
     class = "fhirviews_error_exportacion", call = NULL)
   tryCatch({
@@ -525,7 +525,7 @@ avisar_errores_exportacion <- function(archivos) {
     tabla_outcome(o)$mensaje
   }))
   problemas <- escapar_cli(utils::head(problemas[!is.na(problemas)], 5L))
-  cli::cli_warn(c(
+  advertir(c(
     "El servidor inform\u00f3 problemas durante la exportaci\u00f3n.",
     stats::setNames(problemas, rep("*", length(problemas))),
     "i" = "Detalle en {.file {archivos}}."

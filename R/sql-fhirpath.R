@@ -37,13 +37,13 @@ como <- function(base, sql, k = "coll") {
 numericos <- c("BIGINT", "DOUBLE", "INTEGER")
 
 no_traducible <- function(detalle, .envir = parent.frame()) {
-  cli::cli_abort(detalle, class = c("fhirviews_error_sql", "fhirviews_error"),
-                 call = NULL, .envir = .envir)
+  abortar(detalle, class = c("fhirviews_error_sql", "fhirviews_error"),
+          call = NULL, .envir = .envir)
 }
 
-# Llamada a error() de DuckDB con un mensaje en español
+# Llamada a error() de DuckDB con un mensaje traducido
 error_sql <- function(mensaje) {
-  sprintf("error(%s)", texto_sql(paste0("FHIRPath: ", mensaje)))
+  sprintf("error(%s)", texto_sql(paste0("FHIRPath: ", tr(mensaje))))
 }
 
 nueva_var <- function(ctx) {
@@ -77,7 +77,7 @@ a_uno <- function(x, ctx, mensaje = NULL) {
   if (x$k == "uno") return(x$sql)
   if (x$k == "val") return(sprintf("to_json(%s)", x$sql))
   mensaje <- mensaje %||%
-    "FHIRPath: se esperaba un solo valor y la colecci\u00f3n tiene varios"
+    tr("FHIRPath: se esperaba un solo valor y la colecci\u00f3n tiene varios")
   ligar(x$sql, function(v) {
     sprintf("CASE WHEN len(%s) > 1 THEN error(%s) ELSE %s[1] END", v,
             texto_sql(mensaje), v)
@@ -104,7 +104,7 @@ json_estricto <- function(u, tipo, funcion, ctx) {
     sprintf("CASE WHEN %1$s IS NULL THEN NULL WHEN json_type(%1$s) IN (%2$s) THEN %3$s ELSE %4$s END",
             w, tipos, if (tipo == "VARCHAR") json_a_tipo(w, tipo) else
               sprintf("CAST(%s AS %s)", w, tipo),
-            error_sql(paste0(funcion, ": tipo de valor no admitido")))
+            error_sql(trf("%s: tipo de valor no admitido", funcion)))
   }, ctx)
 }
 
@@ -520,7 +520,7 @@ texto_estricto <- function(x, funcion, ctx) {
     sprintf(paste0(
       "CASE WHEN %1$s IS NULL THEN NULL WHEN json_type(%1$s) <> 'VARCHAR' OR %2$s ",
       "THEN %3$s ELSE json_extract_string(%1$s, '$') END"),
-      u, dudosa, error_sql(paste0(funcion, ": se esperaba texto")))
+      u, dudosa, error_sql(trf("%s: se esperaba texto", funcion)))
   }, ctx)
 }
 
@@ -636,7 +636,7 @@ comparar <- function(a, b, op, ctx) {
       }
       if (length(union(pa, pb)) > 1L) {
         distinto <- if (orden) {
-          error_sql(paste("no se pueden comparar con", op, "valores de tipos distintos"))
+          error_sql(trf("no se pueden comparar con %s valores de tipos distintos", op))
         } else if (op %in% c("=", "~")) "false" else "true"
         agregar(sprintf("%s <> %s", ka, kb), distinto)
       }
@@ -719,13 +719,13 @@ con_guardia <- function(s, patron, mensaje, sql) {
 
 mayusculas <- function(s) {
   con_guardia(s, re_mayusculas_dudosas,
-              "upper() con caracteres que DuckDB convierte distinto",
+              tr("upper() con caracteres que DuckDB convierte distinto"),
               sprintf("upper(%s)", s))
 }
 
 minusculas <- function(s) {
   con_guardia(s, re_minusculas_dudosas,
-              "lower() con caracteres que DuckDB convierte distinto",
+              tr("lower() con caracteres que DuckDB convierte distinto"),
               sprintf("lower(%s)", s))
 }
 
@@ -806,9 +806,9 @@ comparar_fechas <- function(x, y, op, ctx) {
         alto <- signo(d, t, 14)
         sprintf("CASE WHEN %s = %s THEN %s ELSE %s END", bajo, alto,
                 res(bajo, invertir),
-                error_sql(paste("comparar una fecha sin hora con una fecha y hora depende",
-                               "de la zona horaria del equipo; compara con un literal con hora y zona",
-                               "(por ejemplo @2024-01-01T00:00:00Z)")))
+                error_sql("comparar una fecha sin hora con una fecha y hora depende
+                           de la zona horaria del equipo; compara con un literal
+                           con hora y zona (por ejemplo @2024-01-01T00:00:00Z)"))
       }
       sprintf("CASE WHEN %s.t THEN %s ELSE %s END", a, caso(b, a, TRUE),
               caso(a, b, FALSE))
@@ -1067,7 +1067,7 @@ numero_texto_js <- function(x) {
 # unidades por cada uno y DuckDB una
 guardia_bmp <- function(s, funcion, sql) {
   con_guardia(s, re_fuera_bmp,
-              paste0(funcion, "() con caracteres fuera del plano b\u00e1sico"),
+              trf("%s() con caracteres fuera del plano b\u00e1sico", funcion),
               sql)
 }
 
@@ -1284,7 +1284,7 @@ fp_funcion <- function(n, ctx) {
         sprintf(paste0(
           "CASE WHEN len(list_filter(%1$s, lambda %2$s: json_type(%2$s) <> 'BOOLEAN')) > 0 ",
           "THEN %3$s ELSE list_contains(list_transform(%1$s, lambda %2$s: TRY_CAST(%2$s AS BOOLEAN)), %4$s) END"),
-          l, v, error_sql(paste0(fn, "() necesita valores l\u00f3gicos")), buscado)
+          l, v, error_sql(trf("%s() necesita valores l\u00f3gicos", fn)), buscado)
       }, ctx)
       if (fn %in% c("allTrue", "allFalse")) sql <- sprintf("(NOT %s)", sql)
       val(sql, "BOOLEAN")
@@ -1326,7 +1326,7 @@ fp_funcion <- function(n, ctx) {
       # desde el final, distinto de la especificación; se evita
       cuantos <- ligar(arg(1, "BIGINT"), function(k) {
         sprintf("CASE WHEN %s < 0 THEN %s ELSE %s END", k,
-                error_sql(paste0(fn, "() con un n\u00famero negativo")), k)
+                error_sql(trf("%s() con un n\u00famero negativo", fn)), k)
       }, ctx)
       sql <- if (fn == "skip") {
         sprintf("list_slice(%s, %s + 1, 2147483647)", lista(), cuantos)
@@ -1700,7 +1700,7 @@ convertido <- function(fn, f, tipo, convertir) {
 traducir_expresion <- function(expresion, ctx) {
   tryCatch(fp_sql(fp_analizar(expresion), ctx),
     fhirviews_error_sql = function(e) {
-      cli::cli_abort(c(
+      abortar(c(
         "No se puede traducir {.code {expresion}} a SQL.",
         "x" = "{limpiar_mensaje(conditionMessage(e))}",
         "i" = "Usa {.fn vista_ejecutar}, que eval\u00faa FHIRPath completo con

@@ -50,7 +50,7 @@ vista_validar <- function(vista) {
   problemas <- problemas_vista(vista)
   if (length(problemas) > 0L) {
     mostrar <- utils::head(problemas, 10L)
-    cli::cli_abort(c(
+    abortar(c(
       "El ViewDefinition no es v\u00e1lido.",
       stats::setNames(mostrar, rep("x", length(mostrar))),
       if (length(problemas) > 10L)
@@ -61,7 +61,7 @@ vista_validar <- function(vista) {
   avisos <- avisos_vista(vista)
   if (length(avisos) > 0L) {
     mostrar <- utils::head(avisos, 10L)
-    cli::cli_warn(c(
+    advertir(c(
       "El ViewDefinition usa elementos que no existen en FHIR R4.",
       stats::setNames(mostrar, rep("!", length(mostrar))),
       if (length(avisos) > 10L)
@@ -77,8 +77,7 @@ avisos_vista <- function(v) {
   m <- motor_actual()
   avisos <- character()
   if (!m$es_recurso(v$resource)) {
-    return(paste0("{.val ", v$resource, "} no es un tipo de recurso de ",
-                  "FHIR R4."))
+    return(trf("{.val %s} no es un tipo de recurso de FHIR R4.", v$resource))
   }
   revisar <- function(ctx, expresion, donde) {
     if (is.null(ctx) || !es_texto(expresion)) {
@@ -86,10 +85,9 @@ avisos_vista <- function(v) {
     }
     d <- m$desconocido(ctx, expresion)
     if (!is.null(d)) {
-      avisos <<- c(avisos, paste0(
-        "{.field ", donde, "}: {.field ", escapar_cli(d$campo),
-        "} no es un elemento de {.cls ", d$tipo, "} ({.code ",
-        escapar_cli(expresion), "})."))
+      avisos <<- c(avisos, trf(
+        "{.field %s}: {.field %s} no es un elemento de {.cls %s} ({.code %s}).",
+        donde, escapar_cli(d$campo), d$tipo, escapar_cli(expresion)))
     }
   }
   visitar <- function(s, ctx, donde) {
@@ -143,10 +141,10 @@ nombres_reservados <- c("resource", "rootResource", "context", "rowIndex",
 
 problemas_vista <- function(v) {
   p <- character()
-  agregar <- function(...) p <<- c(p, paste0(...))
+  agregar <- function(plantilla, ...) p <<- c(p, trf(plantilla, ...))
 
   if (!is.list(v) || length(v) == 0L) {
-    return("La vista est\u00e1 vac\u00eda.")
+    return(tr("La vista est\u00e1 vac\u00eda."))
   }
   if (!es_texto(v$resource)) {
     agregar("Falta {.field resource}: el tipo de recurso de la vista.")
@@ -158,7 +156,7 @@ problemas_vista <- function(v) {
   expresiones <- character()
   ruta <- function(e, donde) {
     if (!es_texto(e)) {
-      agregar("{.field ", donde, "} debe ser una expresi\u00f3n FHIRPath (texto).")
+      agregar("{.field %s} debe ser una expresi\u00f3n FHIRPath (texto).", donde)
     } else {
       expresiones[donde] <<- e
     }
@@ -170,24 +168,23 @@ problemas_vista <- function(v) {
     k <- v$constant[[i]]
     donde <- paste0("constant[", i, "]")
     if (!es_texto(k$name) || !grepl(patron_nombre, k$name)) {
-      agregar("{.field ", donde, ".name} falta o no es un nombre v\u00e1lido.")
+      agregar("{.field %s.name} falta o no es un nombre v\u00e1lido.", donde)
     } else if (k$name %in% nombres_reservados) {
-      agregar("La constante {.val ", k$name, "} usa un nombre reservado de ",
-              "FHIRPath o de SQL on FHIR ({.code %", k$name, "}); ",
-              "elige otro nombre.")
+      agregar("La constante {.val %1$s} usa un nombre reservado de FHIRPath o de
+               SQL on FHIR ({.code %%%1$s}); elige otro nombre.", k$name)
     } else {
       nombres_const <- c(nombres_const, k$name)
     }
     valores <- intersect(names(k), tipos_constante)
     if (length(valores) != 1L) {
-      agregar("{.field ", donde, "} debe tener exactamente un valor ",
-              "({.field valueString}, {.field valueInteger}, etc.).")
+      agregar("{.field %s} debe tener exactamente un valor
+               ({.field valueString}, {.field valueInteger}, etc.).", donde)
     }
   }
   if (anyDuplicated(nombres_const)) {
-    agregar("Hay constantes con el mismo nombre: ",
+    agregar("Hay constantes con el mismo nombre: %s.",
             paste(unique(nombres_const[duplicated(nombres_const)]),
-                  collapse = ", "), ".")
+                  collapse = ", "))
   }
 
   # Condiciones
@@ -198,18 +195,18 @@ problemas_vista <- function(v) {
   # Selecciones (recursivo); devuelve los nombres de columnas en orden
   revisar_select <- function(s, donde) {
     if (!is.list(s) || (length(s) > 0L && is.null(names(s)))) {
-      agregar("{.field ", donde, "} debe ser un objeto.")
+      agregar("{.field %s} debe ser un objeto.", donde)
       return(character())
     }
     extra <- setdiff(names(s), elementos_select)
     if (length(extra) > 0L) {
-      agregar("{.field ", donde, "} tiene elementos no permitidos: ",
-              paste(extra, collapse = ", "), ".")
+      agregar("{.field %s} tiene elementos no permitidos: %s.", donde,
+              paste(extra, collapse = ", "))
     }
     iter <- intersect(names(s), c("forEach", "forEachOrNull", "repeat"))
     if (length(iter) > 1L) {
-      agregar("{.field ", donde, "} solo puede tener uno de forEach, ",
-              "forEachOrNull y repeat.")
+      agregar("{.field %s} solo puede tener uno de forEach, forEachOrNull y
+               repeat.", donde)
     }
     if (!is.null(s$forEach)) ruta(s$forEach, paste0(donde, ".forEach"))
     if (!is.null(s$forEachOrNull)) {
@@ -218,8 +215,8 @@ problemas_vista <- function(v) {
     if ("repeat" %in% names(s)) {
       if (!is.list(s[["repeat"]]) && !is.character(s[["repeat"]]) ||
           length(s[["repeat"]]) == 0L) {
-        agregar("{.field ", donde, ".repeat} debe ser una lista de ",
-                "expresiones FHIRPath.")
+        agregar("{.field %s.repeat} debe ser una lista de expresiones
+                 FHIRPath.", donde)
       }
       for (j in seq_along(s[["repeat"]])) {
         ruta(s[["repeat"]][[j]], paste0(donde, ".repeat[", j, "]"))
@@ -227,44 +224,44 @@ problemas_vista <- function(v) {
     }
     for (e in intersect(c("column", "select", "unionAll"), names(s))) {
       if (!is.list(s[[e]]) || length(s[[e]]) == 0L) {
-        agregar("{.field ", donde, ".", e, "} debe ser una lista con al ",
-                "menos un elemento.")
+        agregar("{.field %s} debe ser una lista con al menos un elemento.",
+                paste0(donde, ".", e))
       }
     }
     if (length(s$column) == 0L && length(s$select) == 0L &&
         length(s$unionAll) == 0L) {
-      agregar("{.field ", donde, "} no tiene column, select ni unionAll.")
+      agregar("{.field %s} no tiene column, select ni unionAll.", donde)
     }
     cols <- character()
     for (j in seq_along(s$column)) {
       cl <- s$column[[j]]
       dc <- paste0(donde, ".column[", j, "]")
       if (!is.list(cl)) {
-        agregar("{.field ", dc, "} debe ser un objeto.")
+        agregar("{.field %s} debe ser un objeto.", dc)
         next
       }
       extra <- setdiff(names(cl), elementos_columna)
       if (length(extra) > 0L) {
-        agregar("{.field ", dc, "} tiene elementos no permitidos: ",
-                paste(extra, collapse = ", "), ".")
+        agregar("{.field %s} tiene elementos no permitidos: %s.", dc,
+                paste(extra, collapse = ", "))
       }
       if (!es_texto(cl$name)) {
-        agregar("{.field ", dc, ".name} es obligatorio.")
+        agregar("{.field %s.name} es obligatorio.", dc)
       } else {
         if (!grepl(patron_nombre, cl$name)) {
-          agregar("El nombre de columna {.val ", cl$name, "} (", dc, ") no ",
-                  "es v\u00e1lido: debe empezar con una letra y usar solo ",
-                  "letras, n\u00fameros y _.")
+          agregar("El nombre de columna {.val %s} (%s) no es v\u00e1lido: debe
+                   empezar con una letra y usar solo letras, n\u00fameros y _.",
+                  cl$name, dc)
         }
         cols <- c(cols, cl$name)
       }
       ruta(cl$path, paste0(dc, ".path"))
       if (!is.null(cl$collection) &&
           !(is.logical(cl$collection) && length(cl$collection) == 1L)) {
-        agregar("{.field ", dc, ".collection} debe ser true o false.")
+        agregar("{.field %s.collection} debe ser true o false.", dc)
       }
       if (!is.null(cl$type) && !es_texto(cl$type)) {
-        agregar("{.field ", dc, ".type} debe ser un texto.")
+        agregar("{.field %s.type} debe ser un texto.", dc)
       }
     }
     for (j in seq_along(s$select)) {
@@ -278,10 +275,10 @@ problemas_vista <- function(v) {
       if (length(ramas) > 0L) {
         for (j in seq_along(ramas)[-1]) {
           if (!identical(ramas[[j]], ramas[[1]])) {
-            agregar("Las ramas de {.field ", donde, ".unionAll} no tienen ",
-                    "las mismas columnas en el mismo orden: (",
-                    paste(ramas[[1]], collapse = ", "), ") frente a (",
-                    paste(ramas[[j]], collapse = ", "), ").")
+            agregar("Las ramas de {.field %s.unionAll} no tienen las mismas
+                     columnas en el mismo orden: (%s) frente a (%s).", donde,
+                    paste(ramas[[1]], collapse = ", "),
+                    paste(ramas[[j]], collapse = ", "))
           }
         }
         cols <- c(cols, ramas[[1]])
@@ -291,8 +288,8 @@ problemas_vista <- function(v) {
   }
 
   if (!is.list(v$select) || length(v$select) == 0L) {
-    agregar("Falta {.field select}: la vista debe tener al menos una ",
-            "selecci\u00f3n con columnas.")
+    agregar("Falta {.field select}: la vista debe tener al menos una
+             selecci\u00f3n con columnas.")
     cols <- character()
   } else {
     cols <- unlist(lapply(seq_along(v$select), function(i) {
@@ -300,8 +297,8 @@ problemas_vista <- function(v) {
     }))
   }
   if (anyDuplicated(cols)) {
-    agregar("Hay columnas con el mismo nombre: ",
-            paste(unique(cols[duplicated(cols)]), collapse = ", "), ".")
+    agregar("Hay columnas con el mismo nombre: %s.",
+            paste(unique(cols[duplicated(cols)]), collapse = ", "))
   }
 
   # Expresiones FHIRPath
@@ -313,8 +310,8 @@ problemas_vista <- function(v) {
         NULL
       }, fhirviews_error_fhirpath = function(e) e)
       if (!is.null(error)) {
-        agregar("La expresi\u00f3n de {.field ", donde, "} no es v\u00e1lida: ",
-                "{.code ", gsub("[{}]", "", expresiones[[donde]]), "}.")
+        agregar("La expresi\u00f3n de {.field %s} no es v\u00e1lida: {.code %s}.",
+                donde, gsub("[{}]", "", expresiones[[donde]]))
       }
     }
   }

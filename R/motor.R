@@ -40,7 +40,7 @@ motor_actual <- function() {
   nombre <- getOption("fhirviews.motor", "v8")
   if (!is.character(nombre) || length(nombre) != 1L ||
       !nombre %in% motores_disponibles()) {
-    cli::cli_abort(c(
+    abortar(c(
       "El motor de FHIRPath {.val {nombre}} no est\u00e1 disponible.",
       "i" = "Motores disponibles: {.val {motores_disponibles()}}."
     ), class = "fhirviews_error")
@@ -220,8 +220,8 @@ preparar_variables <- function(variables) {
     return(structure(list(), names = character()))
   }
   if (is.null(names(variables)) || any(names(variables) == "")) {
-    cli::cli_abort("Todas las variables deben tener nombre.",
-                   class = "fhirviews_error")
+    abortar("Todas las variables deben tener nombre.",
+            class = "fhirviews_error")
   }
   lapply(variables, function(v) {
     if (inherits(v, "Date")) {
@@ -236,9 +236,9 @@ preparar_variables <- function(variables) {
 }
 
 error_fhirpath <- function(mensaje, expresion = NULL) {
-  mensaje <- sub("^Error: ", "", mensaje)
+  mensaje <- tr(sub("^Error: ", "", mensaje))
   mensaje <- paste(strsplit(mensaje, "\n", fixed = TRUE)[[1]], collapse = "; ")
-  cli::cli_abort(c(
+  abortar(c(
     if (is.null(expresion)) "Error al evaluar FHIRPath." else
       "Error al evaluar la expresi\u00f3n FHIRPath {.code {expresion}}.",
     "x" = "{mensaje}"

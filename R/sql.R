@@ -148,21 +148,21 @@ print.fhir_sql <- function(x, ...) {
 vista_ejecutar_duckdb <- function(archivos, vista, con_db = NULL,
                                   tabla = NULL, diferido = FALSE) {
   rlang::check_installed(c("DBI", "duckdb"),
-                         reason = "para ejecutar vistas con DuckDB.")
+                         reason = tr("para ejecutar vistas con DuckDB."))
   if (!rlang::is_bool(diferido)) {
-    cli::cli_abort("{.arg diferido} debe ser {.code TRUE} o {.code FALSE}.",
-                   class = "fhirviews_error")
+    abortar("{.arg diferido} debe ser {.code TRUE} o {.code FALSE}.",
+            class = "fhirviews_error")
   }
   if (diferido) {
     rlang::check_installed(c("dplyr", "dbplyr"),
-                           reason = "para devolver una tabla diferida.")
+                           reason = tr("para devolver una tabla diferida."))
     if (!is.null(tabla)) {
-      cli::cli_abort("Usa {.arg tabla} o {.code diferido = TRUE}, no los dos.",
-                     class = "fhirviews_error")
+      abortar("Usa {.arg tabla} o {.code diferido = TRUE}, no los dos.",
+              class = "fhirviews_error")
     }
   }
   if (utils::packageVersion("duckdb") < "1.5.5") {
-    cli::cli_abort(c(
+    abortar(c(
       "El motor DuckDB necesita el paquete {.pkg duckdb} 1.5.5 o posterior.",
       "i" = "Actualiza con {.code install.packages(\"duckdb\")}."
     ), class = "fhirviews_error")
@@ -205,14 +205,14 @@ cargar_json_duckdb <- function(con) {
     detalle <- limpiar_mensaje(conditionMessage(e))
     # duckdb compilado con libc++ en Linux no admite extensiones
     ayuda <- if (grepl("allow_extensions", detalle, fixed = TRUE)) {
-      c("i" = "Esta instalaci\u00f3n de {.pkg duckdb} tiene desactivadas las
-               extensiones; no es un problema de conexi\u00f3n a internet.",
-        "i" = "{.fn vista_ejecutar} usa el motor V8 y no las necesita.")
+      c("i" = tr("Esta instalaci\u00f3n de {.pkg duckdb} tiene desactivadas las
+               extensiones; no es un problema de conexi\u00f3n a internet."),
+        "i" = tr("{.fn vista_ejecutar} usa el motor V8 y no las necesita."))
     } else {
-      c("i" = "DuckDB la descarga la primera vez con {.code INSTALL json};
-               hace falta conexi\u00f3n a internet esa vez.")
+      c("i" = tr("DuckDB la descarga la primera vez con {.code INSTALL json};
+               hace falta conexi\u00f3n a internet esa vez."))
     }
-    cli::cli_abort(c(
+    abortar(c(
       "No se pudo cargar la extensi\u00f3n {.val json} de DuckDB.",
       "x" = "{detalle}",
       ayuda
@@ -260,7 +260,7 @@ ejecutar_traduccion <- function(con, trad, tabla) {
   ejecutar <- function(sql, consulta = TRUE) {
     f <- if (consulta) DBI::dbGetQuery else DBI::dbExecute
     tryCatch(f(con, sql), error = function(e) {
-      cli::cli_abort(c(
+      abortar(c(
         "DuckDB no pudo ejecutar la vista.",
         "x" = "{limpiar_mensaje(conditionMessage(e))}"
       ), class = c("fhirviews_error_vista", "fhirviews_error"), call = NULL)
@@ -283,8 +283,8 @@ ejecutar_traduccion <- function(con, trad, tabla) {
   }
   if (!is.null(tabla)) {
     if (!grepl(patron_nombre, tabla)) {
-      cli::cli_abort("Nombre de tabla no v\u00e1lido: {.val {tabla}}.",
-                     class = "fhirviews_error")
+      abortar("Nombre de tabla no v\u00e1lido: {.val {tabla}}.",
+              class = "fhirviews_error")
     }
     ejecutar(sprintf("CREATE OR REPLACE TABLE %s AS %s", comillas(tabla),
                      sql), FALSE)
@@ -323,7 +323,7 @@ sql_final <- function(con, trad, fuente) {
     trad$tipos[[nm]] <- tryCatch(
       detectar_tipo(con, fuente, nm, trad$colecciones[[nm]]),
       error = function(e) {
-        cli::cli_abort(c(
+        abortar(c(
           "DuckDB no pudo ejecutar la vista.",
           "x" = "{limpiar_mensaje(conditionMessage(e))}"
         ), class = c("fhirviews_error_vista", "fhirviews_error"), call = NULL)
@@ -390,8 +390,8 @@ json_a_r <- function(x, coleccion) {
 
 origen_sql <- function(desde) {
   if (!is.character(desde) || length(desde) == 0L || anyNA(desde)) {
-    cli::cli_abort("{.arg desde} debe ser texto con rutas o el nombre de una tabla.",
-                   class = "fhirviews_error")
+    abortar("{.arg desde} debe ser texto con rutas o el nombre de una tabla.",
+            class = "fhirviews_error")
   }
   es_parquet <- grepl("\\.parquet$", desde, ignore.case = TRUE)
   es_json <- grepl("\\.(nd)?json(l)?(\\.gz)?$", desde, ignore.case = TRUE)
@@ -400,8 +400,8 @@ origen_sql <- function(desde) {
                    lista_sql(desde)))
   }
   if (all(es_json | es_parquet) && any(es_parquet)) {
-    cli::cli_abort("No se pueden mezclar archivos NDJSON y Parquet.",
-                   class = "fhirviews_error")
+    abortar("No se pueden mezclar archivos NDJSON y Parquet.",
+            class = "fhirviews_error")
   }
   if (all(es_json)) {
     return(sprintf(
@@ -412,7 +412,7 @@ origen_sql <- function(desde) {
   if (length(desde) == 1L && grepl(patron_nombre, desde)) {
     return(comillas(desde))
   }
-  cli::cli_abort(c(
+  abortar(c(
     "No se reconoce el origen {.val {desde}}.",
     "i" = "Usa archivos {.file .ndjson}, {.file .ndjson.gz} o
            {.file .parquet}, o el nombre de una tabla con una columna
@@ -454,10 +454,10 @@ fp_tokens <- function(x) {
     j
   }
   error <- function(detalle) {
-    cli::cli_abort(c("No se pudo analizar la expresi\u00f3n {.code {x}}.",
-                     "x" = detalle),
-                   class = c("fhirviews_error_sql", "fhirviews_error"),
-                   call = NULL)
+    abortar(c("No se pudo analizar la expresi\u00f3n {.code {x}}.",
+              "x" = detalle),
+            class = c("fhirviews_error_sql", "fhirviews_error"),
+            call = NULL)
   }
   while (i <= n) {
     c1 <- ch[i]
@@ -539,7 +539,7 @@ fp_tokens <- function(x) {
       agregar(c1, c1)
       i <- i + 1L
     } else {
-      error(paste0("Car\u00e1cter inesperado: {.val ", c1, "}."))
+      error(trf("Car\u00e1cter inesperado: {.val %s}.", c1))
     }
   }
   tokens
@@ -562,15 +562,15 @@ fp_analizar <- function(x) {
     t
   }
   error <- function(detalle) {
-    cli::cli_abort(c("No se pudo analizar la expresi\u00f3n {.code {x}}.",
-                     "x" = detalle),
-                   class = c("fhirviews_error_sql", "fhirviews_error"),
-                   call = NULL)
+    abortar(c("No se pudo analizar la expresi\u00f3n {.code {x}}.",
+              "x" = detalle),
+            class = c("fhirviews_error_sql", "fhirviews_error"),
+            call = NULL)
   }
   esperar <- function(tipo) {
     t <- tomar()
     if (is.null(t) || t$tipo != tipo) {
-      error(paste0("Se esperaba {.code ", tipo, "}."))
+      error(trf("Se esperaba {.code %s}.", tipo))
     }
     t
   }
@@ -617,7 +617,7 @@ fp_analizar <- function(x) {
         valor <- sub("T$", "", sub("^T", "", t$valor))
         patron <- if (hora) re_hora else re_fecha
         if (!grepl(patron, valor, perl = TRUE)) {
-          error(paste0("Fecha u hora mal escrita: {.code @", t$valor, "}."))
+          error(trf("Fecha u hora mal escrita: {.code @%s}.", t$valor))
         }
         list(t = "lit", tipo = "VARCHAR", valor = valor,
              clase = if (hora) "hora" else "fecha")
@@ -625,7 +625,7 @@ fp_analizar <- function(x) {
       var = list(t = "var", nombre = t$valor),
       dolar = {
         if (t$valor != "this") {
-          error(paste0("{.code $", t$valor, "} no est\u00e1 disponible."))
+          error(trf("{.code $%s} no est\u00e1 disponible.", t$valor))
         }
         list(t = "this")
       },
@@ -647,7 +647,7 @@ fp_analizar <- function(x) {
           list(t = "campo", base = NULL, nombre = t$valor)
         }
       },
-      error(paste0("Elemento inesperado: {.code ", t$valor, "}."))
+      error(trf("Elemento inesperado: {.code %s}.", t$valor))
     )
   }
   postfijo <- function() {
@@ -699,7 +699,7 @@ fp_analizar <- function(x) {
   }
   arbol <- expresion(0)
   if (pos <= length(tokens)) {
-    error(paste0("Sobra texto desde {.code ", tokens[[pos]]$valor, "}."))
+    error(trf("Sobra texto desde {.code %s}.", tokens[[pos]]$valor))
   }
   arbol
 }
@@ -781,14 +781,14 @@ traducir_vista <- function(vista, desde) {
 condicion_where <- function(x, expresion, ctx) {
   if (x$k == "val") {
     if (x$tipo != "BOOLEAN") {
-      cli::cli_abort(
+      abortar(
         "La condici\u00f3n {.code {expresion}} debe devolver verdadero o falso.",
         class = c("fhirviews_error_vista", "fhirviews_error"), call = NULL)
     }
     return(sprintf("coalesce(%s, false)", x$sql))
   }
-  mensaje <- paste0("La condici\u00f3n ", expresion,
-                    " debe devolver verdadero o falso")
+  mensaje <- trf("La condici\u00f3n %s debe devolver verdadero o falso",
+                 expresion)
   ligar(a_uno(x, ctx, mensaje), function(u) {
     sprintf(paste0(
       "CASE WHEN %1$s IS NULL THEN false WHEN json_type(%1$s) = 'BOOLEAN' ",
@@ -834,8 +834,8 @@ valor_columna <- function(x, tipo, coleccion, nombre, ctx) {
     if (identical(x$tipo, destino)) return(x$sql)
     return(sprintf("TRY_CAST(%s AS %s)", x$sql, destino))
   }
-  mensaje <- paste0("La columna ", nombre, " devolvi\u00f3 varios valores para ",
-                    "una fila; usa collection: true o first()")
+  mensaje <- trf("La columna %s devolvi\u00f3 varios valores para una fila; usa
+                  collection: true o first()", nombre)
   json_a_tipo(a_uno(x, ctx, mensaje), destino)
 }
 
@@ -954,8 +954,9 @@ descendientes_sql <- function(rutas, ctx) {
                      por_ruta)
     sprintf("flatten(list_transform(%s, lambda %s: %s))", nivel, p, juntos)
   }
-  mensaje <- paste0("repeat tiene m\u00e1s de ", limite, " niveles; sube ",
-                    "options(fhirviews.sql_profundidad) o usa vista_ejecutar()")
+  mensaje <- trf("repeat tiene m\u00e1s de %s niveles; sube
+                  options(fhirviews.sql_profundidad) o usa vista_ejecutar()",
+                 limite)
   # Cada nivel se calcula a partir del anterior en posición de argumento
   # (anidar lambdas encarece mucho el enlazado en DuckDB)
   inicio <- sprintf("[{'k': []::INTEGER[], 'n': %s}]", a_uno(ctx$foco, ctx))
@@ -971,7 +972,7 @@ descendientes_sql <- function(rutas, ctx) {
     Reduce(function(a, b) sprintf("list_concat(%s, %s)", a, b),
            c(niveles, control))
   }, fhirviews_error_sql = function(e) {
-    cli::cli_abort(c(
+    abortar(c(
       "No se puede traducir {.code repeat} a SQL.",
       "x" = "{limpiar_mensaje(conditionMessage(e))}",
       "i" = "Usa {.fn vista_ejecutar}."
