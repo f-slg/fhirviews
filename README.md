@@ -5,6 +5,7 @@
 **Español** · [English](https://github.com/f-slg/fhirviews/blob/main/README.en.md)
 
 <!-- badges: start -->
+[![CRAN](https://www.r-pkg.org/badges/version/fhirviews)](https://CRAN.R-project.org/package=fhirviews)
 [![R-CMD-check](https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml)
 [![Documentación](https://github.com/f-slg/fhirviews/actions/workflows/pkgdown.yaml/badge.svg)](https://f-slg.github.io/fhirviews/)
 [![SQL on FHIR: 144/144](https://img.shields.io/badge/SQL%20on%20FHIR-144%2F144-2a78d6.svg)](https://f-slg.github.io/fhirviews/articles/conformidad-y-rendimiento.html)
@@ -181,7 +182,8 @@ hace explícitas las decisiones de transformación y facilita su revisión.
 
 - **Solo FHIR R4 en JSON.** No se declara compatibilidad con R5 ni con XML.
 - **DuckDB es experimental.** Traduce una parte de FHIRPath: contrasta tus
-  vistas con el motor V8 antes de usarlas a gran escala.
+  vistas con el motor V8 antes de usarlas a gran escala. No funciona si `duckdb`
+  se compiló con `libc++` en Linux, porque no permite cargar extensiones.
 - **Las columnas numéricas de R no guardan la escala decimal.** El JSON original
   sí la conserva, mientras no modifiques los recursos.
 - **SMART, `$validate`, terminologías y `$export`** dependen del servidor.
