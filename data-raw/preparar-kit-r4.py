@@ -51,7 +51,7 @@ def construir(paquete, salida, ref='HEAD', kit_dir=None, fuentes_trabajo=False):
     else:
         fuente_kit_commit = commit
         fuente_kit_estado = 'archivos_de_trabajo_sobre_commit' if fuentes_trabajo else 'commit_git'
-        rutas_fuente = {'PROBAR-CANDIDATO.R': 'data-raw/probar-candidato.R',
+        rutas_fuente = {'PROBAR-CANDIDATO.R': KIT + '/PROBAR-CANDIDATO.R',
                         'LICENSE.md': 'LICENSE.md'}
         def archivo_fuente(nombre):
             ruta = rutas_fuente.get(nombre, KIT + '/' + nombre)

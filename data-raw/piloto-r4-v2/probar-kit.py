@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory(prefix='fhirviews-kit-r4-') as temporal:
         preparador=importlib.util.module_from_spec(spec)
         spec.loader.exec_module(preparador)
         rutas={nombre: ROOT/'data-raw/piloto-r4-v2'/nombre for nombre in preparador.ARCHIVOS}
-        rutas.update({'PROBAR-CANDIDATO.R': ROOT/'data-raw/probar-candidato.R',
+        rutas.update({'PROBAR-CANDIDATO.R': ROOT/'data-raw/piloto-r4-v2/PROBAR-CANDIDATO.R',
                       'LICENSE.md': ROOT/'LICENSE.md'})
         diferentes=[nombre for nombre,ruta in rutas.items()
                     if not ruta.is_file() or ruta.read_bytes()!=(kit/nombre).read_bytes()]
