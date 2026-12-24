@@ -49,7 +49,7 @@ El mapeo SQL a FHIR admite Patient, Observation, Encounter, Condition,
 Immunization, Specimen y DiagnosticReport de R4 4.0.1. Los controles
 locales revisan la estructura; la validación de perfiles usa el servidor
 mediante
-[`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/fhir_validar.md).
+[`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md).
 El traductor DuckDB es una alternativa al motor V8 para las vistas
 admitidas. La federación, la conversión R4/R6 permanecen pendientes. La
 validación estructural dispone de un componente Rust externo opcional,
@@ -98,23 +98,23 @@ no hay más o se alcanza `max_paginas`, y se detiene con un aviso si el
 servidor repite un enlace. Cada página se guarda también como texto JSON
 (ver más abajo).
 
-[`fhir_crear()`](https://f-slg.github.io/fhirviews/reference/fhir_crear.md)
+[`fhir_crear()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 distingue los Bundle `transaction` y `batch`, que se envían a la base
 del servidor para que los procese, del resto de recursos, que se envían
 a `[base]/[tipo]`.
 
 ## Autenticación SMART on FHIR
 
-[`fhir_auth_cliente()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md),
-[`fhir_auth_backend()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md)
+[`fhir_auth_cliente()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+[`fhir_auth_backend()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 y
-[`fhir_auth_interactiva()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md)
+[`fhir_auth_interactiva()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 solo describen la autenticación;
-[`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conectar.md)
+[`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 la prepara:
 
 1.  Si no se indicaron las URL, las descubre con
-    [`fhir_smart_configuracion()`](https://f-slg.github.io/fhirviews/reference/fhir_smart_configuracion.md):
+    [`fhir_smart_configuracion()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md):
     primero `[base]/.well-known/smart-configuration` y, si no existe,
     las extensiones `oauth-uris` del `CapabilityStatement` (SMART v1).
 2.  Crea un cliente OAuth de httr2 con el método de autenticación
@@ -136,7 +136,7 @@ corresponde.
 
 ## Exportación masiva
 
-[`fhir_exportar()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md)
+[`fhir_exportar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 sigue el protocolo asíncrono de [FHIR Bulk
 Data](https://hl7.org/fhir/uv/bulkdata/):
 
@@ -153,7 +153,7 @@ Detalles de diseño:
   él, espera 1, 2, 4… segundos hasta un máximo de 60 entre consultas. Al
   superar `max_espera`, devuelve el trabajo en curso con un aviso, para
   retomarlo con
-  [`fhir_exportar_estado()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md).
+  [`fhir_exportar_estado()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md).
 - **Descarga.** Los archivos se escriben directamente en disco, sin
   pasar por la memoria; sin tiempo total máximo, pero se cortan si la
   transferencia se detiene durante `tiempo` segundos.
@@ -163,7 +163,7 @@ Detalles de diseño:
 
 ## Recursos y el texto JSON original
 
-[`fhir_recursos()`](https://f-slg.github.io/fhirviews/reference/fhir_recursos.md)
+[`fhir_recursos()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 acepta listas de R, Bundles, texto JSON o NDJSON y archivos (incluidos
 `.ndjson.gz`), y devuelve una lista de clase `fhir_recursos`. Cuando los
 recursos vienen de texto (un archivo o un servidor), además guarda ese
@@ -311,7 +311,7 @@ vista <- vista_crear("Patient", c(sistema = "system", valor = "value"),
                      por_cada = "telecom")
 system.time(vista_ejecutar(caso, vista))
 #>    user  system elapsed 
-#>   0.010   0.001   0.010
+#>   0.018   0.000   0.016
 ```
 
 ### Orden de columnas y de filas
@@ -356,7 +356,7 @@ se deduce nada y la columna vacía queda como lógica, como en R.
 
 ### Validación
 
-[`vista_validar()`](https://f-slg.github.io/fhirviews/reference/vista_validar.md)
+[`vista_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 revisa toda la vista antes de ejecutarla y devuelve **todos** los
 problemas a la vez (en `e$problemas`): elementos permitidos, un solo
 tipo de iteración por selección, arreglos no vacíos, nombres de columnas
@@ -366,7 +366,7 @@ cada expresión FHIRPath compile.
 
 ## Motor DuckDB
 
-[`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md)
+[`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 es un segundo motor, experimental, que no usa V8: traduce el
 `ViewDefinition` completo a **una sola consulta SQL** de DuckDB.
 
@@ -430,11 +430,11 @@ cat(substr(vista_sql(vista_crear("Patient", c(sexo = "gender"))), 1, 300), "..."
 
 ## Construcción de recursos desde SQL
 
-[`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
+[`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 recoge una consulta mediante DBI y pasa la tabla a
-[`fhir_desde_tabla()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md).
+[`fhir_desde_tabla()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md).
 Un
-[`fhir_mapa()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
+[`fhir_mapa()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 asocia columnas, constantes y claves de referencia a destinos JSON
 concretos. No evalúa código R ni intenta invertir expresiones de un
 `ViewDefinition`.
@@ -457,12 +457,12 @@ conservan por separado y prohíben `comparator`, incluido
 `Immunization.doseQuantity` y los extremos de un Range. Las Quantity
 generales mantienen su esquema base. `Date` conserva precisión de fecha
 al mapearse a `dateTime`; no se asigna una hora a un dato sin hora.
-[`fhir_escribir()`](https://f-slg.github.io/fhirviews/reference/fhir_escribir.md)
+[`fhir_escribir()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 conserva los decimales aportados como texto numérico, incluidos ceros
 finales, mediante lossless-json. Las comprobaciones locales no ejecutan
 todas las invariantes, perfiles ni servicios de terminología: esa etapa
 corresponde a
-[`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/fhir_validar.md)
+[`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 sobre un servidor configurado.
 
 El ejemplo instalado `examples/sql-a-fhir.R` recorre SQL → recursos →
@@ -482,7 +482,7 @@ pueden compartir campos o índices del mismo arreglo; otros objetos
 complejos repetidos usan índices explícitos. No se infieren relaciones
 entre listas independientes.
 
-[`fhir_componente_rust()`](https://f-slg.github.io/fhirviews/reference/fhir_componente_rust.md)
+[`fhir_componente_rust()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 selecciona una CLI externa: R prepara y reutiliza un plan basado en los
 mismos metadatos y verifica contrato, versión FHIR, identidad del
 esquema y conteo de recursos. El componente revisa la estructura de

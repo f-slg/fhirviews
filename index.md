@@ -1,214 +1,238 @@
 # fhirviews
 
-**De recursos FHIR a tablas reproducibles en R, y de SQL a FHIR mediante
-mapeos explícitos.**
+**From FHIR resources to reproducible tables in R, and from SQL to FHIR
+through explicit mappings.**
 
-**Español** ·
-[English](https://github.com/f-slg/fhirviews/blob/main/README.en.md)
+**English** ·
+[Español](https://github.com/f-slg/fhirviews/blob/main/README.es.md)
 
-**fhirviews** consulta servidores **HL7 FHIR R4** y transforma sus
-recursos en `data.frame` mediante **SQL on FHIR** y **FHIRPath**. Define
-una vista una vez, guárdala como `ViewDefinition` y reutilízala sobre
-archivos locales, respuestas del servidor o exportaciones poblacionales.
+> **About the names.** Functions, arguments, messages and documentation
+> are in English since version 0.6.0. The original Spanish names still
+> work; see the [table of names](#spanish-names). The example data come
+> from Ecuador and are in Spanish.
 
-También construye **Patient, Observation, Encounter, Condition,
-Immunization, Specimen y DiagnosticReport** desde un `data.frame` o una
-consulta SQL por DBI, con un mapeo explícito de columnas, constantes y
-referencias. La salida se guarda como JSON o NDJSON conservando la
-escala decimal.
+**fhirviews** queries **HL7 FHIR R4** servers and turns their resources
+into `data.frame`s using **SQL on FHIR** and **FHIRPath**. Define a view
+once, save it as a `ViewDefinition` and reuse it on local files, server
+responses or population-level exports.
 
-Está pensado para análisis clínico, investigación, vigilancia
-epidemiológica y docencia desde R. Incluye autenticación SMART on FHIR,
-vistas para salud pública y procesamiento NDJSON por bloques, sin
-instalar Java ni Spark.
+It also builds **Patient, Observation, Encounter, Condition,
+Immunization, Specimen and DiagnosticReport** from a `data.frame` or a
+SQL query through DBI, with explicit column, constant and reference
+mappings. JSON and NDJSON output preserve decimal scale.
 
-El flujo técnico combina un cliente HTTP basado en `httr2`, un evaluador
-FHIRPath con `fhirpath.js` en V8 y un traductor SQL opcional para
-DuckDB. La definición de extracción es independiente del origen: un
-mismo `ViewDefinition` puede aplicarse a recursos obtenidos por REST o a
-archivos locales. La compatibilidad del motor SQL se comprueba por
-separado.
+It is designed for clinical analysis, research, epidemiological
+surveillance and teaching in R. It includes SMART on FHIR
+authentication, views for public health and block-wise NDJSON
+processing, without installing Java or Spark.
 
-[Documentación](https://f-slg.github.io/fhirviews/) ·
-[Referencia](https://f-slg.github.io/fhirviews/reference/) ·
-[Novedades](https://f-slg.github.io/fhirviews/NEWS.md) · [Reportar un
-problema](https://github.com/f-slg/fhirviews/issues/new/choose)
+The technical pipeline combines an HTTP client based on `httr2`, a
+FHIRPath evaluator using `fhirpath.js` in V8, and an optional SQL
+translator for DuckDB. The extraction definition is independent of the
+source: the same `ViewDefinition` can be applied to resources fetched
+over REST or to local files. Compatibility of the SQL engine is tested
+separately.
+
+[Documentation](https://f-slg.github.io/fhirviews/) ·
+[Reference](https://f-slg.github.io/fhirviews/reference/) · [What’s
+new](https://f-slg.github.io/fhirviews/news/index.html) · [Report a
+problem](https://github.com/f-slg/fhirviews/issues/new/choose)
 
 ``` mermaid
 flowchart TB
-    accTitle: Recorridos de fhirviews con FHIR R4
-    accDescr: Una vista extrae tablas de recursos FHIR. Otro recorrido construye recursos R4 desde filas mediante un mapeo explicito, conserva decimales y permite validar perfiles.
-    subgraph LECTURA["FHIR → tablas"]
+    accTitle: fhirviews workflows with FHIR R4
+    accDescr: A view projects FHIR resources into tables. A separate explicit mapping builds R4 resources from rows, preserves decimal scale and supports server profile validation.
+    subgraph READ["FHIR → tables"]
         direction LR
-        FHIR["FHIR R4<br/>servidor o archivos"] --> VIEW["ViewDefinition<br/>FHIRPath"]
-        VIEW --> TABLE["Tablas<br/>R y SQL"]
+        FHIR["FHIR R4<br/>server or files"] --> VIEW["ViewDefinition<br/>FHIRPath"]
+        VIEW --> TABLE["Tables<br/>R and SQL"]
     end
-    subgraph CONSTRUCCION["Tablas → FHIR R4"]
+    subgraph BUILD["Tables → FHIR R4"]
         direction LR
-        ROWS["Filas<br/>R o SQL DBI"] --> MAP["Mapeo<br/>explícito"]
-        MAP --> BUILD["Tipado y construcción<br/>en R"]
-        BUILD --> CHECK["Comprobar estructura<br/>R o componente Rust opcional"]
-        CHECK --> R4["Recursos<br/>FHIR R4"]
+        ROWS["Rows<br/>R or DBI SQL"] --> MAP["Explicit<br/>mapping"]
+        MAP --> BUILD["Type conversion and<br/>construction in R"]
+        BUILD --> CHECK["Structural checks<br/>R or optional Rust component"]
+        CHECK --> R4["Resources<br/>FHIR R4"]
         R4 --> OUT["JSON / NDJSON"]
-        R4 --> PROFILE["Validar perfiles<br/>con servidor"]
+        R4 --> PROFILE["Server profile<br/>validation"]
     end
 ```
 
-La lectura usa V8 o el traductor DuckDB experimental. La construcción
-admite **Patient, Observation, Encounter, Condition, Immunization,
-Specimen y DiagnosticReport** y conserva la escala decimal disponible en
-el origen. Para construir recursos desde una tabla extraída, prepara las
-filas y elige un mapa; las columnas omitidas o agregadas necesitan
-decisiones propias.
+Reading uses V8 or the experimental DuckDB translator. Construction
+supports **Patient, Observation, Encounter, Condition, Immunization,
+Specimen and DiagnosticReport**, preserving the decimal scale available
+at the source. To construct resources from a projected table, prepare
+the rows and choose a mapping, with explicit decisions about omitted or
+aggregated columns.
 
-## Estado y versiones
+## Status and versions
 
-| Versión o componente | Estado y uso |
+| Version or component | Status and use |
 |----|----|
-| **`0.5.2`** | Muestra los mensajes en inglés, o en español si R está en español. Corrige las pruebas y el mensaje de error donde DuckDB no permite cargar extensiones, y el caso clínico de ejemplo. Las funciones son las mismas que en 0.5.1. La insignia de CRAN, al inicio, muestra la versión disponible allí. |
-| **`0.5.1`** | Primera versión publicada en [CRAN](https://CRAN.R-project.org/package=fhirviews), el 23 de diciembre de 2026. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb \>= 1.5.5 para el motor DuckDB. Todavía sin DOI de versión propio. |
-| **Candidato de piloto `0.5.0.9003`** | El kit actualizado incluye los siete constructores R4 y evaluación bilingüe por alcance; siete tipos exige la tarea Specimen → Observation → DiagnosticReport. No requiere Rust. |
-| **Archivo `0.5.0.9000`** | Código anterior preservado en [Zenodo](https://doi.org/10.5281/zenodo.24238726). Su DOI identifica ese archivo concreto. |
-| **`0.5.0`** | [Lanzamiento de GitHub](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), enviado a CRAN el 7 de noviembre de 2026 y devuelto para corregir el formato de la descripción; lo sustituye 0.5.1. No incluye SQL → FHIR. |
-| **Rust** | Componente CLI opcional, seleccionado por el usuario; R sigue siendo la ruta predeterminada. ZIP independientes para Linux x86_64, Windows x64 y macOS Intel/Apple Silicon, con SHA-256 y procedencia. [Uso](#validaci%C3%B3n-con-el-componente-rust-opcional) · [Resultados y límites](#rendimiento). |
-| **Federación y R4/R6** | Trabajo previsto; todavía no disponible. [Pendientes y orden de trabajo](#pendientes-y-orden-de-trabajo). |
+| **`0.6.0`** | Every function, argument, help page and vignette is available in English. The Spanish names still work. Also shows messages in English, or in Spanish if R runs in Spanish. Fixes the tests and the error message where DuckDB does not allow loading extensions, and the example clinical case. The CRAN badge at the top shows the version available there. |
+| **`0.5.1`** | First version published on [CRAN](https://CRAN.R-project.org/package=fhirviews), on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalog views; the DuckDB engine requires duckdb \>= 1.5.5. Version DOI: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
+| **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending. |
+| **Archived `0.5.0.9000`** | Earlier source preserved in [Zenodo](https://doi.org/10.5281/zenodo.24238726). Its DOI identifies that specific archive. |
+| **`0.5.0`** | [GitHub release](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), submitted to CRAN on 7 November 2026 and returned to fix the description formatting; superseded by 0.5.1. Does not include SQL → FHIR. |
+| **Rust** | Optional CLI component selected by the user; R remains the default. Separate ZIPs for Linux x86_64, Windows x64 and macOS Intel/Apple Silicon, with SHA-256 and provenance. [Usage](#validation-with-the-optional-rust-component) · [Results and limits](#performance). |
+| **Federation and R4/R6** | Planned work, currently unavailable. [Remaining work and priorities](#remaining-work-and-priorities). |
 
-La prioridad es cerrar R4 con el candidato instalado y un piloto
-externo. La lectura y las vistas pueden trabajar con otros recursos R4;
-la construcción desde SQL admite los siete tipos indicados; los perfiles
-propios necesitan validación adicional. Publicar en GitHub o Zenodo y
-ser aceptado por CRAN son procesos independientes.
+The priority is to close R4 with the installed candidate and an external
+pilot. The reader and views can handle other R4 resources; construction
+from SQL remains available for the seven types listed above; project
+profiles require additional validation. GitHub or Zenodo publication is
+independent of CRAN acceptance.
 
-## Contenido
+## Contents
 
-- **Empezar:** [Qué puedes hacer](#qu%C3%A9-puedes-hacer) ·
-  [Instalación](#instalaci%C3%B3n) · [Inicio
-  rápido](#inicio-r%C3%A1pido-de-fhir-a-una-tabla).
-- **Extraer y consultar:** [Servidor FHIR](#consultar-un-servidor-fhir)
-  · [Autenticación y Bulk
-  Data](#autenticaci%C3%B3n-y-exportaci%C3%B3n-masiva) · [Archivos por
-  bloques](#procesar-archivos-por-bloques) ·
-  [DuckDB](#trabajar-con-duckdb).
-- **Construir recursos:** [SQL → FHIR](#de-sql-a-fhir) · [Reglas del
-  mapeo](#reglas-del-mapeo) · [Recursos
-  admitidos](#recursos-admitidos-y-pr%C3%B3ximos-grupos).
-- **Comprender las vistas:**
-  [Arquitectura](#arquitectura-y-secuencia-de-procesamiento) ·
-  [Semántica](#sem%C3%A1ntica-de-una-vista) · [Elegir el
-  motor](#elegir-c%C3%B3mo-procesar-los-datos) · [Catálogo y
-  terminologías](#vistas-de-salud-p%C3%BAblica-y-terminolog%C3%ADas).
-- **Comprobar resultados:** [Validación y
-  privacidad](#validaci%C3%B3n-y-privacidad) · [Conformidad y
-  pruebas](#conformidad-y-pruebas) · [Rendimiento y Rust](#rendimiento)
-  · [Límites](#alcance-y-l%C3%ADmites).
-- **Seguir el desarrollo:** [Cierre R4](#estabilizaci%C3%B3n-de-r4) ·
-  [Pendientes](#pendientes-y-orden-de-trabajo) ·
-  [Piloto](#piloto-y-documentaci%C3%B3n-local) ·
-  [Guías](#gu%C3%ADas-y-referencia).
-- **Autoría y colaboración:** [Citar el paquete](#citar-el-paquete) ·
-  [Contribuir](#contribuir) · [Licencia](#licencia).
+- **Get started:** [What you can do](#what-you-can-do) ·
+  [Installation](#installation) · [Quick
+  start](#quick-start-from-fhir-to-a-table) · [Spanish
+  names](#spanish-names).
+- **Extract and query:** [FHIR servers](#querying-a-fhir-server) ·
+  [Authentication and Bulk Data](#authentication-and-bulk-export) ·
+  [Files in blocks](#processing-files-in-blocks) ·
+  [DuckDB](#working-with-duckdb).
+- **Construct resources:** [SQL → FHIR](#from-sql-to-fhir) · [Mapping
+  rules](#mapping-rules) · [Supported
+  resources](#supported-resources-and-next-groups).
+- **Understand views:**
+  [Architecture](#architecture-and-processing-sequence) ·
+  [Semantics](#semantics-of-a-view) · [Choose the
+  engine](#choosing-how-to-process-the-data) · [Catalog and
+  terminology](#public-health-views-and-terminologies).
+- **Check results:** [Validation and privacy](#validation-and-privacy) ·
+  [Conformance and tests](#conformance-and-tests) · [Performance and
+  Rust](#performance) · [Limitations](#scope-and-limitations).
+- **Follow development:** [R4 closure](#stabilising-r4) · [Remaining
+  work](#remaining-work-and-priorities) ·
+  [Pilot](#pilot-and-local-documentation) ·
+  [Guides](#guides-and-reference).
+- **Authorship and collaboration:** [Cite the
+  package](#citing-the-package) · [Contribute](#contributing) ·
+  [License](#license).
 
-## Qué puedes hacer
+## Spanish names
 
-| Necesidad | Herramientas |
+The package was first published with Spanish names. They still work,
+with the same behaviour, so existing code does not have to change. Both
+sets of functions can be mixed.
+
+| English | Spanish |
 |----|----|
-| Convertir JSON, Bundles o recursos de R en tablas | [`vista_crear()`](https://f-slg.github.io/fhirviews/reference/vista_crear.md), [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md) |
-| Consultar FHIR con paginación automática | [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conectar.md), [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/fhir_buscar.md), [`fhir_leer()`](https://f-slg.github.io/fhirviews/reference/fhir_leer.md) |
-| Acceder a servidores protegidos | [`fhir_auth_cliente()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md), [`fhir_auth_backend()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md), [`fhir_auth_interactiva()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md) |
-| Descargar una población mediante Bulk Data | [`fhir_exportar()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md), [`fhir_exportar_estado()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md) |
-| Recorrer NDJSON y gzip sin reunir toda la salida en memoria | [`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_lotes.md) |
-| Ejecutar una vista traducible a SQL sobre NDJSON o Parquet | [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md) — experimental |
-| Consultar varias tablas con SQL | [`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_duckdb.md) — vistas evaluadas con V8 y guardadas en una transacción |
-| Construir siete tipos de recursos R4 desde tablas o consultas SQL | [`fhir_mapa()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md), [`fhir_desde_tabla()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md), [`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md) |
-| Seleccionar el validador estructural Rust externo opcional | [`fhir_componente_rust()`](https://f-slg.github.io/fhirviews/reference/fhir_componente_rust.md) y argumento `componente` |
-| Guardar recursos conservando decimales del JSON original | [`fhir_escribir()`](https://f-slg.github.io/fhirviews/reference/fhir_escribir.md) — JSON o NDJSON |
-| Partir de vistas para salud pública | [`vista_catalogo()`](https://f-slg.github.io/fhirviews/reference/vista_catalogo.md), [`vista_plantilla()`](https://f-slg.github.io/fhirviews/reference/vista_plantilla.md) |
-| Definir cohortes con códigos de un ValueSet | [`tx_expandir()`](https://f-slg.github.io/fhirviews/reference/tx_expandir.md), [`vista_con_valueset()`](https://f-slg.github.io/fhirviews/reference/vista_con_valueset.md) |
-| Escribir y validar recursos en el servidor | [`fhir_crear()`](https://f-slg.github.io/fhirviews/reference/fhir_crear.md), [`fhir_actualizar()`](https://f-slg.github.io/fhirviews/reference/fhir_crear.md), [`fhir_borrar()`](https://f-slg.github.io/fhirviews/reference/fhir_crear.md), [`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/fhir_validar.md) |
+| [`view_create()`](https://f-slg.github.io/fhirviews/reference/view_create.md), [`view_read()`](https://f-slg.github.io/fhirviews/reference/view_read.md), [`view_run()`](https://f-slg.github.io/fhirviews/reference/view_run.md) | [`vista_crear()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md), [`vista_leer()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md), [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md) |
+| [`view_run_batches()`](https://f-slg.github.io/fhirviews/reference/view_run_batches.md), [`view_run_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_run_duckdb.md) | [`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md), [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md) |
+| [`view_catalog()`](https://f-slg.github.io/fhirviews/reference/view_catalog.md), `view_template("patients")` | [`vista_catalogo()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md), `vista_plantilla("pacientes")` |
+| [`fhir_connect()`](https://f-slg.github.io/fhirviews/reference/fhir_connect.md), [`fhir_search()`](https://f-slg.github.io/fhirviews/reference/fhir_search.md), [`fhir_read()`](https://f-slg.github.io/fhirviews/reference/fhir_read.md) | [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md), [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md), [`fhir_leer()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md) |
+| [`fhir_export()`](https://f-slg.github.io/fhirviews/reference/fhir_export.md), [`fhir_validate()`](https://f-slg.github.io/fhirviews/reference/fhir_validate.md) | [`fhir_exportar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md), [`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md) |
+| [`fhir_mapping()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md), [`fhir_from_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md), [`fhir_write()`](https://f-slg.github.io/fhirviews/reference/fhir_write.md) | [`fhir_mapa()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md), [`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md), [`fhir_escribir()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md) |
+| [`tx_expand()`](https://f-slg.github.io/fhirviews/reference/tx_expand.md), [`tx_lookup()`](https://f-slg.github.io/fhirviews/reference/tx_lookup.md), [`tx_validate_code()`](https://f-slg.github.io/fhirviews/reference/tx_validate_code.md) | [`tx_expandir()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md), [`tx_buscar_codigo()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md), [`tx_validar_codigo()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md) |
 
-Un `ViewDefinition` describe las columnas, filtros y colecciones que se
-quieren extraer mediante expresiones FHIRPath. Guardar esa definición
-junto al análisis hace explícitas las decisiones de transformación y
-facilita su revisión.
+The help page
+[`?spanish_names`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+lists all of them. The Spanish functions return Spanish column names and
+the English ones return English column names. Classes of objects and
+errors, such as `fhirviews_error_vista`, are the same in both.
 
-## Instalación
+## What you can do
 
-El cliente y el motor V8 requieren **R ≥ 4.1.0**. Instala la versión
-publicada en CRAN:
+| Need | Tools |
+|----|----|
+| Turn JSON, Bundles or R resources into tables | [`view_create()`](https://f-slg.github.io/fhirviews/reference/view_create.md), [`view_run()`](https://f-slg.github.io/fhirviews/reference/view_run.md) |
+| Query FHIR with automatic paging | [`fhir_connect()`](https://f-slg.github.io/fhirviews/reference/fhir_connect.md), [`fhir_search()`](https://f-slg.github.io/fhirviews/reference/fhir_search.md), [`fhir_read()`](https://f-slg.github.io/fhirviews/reference/fhir_read.md) |
+| Access protected servers | [`fhir_auth_client()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md), [`fhir_auth_backend_service()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md), [`fhir_auth_interactive()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md) |
+| Download a population with Bulk Data | [`fhir_export()`](https://f-slg.github.io/fhirviews/reference/fhir_export.md), [`fhir_export_status()`](https://f-slg.github.io/fhirviews/reference/fhir_export.md) |
+| Read NDJSON and gzip without holding the whole output in memory | [`view_run_batches()`](https://f-slg.github.io/fhirviews/reference/view_run_batches.md) |
+| Run a SQL-translatable view on NDJSON or Parquet | [`view_run_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_run_duckdb.md) — experimental |
+| Query several tables with SQL | [`view_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_duckdb.md) — views evaluated with V8 and stored in one transaction |
+| Build seven R4 resource types from SQL queries or tables | [`fhir_mapping()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md), [`fhir_from_table()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md), [`fhir_from_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md) |
+| Select the optional external Rust structural validator | [`fhir_rust_component()`](https://f-slg.github.io/fhirviews/reference/fhir_rust_component.md) and the `component` argument |
+| Save resources preserving original JSON decimals | [`fhir_write()`](https://f-slg.github.io/fhirviews/reference/fhir_write.md) — JSON or NDJSON |
+| Start from public health views | [`view_catalog()`](https://f-slg.github.io/fhirviews/reference/view_catalog.md), [`view_template()`](https://f-slg.github.io/fhirviews/reference/view_template.md) |
+| Define cohorts with the codes of a ValueSet | [`tx_expand()`](https://f-slg.github.io/fhirviews/reference/tx_expand.md), [`view_with_valueset()`](https://f-slg.github.io/fhirviews/reference/view_with_valueset.md) |
+| Write and validate resources on the server | [`fhir_create()`](https://f-slg.github.io/fhirviews/reference/fhir_create.md), [`fhir_update()`](https://f-slg.github.io/fhirviews/reference/fhir_create.md), [`fhir_delete()`](https://f-slg.github.io/fhirviews/reference/fhir_create.md), [`fhir_validate()`](https://f-slg.github.io/fhirviews/reference/fhir_validate.md) |
+
+A `ViewDefinition` describes the columns, filters and collections to
+extract, using FHIRPath expressions. Keeping that definition next to the
+analysis makes the transformation decisions explicit and easier to
+review.
+
+## Installation
+
+The client and the V8 engine require **R ≥ 4.1.0**. Install the released
+version from CRAN:
 
 ``` r
 
 install.packages("fhirviews")
 ```
 
-Si el mantenedor te entregó un `.tar.gz` para el piloto, usa las
-instrucciones de [instalación
-local](#piloto-y-documentaci%C3%B3n-local). Para probar la versión en
-desarrollo, instala desde GitHub:
+If the maintainer gave you a `.tar.gz` file for the pilot, follow the
+[local installation](#pilot-and-local-documentation) instructions. To
+try the development version, install from GitHub:
 
 ``` r
 
-install.packages("pak")  # una sola vez
+install.packages("pak")  # once
 pak::pak("f-slg/fhirviews")
 ```
 
-La rama principal recibe cambios. Para reproducir un análisis, instala
-un commit concreto y conserva
-[`sessionInfo()`](https://rdrr.io/r/utils/sessionInfo.html) junto con la
-vista y los datos:
+The main branch keeps receiving changes. To reproduce an analysis,
+install a specific commit and keep
+[`sessionInfo()`](https://rdrr.io/r/utils/sessionInfo.html) together
+with the view and the data:
 
 ``` r
 
-pak::pak("f-slg/fhirviews@<SHA-del-commit>")
+pak::pak("f-slg/fhirviews@<commit-SHA>")
 ```
 
-FHIRPath se ejecuta con
-[fhirpath.js](https://github.com/HL7/fhirpath.js), incluido en el
-paquete, a través de [V8](https://cran.r-project.org/package=V8). En
-sistemas con binarios disponibles, la instalación de V8 no requiere
-pasos adicionales. Si compilas desde código fuente, consulta sus
-[instrucciones de
-instalación](https://github.com/jeroen/V8#installation).
+FHIRPath is evaluated with
+[fhirpath.js](https://github.com/HL7/fhirpath.js), bundled with the
+package, through [V8](https://cran.r-project.org/package=V8). On systems
+with binaries available, installing V8 needs no extra steps. If you
+build from source, see its [installation
+instructions](https://github.com/jeroen/V8#installation).
 
-Instala las dependencias opcionales según tu flujo:
+Install the optional dependencies that your workflow needs:
 
-| Funcionalidad | Paquetes adicionales |
+| Feature | Additional packages |
 |----|----|
-| Tablas y motor SQL de DuckDB | `DBI`, `duckdb` ≥ 1.5.5; la versión actual de DuckDB requiere R ≥ 4.2 |
-| Consultas diferidas sobre DuckDB | Los anteriores, más `dplyr` y `dbplyr` |
-| SMART Backend Services, con JWT firmado | `jose`, `openssl` |
-| Inicio de sesión interactivo, con PKCE | `httpuv` |
-| Addins y panel Connections de RStudio | `rstudioapi` |
+| DuckDB tables and SQL engine | `DBI`, `duckdb` ≥ 1.5.5; the current DuckDB version requires R ≥ 4.2 |
+| Lazy queries on DuckDB | The above, plus `dplyr` and `dbplyr` |
+| SMART Backend Services, with a signed JWT | `jose`, `openssl` |
+| Interactive login, with PKCE | `httpuv` |
+| RStudio addins and Connections pane | `rstudioapi` |
 
 ``` r
 
-# Ejemplo: habilitar DuckDB
+# Example: enable DuckDB
 install.packages(c("DBI", "duckdb"))
 ```
 
-## Inicio rápido: de FHIR a una tabla
+## Quick start: from FHIR to a table
 
-Este ejemplo usa datos **ficticios incluidos en el paquete**. Una vez
-instalado, funciona sin conexión y no requiere dependencias opcionales.
+This example uses **fictitious data bundled with the package**. Once
+installed, it works offline and needs no optional dependencies.
 
 ``` r
 
 library(fhirviews)
 
-archivo <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
+file <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
 
-signos <- vista_crear(
+signs <- view_create(
   "Observation",
-  c(fecha  = "effective.ofType(dateTime)",
-    medida = "code.text",
-    valor  = "value.ofType(Quantity).value",
-    unidad = "value.ofType(Quantity).unit"),
+  c(date  = "effective.ofType(dateTime)",
+    measure = "code.text",
+    value  = "value.ofType(Quantity).value",
+    unit = "value.ofType(Quantity).unit"),
   where = "value.ofType(Quantity).exists()"
 )
 
-tabla <- vista_ejecutar(archivo, signos)
-tabla[, c("id", "medida", "valor", "unidad")]
-#>          id                  medida  valor            unidad
+table <- view_run(file, signs)
+table[, c("id", "measure", "value", "unit")]
+#>          id                 measure  value              unit
 #> 1  obs-temp    Temperatura corporal  38.40                °C
 #> 2    obs-fr Frecuencia respiratoria  20.00 respiraciones/min
 #> 3    obs-fc     Frecuencia cardíaca 102.00       latidos/min
@@ -216,60 +240,60 @@ tabla[, c("id", "medida", "valor", "unidad")]
 #> 5   obs-bsa     Superficie corporal   1.77                m2
 ```
 
-La vista selecciona `Observation`, filtra las que tienen `valueQuantity`
-y extrae cuatro columnas.
-[`vista_crear()`](https://f-slg.github.io/fhirviews/reference/vista_crear.md)
-añade la clave del recurso en `id`. También puedes empezar con una vista
-del catálogo:
+The view selects `Observation`, keeps those with a `valueQuantity` and
+extracts four columns (date, measure, value and unit).
+[`view_create()`](https://f-slg.github.io/fhirviews/reference/view_create.md)
+adds the resource key in `id`. You can also start from a view in the
+catalog:
 
 ``` r
 
-tabla_catalogo <- vista_ejecutar(archivo, vista_plantilla("signos_vitales"))
-head(tabla_catalogo)
+catalog_table <- view_run(file, view_template("vital_signs"))
+head(catalog_table)
 
-# Guardar la definición en JSON para versionarla o compartirla
-json_vista <- vista_json(signos)
-writeLines(json_vista, "signos-vitales.json")
-vista_reutilizable <- vista_leer("signos-vitales.json")
+# Save the definition as JSON to version or share it
+view_text <- view_json(signs)
+writeLines(view_text, "vital-signs.json")
+reusable_view <- view_read("vital-signs.json")
 ```
 
-## Arquitectura y secuencia de procesamiento
+## Architecture and processing sequence
 
-La extracción se distribuye en cuatro capas. El cliente obtiene
-recursos; la definición declara la extracción; los motores generan
-filas; el consumidor decide cómo guardar, resumir o consultar el
-resultado. La [construcción desde SQL](#de-sql-a-fhir) tiene un mapeo y
-controles propios.
+Extraction is split into four layers. The client fetches resources; the
+definition declares the extraction; the engines produce rows; the
+consumer decides how to store, summarise or query the result.
+[Construction from SQL](#from-sql-to-fhir) has its own mapping and
+checks.
 
 ``` mermaid
 flowchart TB
-    subgraph EN["1. Entrada"]
-        REST["Servidor FHIR R4"]
-        FILE["JSON, Bundle, NDJSON o gzip"]
+    subgraph EN["1. Input"]
+        REST["FHIR R4 server"]
+        FILE["JSON, Bundle, NDJSON or gzip"]
         PAR["Parquet"]
     end
-    subgraph AC["2. Acceso y definición"]
-        HTTP["httr2: REST, SMART y Bulk Data"]
-        RES["fhir_recursos(): listas y JSON de origen"]
-        VIEW["ViewDefinition: resource, where, select y constant"]
-        VALID["vista_validar(): estructura y expresiones"]
+    subgraph AC["2. Access and definition"]
+        HTTP["httr2: REST, SMART and Bulk Data"]
+        RES["fhir_resources(): lists and source JSON"]
+        VIEW["ViewDefinition: resource, where, select and constant"]
+        VALID["view_validate(): structure and expressions"]
     end
-    subgraph EX["3. Ejecución"]
-        V8["vista_ejecutar(): fhirpath.js en V8"]
-        LOT["vista_ejecutar_lotes(): lectura incremental y V8"]
-        SQL["vista_ejecutar_duckdb(): traducción SQL experimental"]
+    subgraph EX["3. Execution"]
+        V8["view_run(): fhirpath.js in V8"]
+        LOT["view_run_batches(): incremental reading and V8"]
+        SQL["view_run_duckdb(): experimental SQL translation"]
     end
-    subgraph OUT["4. Consumo"]
-        DF["data.frame completo"]
-        CB["procesar(tabla, bloque)"]
-        DB["Tabla DuckDB o consulta diferida"]
-        DBI["Tablas DBI en una transacción"]
+    subgraph OUT["4. Consumption"]
+        DF["Complete data.frame"]
+        CB["callback(table, batch)"]
+        DB["DuckDB table or lazy query"]
+        DBI["DBI tables in one transaction"]
     end
     REST --> HTTP --> RES
     FILE --> RES --> V8 --> DF
-    FILE -->|"Solo NDJSON y gzip"| LOT --> CB
-    HTTP -->|"Archivos exportados"| LOT
-    HTTP -->|"Archivos exportados"| SQL
+    FILE -->|"NDJSON and gzip only"| LOT --> CB
+    HTTP -->|"Exported files"| LOT
+    HTTP -->|"Exported files"| SQL
     FILE -->|"NDJSON"| SQL
     PAR --> SQL
     VIEW --> VALID
@@ -281,924 +305,870 @@ flowchart TB
     V8 -->|"vista_duckdb"| DBI
 ```
 
-Para construir un análisis reproducible, sigue esta secuencia:
+To build a reproducible analysis, follow this sequence:
 
-1.  **Identifica la entrada:** servidor, archivos y versión FHIR
-    esperada.
-2.  **Define la vista:** recurso, filtros, columnas, tipos y expansión
-    de listas.
-3.  **Contrasta una muestra:** revisa las filas frente al JSON original
-    con V8.
-4.  **Elige la ejecución:** tabla en memoria, bloques o SQL sobre
-    archivos.
-5.  **Controla la persistencia:** transacción o destino temporal según
-    el consumidor.
-6.  **Reconcilia resultados:** eventos incluidos y excluidos,
-    referencias y agregados.
-7.  **Conserva evidencia:** vista JSON, identidad de la entrada,
-    versiones y controles.
+1.  **Identify the input:** server, files and expected FHIR version.
+2.  **Define the view:** resource, filters, columns, types and list
+    expansion.
+3.  **Check a sample:** compare the rows with the original JSON using
+    V8.
+4.  **Choose the execution:** in-memory table, blocks or SQL over files.
+5.  **Control persistence:** a transaction or a temporary destination,
+    depending on the consumer.
+6.  **Reconcile results:** included and excluded events, references and
+    aggregates.
+7.  **Keep evidence:** view JSON, input identity, versions and checks.
 
-La evaluación por lotes de
-[`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md)
-agrupa llamadas a V8 para los recursos ya cargados. La lectura por
-bloques de
-[`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_lotes.md)
-divide además el archivo de entrada; son dos niveles diferentes de
-procesamiento.
+Batch evaluation in
+[`view_run()`](https://f-slg.github.io/fhirviews/reference/view_run.md)
+groups V8 calls for resources that are already loaded. Block-wise
+reading in
+[`view_run_batches()`](https://f-slg.github.io/fhirviews/reference/view_run_batches.md)
+also splits the input file; these are two different levels of
+processing.
 
-## Semántica de una vista
+## Semantics of a view
 
-Un `ViewDefinition` describe una transformación declarativa. No es una
-consulta SQL escrita por el usuario: sus rutas se expresan en FHIRPath y
-el motor las aplica sobre recursos del tipo indicado en `resource`.
+A `ViewDefinition` describes a declarative transformation. It is not a
+SQL query written by the user: its paths are FHIRPath expressions, and
+the engine applies them to resources of the type given in `resource`.
 
-| Elemento | Responsabilidad | Efecto sobre las filas |
+| Element | Responsibility | Effect on rows |
 |----|----|----|
-| `resource` | Elegir el tipo FHIR de entrada | Los otros tipos no participan |
-| `where` | Evaluar condiciones booleanas sobre el recurso | Descarta recursos que no cumplen |
-| `column` | Evaluar una ruta y asignarle nombre y tipo | Añade columnas al contexto actual |
-| `forEach` | Recorrer una colección | Genera una fila por elemento; cero si está vacía |
-| `forEachOrNull` | Recorrer conservando el contexto sin elementos | Mantiene una fila con valores ausentes |
-| `select` | Componer extracciones anidadas | Las partes se combinan dentro del mismo origen |
-| `unionAll` | Concatenar ramas con columnas compatibles | Conserva las filas de las ramas, incluidos duplicados |
-| `constant` | Declarar parámetros usados por las expresiones | Permite ajustar filtros sin reescribir rutas |
-| `repeat` | Recorrer estructuras anidadas por las rutas declaradas | Expande descendientes para extraer filas de estructuras recursivas |
-| `collection: true` | Conservar varios valores en una columna | Produce una columna de listas |
+| `resource` | Choose the input FHIR type | Other types are ignored |
+| `where` | Evaluate boolean conditions on the resource | Drops resources that do not match |
+| `column` | Evaluate a path and give it a name and type | Adds columns to the current context |
+| `forEach` | Iterate over a collection | One row per element; none if empty |
+| `forEachOrNull` | Iterate, keeping the context when there are no elements | Keeps one row with missing values |
+| `select` | Compose nested extractions | Parts are combined within the same source |
+| `unionAll` | Concatenate branches with compatible columns | Keeps the rows of every branch, including duplicates |
+| `constant` | Declare parameters used by the expressions | Lets you adjust filters without rewriting paths |
+| `repeat` | Traverse nested structures along the declared paths | Expands descendants to extract rows from recursive structures |
+| `collection: true` | Keep several values in one column | Produces a list column |
 
 ``` mermaid
 flowchart TD
-    A["Recursos del tipo declarado"] --> B["Evaluar where"]
-    B --> C["Recorrer select"]
-    C --> D["column: evaluar rutas"]
-    C --> E["forEach: expandir colección"]
-    C --> F["unionAll: ejecutar ramas"]
-    E --> G["Evaluar columnas en el elemento hijo"]
-    D --> H["Combinar filas por recurso de origen"]
+    A["Resources of the declared type"] --> B["Evaluate where"]
+    B --> C["Walk select"]
+    C --> D["column: evaluate paths"]
+    C --> E["forEach: expand collection"]
+    C --> F["unionAll: run branches"]
+    E --> G["Evaluate columns on the child element"]
+    D --> H["Combine rows per source resource"]
     G --> H
     F --> H
-    H --> I["Aplicar tipos y construir data.frame"]
+    H --> I["Apply types and build the data.frame"]
 ```
 
-Una columna escalar que devuelve varios valores produce un error:
-declara `collection: true` para conservarlos o usa una expresión que
-devuelva uno. Dos colecciones expandidas en partes hermanas pueden
-multiplicar las filas de un mismo recurso. Por eso deben verificarse
-tanto la cardinalidad como las claves antes de contar eventos o unir
-tablas. `%rowIndex` identifica el índice del elemento en su contexto de
-expansión; no sustituye la clave del recurso.
+A scalar column that returns several values raises an error: declare
+`collection: true` to keep them, or use an expression that returns a
+single value. Two collections expanded in sibling parts can multiply the
+rows of a resource, so check both cardinality and keys before counting
+events or joining tables. `%rowIndex` gives the index of the element
+within its expansion context; it does not replace the resource key.
 
-## Elegir cómo procesar los datos
+## Choosing how to process the data
 
-| Situación | Función | Dónde queda el resultado |
+| Situation | Function | Where the result goes |
 |----|----|----|
-| Los recursos y la tabla caben en memoria | [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md) | Un `data.frame` completo |
-| Quieres leer NDJSON o gzip por bloques con FHIRPath en V8 | [`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_lotes.md) | En la función `procesar(tabla, bloque)` que tú defines |
-| Tienes NDJSON o Parquet y una vista compatible con el traductor SQL | [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md) | En R, una tabla de DuckDB o una consulta diferida |
-| Quieres consultar juntas varias vistas evaluadas con V8 | [`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_duckdb.md) | Tablas en una conexión DBI |
+| Resources and table fit in memory | [`view_run()`](https://f-slg.github.io/fhirviews/reference/view_run.md) | A complete `data.frame` |
+| You want to read NDJSON or gzip in blocks with FHIRPath in V8 | [`view_run_batches()`](https://f-slg.github.io/fhirviews/reference/view_run_batches.md) | To the `callback(table, batch)` function you define |
+| You have NDJSON or Parquet and a view supported by the SQL translator | [`view_run_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_run_duckdb.md) | In R, a DuckDB table or a lazy query |
+| You want to query several views evaluated with V8 together | [`view_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_duckdb.md) | Tables in a DBI connection |
 
-El procesamiento por bloques limita la entrada que se lee en cada paso.
-La memoria total depende también de las filas generadas por la vista y
-de lo que conserve tu función. En DuckDB, usa `tabla` o
-`diferido = TRUE` para evitar traer toda la salida a R.
+Block-wise processing limits the input read at each step. Total memory
+also depends on the rows produced by the view and on what your function
+keeps. In DuckDB, use `table` or `lazy = TRUE` to avoid bringing the
+whole output into R.
 
-## Consultar un servidor FHIR
+## Querying a FHIR server
 
-El siguiente ejemplo usa un servidor público de pruebas y requiere
-conexión:
+The following example uses a public test server and needs an internet
+connection:
 
 ``` r
 
-con <- fhir_conectar("https://hapi.fhir.org/baseR4")
+con <- fhir_connect("https://hapi.fhir.org/baseR4")
 
-pacientes <- fhir_buscar(
-  con, "Patient", `_count` = 20, max_paginas = 2, progreso = FALSE
+patients <- fhir_search(
+  con, "Patient", `_count` = 20, max_pages = 2, progress = FALSE
 )
 
-vista_pacientes <- vista_crear(
-  "Patient", c(sexo = "gender", nacimiento = "birthDate")
+patient_view <- view_create(
+  "Patient", c(sex = "gender", birth_date = "birthDate")
 )
-vista_ejecutar(pacientes, vista_pacientes)
+view_run(patients, patient_view)
 ```
 
-La búsqueda sigue los enlaces
-[`next`](https://rdrr.io/r/base/Control.html) del servidor. `_count`
-solicita el tamaño de página; `max_paginas` limita las páginas
-descargadas. La disponibilidad y los resultados de los servidores
-públicos pueden variar.
+The search follows the server’s
+[`next`](https://rdrr.io/r/base/Control.html) links. `_count` requests
+the page size; `max_pages` limits the number of pages downloaded.
+Availability and results of public servers may vary.
 
 ``` mermaid
 sequenceDiagram
     autonumber
-    participant R as Sesión R
-    participant C as Cliente httr2
-    participant S as Servidor FHIR
-    R->>C: fhir_buscar(con, tipo, parámetros)
-    C->>S: GET con parámetros de búsqueda
-    S-->>C: Bundle con entry, total y link next
-    loop Mientras haya next y no se alcance max_paginas
-        C->>S: GET a la URL de next
-        S-->>C: Siguiente Bundle
+    participant R as R session
+    participant C as httr2 client
+    participant S as FHIR server
+    R->>C: fhir_search(con, type, parameters)
+    C->>S: GET with search parameters
+    S-->>C: Bundle with entry, total and next link
+    loop While there is a next link and max_paginas is not reached
+        C->>S: GET the next URL
+        S-->>C: Next Bundle
     end
-    C-->>R: fhir_recursos con recursos y JSON de origen
-    R->>R: vista_ejecutar(recursos, vista)
-    Note over C,S: Un enlace next repetido detiene la paginación con aviso
+    C-->>R: fhir_recursos with resources and source JSON
+    R->>R: view_run(resources, view)
+    Note over C,S: A repeated next link stops paging with a warning
 ```
 
-La paginación sigue el enlace entregado por el servidor; no calcula
-números de página. Las cabeceras de la conexión y su token se restringen
-a su base FHIR. Los archivos de Bulk Data tienen su propia política de
-origen y autorización.
+Paging follows the link provided by the server; it does not compute page
+numbers. The connection’s headers and token are restricted to its FHIR
+base URL. Bulk Data files have their own origin and authorisation
+policy.
 
-Usa `fhir_capacidades(con)` para consultar los recursos y operaciones
-que admite el servidor,
-[`fhir_leer()`](https://f-slg.github.io/fhirviews/reference/fhir_leer.md)
-para leer un recurso concreto y
-[`fhir_everything()`](https://f-slg.github.io/fhirviews/reference/fhir_everything.md)
-para solicitar `$everything`. En RStudio, el panel **Connections**
-permite explorar recursos y los addins ejecutan peticiones FHIR o vistas
-desde el editor.
+Use `fhir_capabilities(con)` to see the resources and operations the
+server supports,
+[`fhir_read()`](https://f-slg.github.io/fhirviews/reference/fhir_read.md)
+to read a specific resource and
+[`fhir_get_everything()`](https://f-slg.github.io/fhirviews/reference/fhir_get_everything.md)
+to request `$everything`. In RStudio, the **Connections** pane lets you
+browse resources, and the addins run FHIR requests or views from the
+editor.
 
-## Autenticación y exportación masiva
+## Authentication and bulk export
 
-Para SMART Backend Services, registra previamente el cliente y su clave
-pública en el servidor de autorización. La clave privada debe ser RSA de
-al menos 2048 bits o EC P-384.
+For SMART Backend Services, first register the client and its public key
+with the authorisation server. The private key must be RSA with at least
+2048 bits, or EC P-384.
 
 ``` r
 
-# Sustituye la URL, el identificador y la clave por los de tu entorno
-con <- fhir_conectar(
-  "https://fhir.hospital.ejemplo/r4",
-  autenticacion = fhir_auth_backend(
-    "tablero-vigilancia", "~/.claves/privada.pem",
-    alcances = "system/*.rs", kid = "clave-2026"
+# Replace the URL, the client ID and the key with those of your environment
+con <- fhir_connect(
+  "https://fhir.hospital.example/r4",
+  auth = fhir_auth_backend_service(
+    "surveillance-dashboard", "~/.keys/private.pem",
+    scopes = "system/*.rs", kid = "key-2026"
   )
 )
 
-# Iniciar el trabajo y conservar su referencia antes de descargar
-exp <- fhir_exportar(
-  con, "paciente", tipos = c("Patient", "Condition"),
-  carpeta = "exportacion", esperar = FALSE
+# Start the job and keep its reference before downloading
+exp <- fhir_export(
+  con, "patient", types = c("Patient", "Condition"),
+  dir = "export", wait = FALSE
 )
-exp <- fhir_exportar_estado(exp, esperar = TRUE)
+exp <- fhir_export_status(exp, wait = TRUE)
 ```
 
-El cliente obtiene y renueva el token. La exportación respeta
-`Retry-After` y verifica el NDJSON recibido antes de registrar cada
-archivo como completo: contenido JSON, tipo de recurso y conteo cuando
-el manifiesto lo incluye. También admite archivos gzip.
+The client obtains and renews the token. The export honours
+`Retry-After` and checks the NDJSON it receives before recording each
+file as complete: JSON content, resource type and count when the
+manifest includes it. gzip files are also supported.
 
-Si una descarga se interrumpe, vuelve a ejecutar
-`exp <- fhir_exportar_estado(exp, esperar = TRUE)` conservando el objeto
-y la carpeta. Los archivos completos del mismo trabajo se reutilizan si
-su checksum coincide; los ausentes o alterados se descargan de nuevo.
-Cada archivo incompleto se reinicia desde el comienzo. La recuperación
-depende de que el servidor conserve el trabajo y sus URL de descarga.
+If a download is interrupted, run
+`exp <- fhir_export_status(exp, esperar = TRUE)` again, keeping the
+object and the folder. Complete files from the same job are reused if
+their checksum matches; missing or altered files are downloaded again.
+Each incomplete file restarts from the beginning. Recovery depends on
+the server keeping the job and its download URLs.
 
 ``` mermaid
 sequenceDiagram
     autonumber
-    participant R as Sesión R
-    participant A as Servidor de autorización
-    participant F as Servidor FHIR
-    participant D as Archivos locales
-    R->>A: Solicitar token con credenciales SMART
-    A-->>R: access_token y caducidad
-    R->>F: GET Patient/$export con Prefer respond-async
-    F-->>R: 202 y Content-Location
-    loop Hasta finalizar o alcanzar max_espera
-        R->>F: Consultar Content-Location
-        F-->>R: 202 con Retry-After o 200 con manifiesto
+    participant R as R session
+    participant A as Authorisation server
+    participant F as FHIR server
+    participant D as Local files
+    R->>A: Request a token with SMART credentials
+    A-->>R: access_token and expiry
+    R->>F: GET Patient/$export with Prefer respond-async
+    F-->>R: 202 and Content-Location
+    loop Until finished or max_espera is reached
+        R->>F: Poll Content-Location
+        F-->>R: 202 with Retry-After, or 200 with manifest
     end
-    loop Por cada archivo del manifiesto listo
-        R->>D: Comprobar identidad del trabajo y checksum
-        alt Archivo completo reutilizable
-            D-->>R: Usar archivo local
-        else Archivo ausente o alterado
-            R->>F: Descargar URL de salida según autorización
-            F-->>R: NDJSON o gzip
-            R->>R: Validar JSON, tipo y conteo declarado
-            R->>D: Publicar archivo completo y registro de checksum
+    loop For each ready file in the manifest
+        R->>D: Check job identity and checksum
+        alt Complete reusable file
+            D-->>R: Use local file
+        else Missing or altered file
+            R->>F: Download output URL as authorised
+            F-->>R: NDJSON or gzip
+            R->>R: Validate JSON, type and declared count
+            R->>D: Publish complete file and checksum record
         end
     end
-    Note over R,D: Una descarga fallida conserva los archivos anteriores completos
+    Note over R,D: A failed download keeps the previous complete files
 ```
 
-El manifiesto es el contrato de la descarga, no una garantía de calidad
-clínica. La validación de contenido y el checksum verifican aspectos
-distintos: el primero comprueba el NDJSON esperado; el segundo permite
-detectar cambios en el archivo local entre reintentos. La recuperación
-es por archivo completo, sin reanudar bytes parciales ni asegurar que
-las URL del servidor sigan vigentes.
+The manifest is the contract for the download, not a guarantee of
+clinical quality. Content validation and the checksum verify different
+things: the first checks that the NDJSON is as expected; the second
+detects changes to the local file between retries. Recovery works on
+whole files, without resuming partial bytes or guaranteeing that the
+server’s URLs are still valid.
 
-También están disponibles *client credentials* con secreto e inicio de
-sesión interactivo con PKCE. Consulta la [guía de autenticación y Bulk
-Data](https://f-slg.github.io/fhirviews/articles/servidores-y-volumen.html).
+*Client credentials* with a secret and interactive login with PKCE are
+also available. See the [authentication and Bulk Data
+guide](https://f-slg.github.io/fhirviews/articles/servers-and-volume.html).
 
-## Procesar archivos por bloques
+## Processing files in blocks
 
-Este ejemplo completo recorre el archivo incluido y muestra un resumen
-por bloque. La función de procesamiento puede escribir cada tabla en una
-base de datos o generar agregados:
+This complete example walks through the bundled file and prints a
+summary per block. The processing function can write each table to a
+database or compute aggregates:
 
 ``` r
 
-archivo <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
-vista <- vista_crear("Observation", c(medida = "code.text"))
+file <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
+view <- view_create("Observation", c(measure = "code.text"))
 
-totales <- vista_ejecutar_lotes(
-  archivo, vista,
-  procesar = function(tabla, bloque) {
-    cat("Bloque", bloque, ":", nrow(tabla), "filas\n")
+totals <- view_run_batches(
+  file, view,
+  callback = function(table, batch) {
+    cat("Batch", batch, ":", nrow(table), "rows\n")
   },
-  tamano_lote = 20
+  batch_size = 20
 )
-totales
+totals
 ```
 
-Para una exportación propia, sustituye `archivo` por sus rutas NDJSON o
-`.ndjson.gz`. El retorno contiene `bloques`, `recursos` y `filas`; los
-resultados de la función `procesar()` se descartan.
+For your own export, replace `file` with your NDJSON or `.ndjson.gz`
+paths. The return value contains `bloques`, `resources` and `filas`
+(blocks, resources and rows); the results of the `callback()` function
+are discarded.
 
-### Contrato estricto antes de escribir
+### Strict contract before writing
 
-Activa `estricto = TRUE` y declara `type` en **todas** las columnas. El
-contrato se comprueba desde el inicio y debe coincidir entre las ramas
-de `unionAll`:
+Set `strict = TRUE` and declare `type` in **every** column. The contract
+is checked up front and must match across the branches of `unionAll`:
 
 ``` r
 
-vista <- vista_leer(list(
+view <- view_read(list(
   resource = "Observation",
   where = list(list(path = "value.ofType(Quantity).exists()")),
   select = list(list(column = list(
     list(name = "id", path = "getResourceKey()", type = "id"),
-    list(name = "valor", path = "value.ofType(Quantity).value", type = "decimal")
+    list(name = "value", path = "value.ofType(Quantity).value", type = "decimal")
   )))
 ))
 
-vista_ejecutar_lotes(
-  archivo, vista,
-  procesar = function(tabla, bloque) {
-    cat("Bloque validado:", bloque, "Filas:", nrow(tabla), "\n")
+view_run_batches(
+  file, view,
+  callback = function(table, batch) {
+    cat("Checked batch:", batch, "Rows:", nrow(table), "\n")
   },
-  tamano_lote = 20, estricto = TRUE
+  batch_size = 20, strict = TRUE
 )
 ```
 
-Cada valor se valida **antes** de entregar el bloque. No se convierten
-textos numéricos en números ni números en texto. Los enteros deben ser
-finitos, integrales y representables en R; se respetan los rangos de
-`positiveInt` y `unsignedInt`. Se rechazan números no finitos en la
-entrada y en los resultados antes de que la serialización pueda
-convertirlos en ausentes. Los decimales deben ser finitos. Los ausentes
-producen `NA` tipados; los elementos de colecciones también se
-comprueban. Los tipos de texto no validan aquí el formato de fechas, URI
-ni códigos clínicos.
+Every value is validated **before** the block is delivered. Numeric
+strings are not converted to numbers, nor numbers to strings. Integers
+must be finite, integral and representable in R; the ranges of
+`positiveInt` and `unsignedInt` are enforced. Non-finite numbers are
+rejected in the input and in the results before serialisation could turn
+them into missing values. Decimals must be finite. Missing values become
+typed `NA`s, and collection elements are checked too. Text types do not
+validate the format of dates, URIs or clinical codes here.
 
-Un error de clase `fhirviews_error_lotes` informa `bloque`, `fase`,
-`indice_archivo`, `completados` y, cuando corresponde, `columna`,
-`tipo_esperado` y `motivo`. La fase distingue `esquema`, `lectura`,
-`evaluacion` y `procesar`. Los mensajes omiten los valores y el error
-original del destino. El bloque 0 corresponde a una definición
-incompatible detectada antes de leer.
+An error of class `fhirviews_error_lotes` has fields with Spanish names:
+`bloque`, `fase`, `indice_archivo`, `completados` and, where relevant,
+`columna`, `tipo_esperado` and `motivo` (block, phase, file index,
+completed blocks, column, expected type and reason). The phase
+distinguishes `esquema`, `lectura`, `evaluacion` and `procesar` (schema,
+reading, evaluation and processing). Messages omit the values and the
+original error from the destination. Block 0 means an incompatible
+definition detected before reading.
 
-Con `estricto = FALSE`, el comportamiento sigue siendo el habitual: los
-tipos pueden inferirse por bloque y las conversiones incompatibles
-pueden generar avisos y conservar los valores sin convertir.
+With `strict = FALSE`, the usual behaviour applies: types can be
+inferred per block, and incompatible conversions may produce warnings
+and keep the values unconverted.
 
 ``` mermaid
 sequenceDiagram
     autonumber
-    participant L as Lector NDJSON
-    participant V as Motor V8
-    participant T as Contrato estricto
-    participant P as procesar
-    L->>T: Comprobar type y collection antes de leer
-    loop Por cada bloque de líneas
-        L->>L: Parsear recursos y comprobar números finitos
-        L->>V: Evaluar filtros y columnas
-        V->>T: Validar valores antes de convertir
-        alt Bloque compatible
-            T-->>V: Columnas con tipos declarados
-            V-->>L: Tabla y liberación de nodos
-            L->>P: Entregar tabla y número de bloque
-            P-->>L: Retornar sin error
-            L->>L: Actualizar contadores completados
-        else Valor o cardinalidad incompatible
-            T-->>L: Error estructurado
-            Note over L,P: El bloque rechazado no se entrega al consumidor
+    participant L as NDJSON reader
+    participant V as V8 engine
+    participant T as Strict contract
+    participant P as callback
+    L->>T: Check type and collection before reading
+    loop For each block of lines
+        L->>L: Parse resources and check finite numbers
+        L->>V: Evaluate filters and columns
+        V->>T: Validate values before converting
+        alt Compatible block
+            T-->>V: Columns with declared types
+            V-->>L: Table and release of nodes
+            L->>P: Deliver table and block number
+            P-->>L: Return without error
+            L->>L: Update completed counters
+        else Incompatible value or cardinality
+            T-->>L: Structured error
+            Note over L,P: The rejected block is not delivered to the consumer
         end
     end
 ```
 
-El error termina la ejecución. La validación previa protege la entrega
-del bloque; la atomicidad de lo que escriba `procesar()` depende del
-destino y de la transacción configurada por el consumidor.
+The error stops the run. Upfront validation protects the delivery of the
+block; the atomicity of whatever `callback()` writes depends on the
+destination and on the transaction set up by the consumer.
 
-### Recuperación y escrituras parciales
+### Recovery and partial writes
 
-[`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_lotes.md)
-detiene la carga al fallar y no reintenta escrituras. El bloque que
-falla en `procesar()` puede haber escrito parcialmente. Los contadores
-`completados` indican llamadas que retornaron sin error; no son una
-confirmación de persistencia ni un checkpoint seguro para saltarse
-bloques.
+[`view_run_batches()`](https://f-slg.github.io/fhirviews/reference/view_run_batches.md)
+stops the load on failure and does not retry writes. The block that
+fails in `callback()` may have been partially written. The `completados`
+counters count calls that returned without error; they do not confirm
+persistence and are not a safe checkpoint for skipping blocks.
 
-El ejemplo siguiente usa datos ficticios y una base DuckDB temporal.
-Ejecuta una carga dentro de una transacción, provoca un fallo después de
-escribir, comprueba el rollback y repite la carga completa dos veces:
+The following example uses fictitious data and a temporary DuckDB
+database. It runs a load inside a transaction, forces a failure after
+writing, checks the rollback and repeats the full load twice:
 
 ``` r
 
-# Requiere DBI y duckdb; no necesita servidor ni extensión JSON de DuckDB
-source(system.file("examples", "lotes-transaccion.R", package = "fhirviews"))
+# Requires DBI and duckdb; needs no server and no DuckDB JSON extension
+source(system.file("examples", "batches-transaction.R", package = "fhirviews"))
 ```
 
-La estrategia reemplaza el resultado completo dentro de la misma
-transacción; no acumula otra copia al reintentar. No deduplica eventos
-ya presentes en la entrada. Para usar otra base, verifica su soporte y
-límites de transacciones. Para archivos o destinos sin rollback, escribe
-en una carpeta temporal nueva y publica el conjunto solo después de
-validar la carga completa. Conserva la entrada, su orden, la vista y el
-tamaño de bloque; no reanudes mediante un `append` ciego sobre una
-salida parcial.
+The strategy replaces the whole result within the same transaction, so a
+retry does not add another copy. It does not deduplicate events already
+present in the input. To use another database, check its transaction
+support and limits. For files or destinations without rollback, write to
+a new temporary folder and publish the set only after validating the
+full load. Keep the input, its order, the view and the block size; do
+not resume with a blind `append` onto partial output.
 
 ``` mermaid
 sequenceDiagram
     autonumber
-    participant R as Carga en R
-    participant B as Base de datos
-    R->>B: BEGIN y reemplazo del resultado dentro de la transacción
-    loop Bloques validados
-        R->>B: Insertar filas
+    participant R as Load in R
+    participant B as Database
+    R->>B: BEGIN and replace the result within the transaction
+    loop Validated blocks
+        R->>B: Insert rows
     end
-    alt Toda la carga termina correctamente
+    alt The whole load succeeds
         R->>B: COMMIT
-        B-->>R: Nuevo resultado persistido
-    else Falla la lectura, evaluación o escritura
+        B-->>R: New result persisted
+    else Reading, evaluation or writing fails
         R->>B: ROLLBACK
-        B-->>R: Resultado anterior conservado
-        R->>R: Corregir la causa y repetir toda la carga
+        B-->>R: Previous result kept
+        R->>R: Fix the cause and repeat the whole load
     end
 ```
 
-## Trabajar con DuckDB
+## Working with DuckDB
 
-El motor SQL **experimental** traduce un `ViewDefinition` a una consulta
-de DuckDB. Es útil cuando la entrada es grande y la vista puede
-expresarse en el subconjunto FHIRPath que admite el traductor:
+The **experimental** SQL engine translates a `ViewDefinition` into a
+DuckDB query. It is useful when the input is large and the view can be
+expressed in the FHIRPath subset that the translator supports:
 
 ``` r
 
-archivo <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
-vista <- vista_crear("Patient", c(sexo = "gender"))
+file <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
+view <- view_create("Patient", c(sex = "gender"))
 
-pacientes_sql <- vista_ejecutar_duckdb(archivo, vista)
-vista_sql(vista)  # inspeccionar la consulta generada
+patients_sql <- view_run_duckdb(file, view)
+view_sql(view)  # inspect the generated query
 ```
 
-Prueba primero la vista con
-[`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md)
-sobre una muestra representativa. Las expresiones que el traductor no
-admite producen un error. Para NDJSON o Parquet propios, usa sus rutas
-en lugar de `archivo`.
+Test the view first with
+[`view_run()`](https://f-slg.github.io/fhirviews/reference/view_run.md)
+on a representative sample. Expressions that the translator does not
+support raise an error. For your own NDJSON or Parquet files, use their
+paths instead of `file`.
 
-El motor SQL necesita la extensión `json` de DuckDB y puede descargarla
-la primera vez. En entornos sin internet, prepara esa extensión con la
-misma versión de DuckDB y comprueba `LOAD json` antes de ejecutar el
-proceso. La construcción estándar de las viñetas evita esa descarga; sus
-ejemplos SQL se habilitan explícitamente con
-`FHIRVIEWS_VINETAS_DUCKDB=true`.
+The SQL engine needs DuckDB’s `json` extension and may download it the
+first time. In offline environments, prepare the extension for the same
+DuckDB version and check `LOAD json` before running the process. The
+standard vignette build avoids that download; its SQL examples are
+enabled explicitly with `FHIRVIEWS_VINETAS_DUCKDB=true`.
 
-En Linux, si `duckdb` se compiló con `libc++`, no permite cargar
-extensiones y
-[`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md)
-se detiene con un error que lo explica. En ese caso usa
-[`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md),
-que trabaja con V8 y no necesita la extensión.
+On Linux, a `duckdb` built with `libc++` does not allow loading
+extensions, and
+[`view_run_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_run_duckdb.md)
+stops with an error that explains it. In that case use
+[`view_run()`](https://f-slg.github.io/fhirviews/reference/view_run.md),
+which runs on V8 and does not need the extension.
 
-### Versiones de DuckDB
+### DuckDB versions
 
-El mínimo es **duckdb 1.5.5**, la versión más antigua verificada de una
-línea con soporte (la 1.5 lo tiene hasta marzo de 2027; la 1.4 terminó
-el 17 de noviembre de 2026). La CI la prueba junto con la versión
-vigente de CRAN, **2.0**, que además se verifica en Windows, macOS y
-Linux. El workflow `DuckDB versiones` falla si alguna prueba del motor
-se omite.
+The minimum is **duckdb 1.5.5**, the oldest verified version of a
+supported line (1.5 is supported until March 2027; 1.4 ended on 17
+November 2026). CI tests it together with the current CRAN version,
+**2.0**, which is also checked on Windows, macOS and Linux. The
+`DuckDB versiones` workflow fails if any engine test is skipped.
 
-Antes se declaraba 1.3.0, pero DuckDB 1.3 no tiene `trunc(DECIMAL, n)`,
-que el traductor usa para `lowBoundary()` y `highBoundary()`, y el
-cliente R 1.4.0 falla al agregar filas con columnas de lista en
-[`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_duckdb.md).
+The declared minimum used to be 1.3.0, but DuckDB 1.3 lacks
+`trunc(DECIMAL, n)`, which the translator uses for `lowBoundary()` and
+`highBoundary()`, and the 1.4.0 R client fails when
+[`view_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_duckdb.md)
+appends rows with list columns.
 
-| Aspecto | Qué cambia con DuckDB 2.0 |
+| Aspect | What changes with DuckDB 2.0 |
 |----|----|
-| Consultas generadas | Sin cambios: el traductor usa `lambda x: ...`, la sintaxis que 2.0 exige por defecto y que 2.1 dejará como única. |
-| Archivos `.duckdb` | Una base **creada** con DuckDB 2.0 no se abre con versiones anteriores. Si [`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_duckdb.md) o `tabla =` escriben en un archivo que también leen equipos con DuckDB 1.x, usa la misma versión en todos o comparte los resultados en Parquet. Las bases creadas con 1.x siguen abriéndose en 2.0. |
-| NDJSON y Parquet | Los archivos de entrada no cambian: cualquier versión los lee. |
-| Producción | DuckDB recomienda esperar la primera versión de corrección (2.0.1) y probar antes en un entorno paralelo cuando el proceso sea crítico. La línea 1.5 sigue soportada mientras tanto. |
+| Generated queries | Nothing: the translator uses `lambda x: ...`, the syntax 2.0 requires by default and 2.1 will keep as the only one. |
+| `.duckdb` files | A database **created** with DuckDB 2.0 cannot be opened by earlier versions. If [`view_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_duckdb.md) or `table =` write to a file that machines with DuckDB 1.x also read, use the same version everywhere or share results as Parquet. Databases created with 1.x still open in 2.0. |
+| NDJSON and Parquet | Input files are unaffected: any version reads them. |
+| Production | DuckDB recommends waiting for the first patch release (2.0.1) and testing on a parallel system first for critical workloads. The 1.5 line remains supported meanwhile. |
 
-Para guardar varias vistas evaluadas con el motor V8 y consultarlas con
-SQL, usa
-[`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_duckdb.md).
-Esta función escribe las tablas en una transacción; no utiliza el
-traductor experimental.
+To store several views evaluated with the V8 engine and query them with
+SQL, use
+[`view_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_duckdb.md).
+This function writes the tables in one transaction; it does not use the
+experimental translator.
 
-### Selección del resultado SQL
+### Choosing the SQL result
 
-| Opción | Ejecución y resultado | Uso habitual |
+| Option | Execution and result | Typical use |
 |----|----|----|
-| Predeterminada | Ejecuta SQL y recoge el resultado en un `data.frame` | Tablas finales que caben en R |
-| `tabla = "nombre"` | Materializa el resultado en DuckDB y devuelve la conexión | Consultas posteriores sin transportar toda la tabla |
-| `diferido = TRUE` | Devuelve una consulta de dbplyr ligada a la conexión | Filtrar o agregar antes de `collect()` |
+| Default | Runs the SQL and collects the result into a `data.frame` | Final tables that fit in R |
+| `table = "name"` | Materialises the result in DuckDB and returns the connection | Later queries without moving the whole table |
+| `lazy = TRUE` | Returns a dbplyr query bound to the connection | Filter or aggregate before `collect()` |
 
 ``` mermaid
 flowchart TD
-    A["ViewDefinition validado"] --> B["Traductor FHIRPath a SQL"]
-    B --> C{"¿Expresiones admitidas?"}
-    C -->|"No"| X["Error: revisar la vista o elegir V8"]
-    C -->|"Sí"| D["Consulta DuckDB sobre NDJSON o Parquet"]
-    D --> E["data.frame en R"]
-    D --> F["Tabla materializada en DuckDB"]
-    D --> G["Consulta diferida de dbplyr"]
-    G --> H["Filtrar, agrupar y collect"]
+    A["Validated ViewDefinition"] --> B["FHIRPath to SQL translator"]
+    B --> C{"Supported expressions?"}
+    C -->|"No"| X["Error: revise the view or choose V8"]
+    C -->|"Yes"| D["DuckDB query over NDJSON or Parquet"]
+    D --> E["data.frame in R"]
+    D --> F["Table materialised in DuckDB"]
+    D --> G["dbplyr lazy query"]
+    G --> H["Filter, group and collect"]
 ```
 
-`tabla` y `diferido = TRUE` son opciones mutuamente excluyentes. No hay
-cambio automático a V8 cuando falla la traducción. Una consulta diferida
-puede volver a leer los archivos al ejecutarse, por lo que sus entradas
-deben permanecer disponibles. Cierra las conexiones creadas cuando
-termines; los resultados diferidos dependen de que su conexión siga
-abierta.
+`table` and `lazy = TRUE` are mutually exclusive. There is no automatic
+fallback to V8 when translation fails. A lazy query may read the files
+again when it runs, so its inputs must remain available. Close the
+connections you create when you are done; lazy results depend on their
+connection staying open.
 
-## De SQL a FHIR
+## From SQL to FHIR
 
-[`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
-ejecuta una consulta mediante una conexión **DBI**, lee sus filas y
-construye recursos con un
-[`fhir_mapa()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md).
-[`fhir_desde_tabla()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
-aplica el mismo mapeo a un `data.frame`. Admite **Patient, Observation,
-Encounter, Condition, Immunization, Specimen y DiagnosticReport de FHIR
-R4 4.0.1**.
+[`fhir_from_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md)
+runs a query through an open **DBI** connection and builds resources
+according to a
+[`fhir_mapping()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md).
+[`fhir_from_table()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md)
+applies the same mapping to a `data.frame`. Supports **Patient,
+Observation, Encounter, Condition, Immunization, Specimen and
+DiagnosticReport from FHIR R4 4.0.1**.
 
 ``` mermaid
 flowchart LR
-    DB["Consulta SQL DBI / data.frame"] --> M["fhir_mapa: columnas, constantes y referencias"]
-    M --> CHECK["Construir y comprobar estructura R4"]
-    CHECK --> R["Patient, Observation, Encounter, Condition,<br/>Immunization, Specimen y DiagnosticReport"]
+    DB["DBI SQL query / data.frame"] --> M["fhir_mapa: columns, constants and references"]
+    M --> CHECK["Construct and check R4 structure"]
+    CHECK --> R["Patient, Observation, Encounter, Condition,<br/>Immunization, Specimen and DiagnosticReport"]
     R --> J["JSON / NDJSON"]
-    R --> V["ViewDefinition → tabla"]
-    R --> C["Validación de perfiles con fhir_validar"]
+    R --> V["ViewDefinition → table"]
+    R --> C["Profile validation with fhir_validar"]
 ```
 
-SQL on FHIR define una **proyección** de recursos a tablas. El camino de
-regreso necesita un mapeo propio: `where()`, `first()`, `join()`,
-agregaciones o columnas omitidas pueden perder información. Un
-`ViewDefinition` no se invierte automáticamente y no se promete
-reconstruir el recurso original.
+SQL on FHIR defines a tabular **projection**. Rebuilding resources needs
+a separate mapping: filters, `first()`, `join()`, aggregation or omitted
+columns may discard information. An arbitrary `ViewDefinition` cannot be
+automatically reversed, and reconstruction of the original resource is
+not guaranteed.
 
-### Ejemplo completo con una base SQL
+### Complete SQL example
 
-Este ejemplo usa SQLite en memoria y datos ficticios. Instala `DBI` y
-`RSQLite` si los necesitas. Con DuckDB, PostgreSQL o SQL Server, cambia
-la conexión por la de su controlador DBI y adapta la sintaxis de la
-consulta.
+This uses an in-memory SQLite database and fictional data. Install `DBI`
+and `RSQLite` if needed. For DuckDB, PostgreSQL or SQL Server, use the
+corresponding DBI connection and adapt the query syntax.
 
 ``` r
 
 library(fhirviews)
 con_db <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
 
-DBI::dbWriteTable(con_db, "pacientes", data.frame(
-  paciente_id = c("p1", "p2"), sexo = c("female", "male"),
-  nacimiento = c("1985-03-12", "2001-11-30"),
-  apellido = c("Paredes", "Salazar"), nombre = c("Ana", "Jorge")
+DBI::dbWriteTable(con_db, "patients", data.frame(
+  patient_id = c("p1", "p2"), sex = c("female", "male"),
+  birth_date = c("1985-03-12", "2001-11-30"),
+  family = c("Paredes", "Salazar"), given = c("Ana", "Jorge")
 ))
-DBI::dbWriteTable(con_db, "resultados", data.frame(
-  resultado_id = c("o1", "o2"), paciente_id = c("p1", "p2"),
-  valor = c("98.00", "131.0"), unidad = c("mg/dL", "mg/dL")
+DBI::dbWriteTable(con_db, "results", data.frame(
+  result_id = c("o1", "o2"), patient_id = c("p1", "p2"),
+  value = c("98.00", "131.0"), unit = c("mg/dL", "mg/dL")
 ))
 
-mapa_pacientes <- fhir_mapa("Patient", c(
-  id = "paciente_id", gender = "sexo", birthDate = "nacimiento",
-  "name[0].family" = "apellido", "name[0].given[0]" = "nombre"
+patient_mapping <- fhir_mapping("Patient", c(
+  id = "patient_id", gender = "sex", birthDate = "birth_date",
+  "name[0].family" = "family", "name[0].given[0]" = "given"
 ))
-pacientes <- fhir_desde_sql(con_db,
-  "SELECT * FROM pacientes ORDER BY paciente_id", mapa_pacientes)
+patients <- fhir_from_sql(con_db,
+  "SELECT * FROM patients ORDER BY patient_id", patient_mapping)
 
-mapa_resultados <- fhir_mapa("Observation", c(
-  id = "resultado_id", "subject.reference" = "paciente_id",
-  "valueQuantity.value" = "valor", "valueQuantity.unit" = "unidad"
-), constantes = list(
-  status = "final", "code.text" = "Glucosa"
-), referencias = c("subject.reference" = "Patient"))
-observaciones <- fhir_desde_sql(con_db,
-  "SELECT * FROM resultados ORDER BY resultado_id", mapa_resultados)
+result_mapping <- fhir_mapping("Observation", c(
+  id = "result_id", "subject.reference" = "patient_id",
+  "valueQuantity.value" = "value", "valueQuantity.unit" = "unit"
+), constants = list(
+  status = "final", "code.text" = "Glucose"
+), references = c("subject.reference" = "Patient"))
+observations <- fhir_from_sql(con_db,
+  "SELECT * FROM results ORDER BY result_id", result_mapping)
 
-observaciones[[1]]$subject$reference  # "Patient/p1"
-vista_fhirpath(observaciones, "value.ofType(Quantity).value")  # 98, 131
+observations[[1]]$subject$reference  # "Patient/p1"
+view_fhirpath(observations, "value.ofType(Quantity).value")  # 98, 131
 
-salida <- tempfile(fileext = ".ndjson")
-fhir_escribir(c(pacientes, observaciones), salida)
-fhir_escribir(observaciones, tempfile(fileext = ".json"), formato = "json")
+output <- tempfile(fileext = ".ndjson")
+fhir_write(c(patients, observations), output)
+fhir_write(observations, tempfile(fileext = ".json"), format = "json")
 
-# Comprobar los campos extraídos de los recursos construidos
-vista <- vista_crear("Observation", c(
-  paciente = "subject.getReferenceKey(Patient)",
-  valor = "value.ofType(Quantity).value"
+# Extract fields from the generated resources again
+view <- view_create("Observation", c(
+  patient = "subject.getReferenceKey(Patient)",
+  value = "value.ofType(Quantity).value"
 ))
-vista_ejecutar(salida, vista)
-#   id paciente valor
-# 1 o1       p1    98
-# 2 o2       p2   131
+view_run(output, view)
+#   id patient value
+# 1 o1      p1    98
+# 2 o2      p2   131
 
-# Parámetros enlazados por el controlador, sin interpolar valores
-uno <- fhir_desde_sql(con_db,
-  "SELECT * FROM pacientes WHERE paciente_id = ?", mapa_pacientes,
-  parametros = list("p1"))
+# Bind values through the driver instead of interpolating SQL strings
+one <- fhir_from_sql(con_db,
+  "SELECT * FROM patients WHERE patient_id = ?", patient_mapping,
+  params = list("p1"))
 DBI::dbDisconnect(con_db)
 ```
 
-Los nombres de las funciones y argumentos permanecen en español. El
-marcador de parámetro depende del controlador: `?` en SQLite/DuckDB; por
-ejemplo, `$1` en RPostgres. Las uniones, filtros y traducciones de
-códigos se definen en la consulta o antes de construir los recursos.
-`status = "final"` y el nombre de la medición son decisiones explícitas
-del ejemplo, no valores predeterminados. En una implementación real
-declara los sistemas, códigos y unidades que correspondan a tus datos y
-perfiles.
+Parameter placeholders depend on the driver: SQLite/DuckDB use `?`,
+whereas RPostgres uses `$1`. Joins, filters and code translations belong
+in the query or preprocessing. `status = "final"` and the measurement
+name are explicit choices for this example, not defaults. Supply the
+appropriate code systems, codes and units for your actual data and
+profiles.
 
-### Reglas del mapeo
+### Mapping rules
 
-| Elemento | Comportamiento |
+| Element | Behaviour |
 |----|----|
-| `campos` | Los nombres son destinos JSON FHIR y los valores son columnas de origen. |
-| `constantes` | Lista con destinos y valores fijos. No puede repetir un destino de `campos`. |
-| `referencias` | Destino `.reference` → tipo FHIR; una clave `p1` produce `Patient/p1`. Recibe claves, no URLs ni referencias ya prefijadas. |
-| `name[0].family` | Índices desde cero; los campos repetidos deben indicar un índice. |
-| `name[0].given[]` | Colección de primitivos desde una columna de listas. |
-| `result[].reference` | Colección de referencias desde una columna de listas. Mantiene orden y duplicados y omite ausentes; admite `referencias = c("result[].reference" = "Observation")`. No puede compartir otros campos ni índices del mismo arreglo. |
-| Campos de elección | Se usa el nombre JSON concreto: `valueQuantity.value`, `deceasedBoolean`, etc. No se evalúan expresiones FHIRPath. |
-| `NA`, `NULL`, `""`, colecciones vacías | Se omiten; los objetos y posiciones sin contenido se compactan. Los índices identifican posiciones de construcción, no huecos que se guardan como `null`. |
-| `id` | Debe estar mapeado, ser válido y único en el resultado. Los enteros seguros se convierten a texto. |
-| Booleanos y enteros | Se exigen valores lógicos o enteros dentro del rango FHIR; no se convierte `"false"` en booleano ni se trunca `1.7`. |
-| `code`, `uri`, `url`, `canonical` | Un código permite solo espacios simples internos; las URI no permiten separadores, incluidos tabulaciones y espacios Unicode. El constructor rechaza el valor sin recortarlo ni modificarlo. |
-| Fechas | Se aceptan fechas FHIR parciales válidas y `Date`. `Date` conserva precisión de fecha en destinos `date` y `dateTime`; los instantes requieren hora. Las fechas con hora requieren zona; `POSIXct`/`POSIXlt` se convierten a UTC. |
-| Errores | Clase `fhirviews_error_mapeo`, con `fila` y `campo` cuando se conocen. |
+| `fields` | Named character vector: names are FHIR JSON destinations, values are source column names. |
+| `constants` | Named list of fixed values. Destinations cannot overlap with `fields`. |
+| `references` | `.reference` destination → target resource type; the key `p1` becomes `Patient/p1`. Supply keys, not URLs or prefixed references. |
+| `name[0].family` | Zero-based indices. Repeating elements require an index. |
+| `name[0].given[]` | Primitive collection from a list-column. |
+| `result[].reference` | Reference collection from a list-column. Preserves order and duplicates and omits missing values; supports `references = c("result[].reference" = "Observation")`. Cannot share fields or indices under the same array. |
+| Choice elements | Use concrete JSON names such as `valueQuantity.value` and `deceasedBoolean`; mappings do not evaluate FHIRPath. |
+| `NA`, `NULL`, `""`, empty collections | Omitted. Empty objects and positions are compacted; indices identify construction positions, not persistent `null` gaps. |
+| `id` | Must be mapped, valid and unique in the result. Safe integers are converted to text. |
+| Booleans and integers | Require logical or in-range integral values. Strings such as `"false"` are not coerced and `1.7` is not truncated. |
+| Dates | Accept valid partial FHIR dates and `Date`. `Date` retains date precision for `date` and `dateTime`; instants require a time. Date-times with a time require a timezone; `POSIXct`/`POSIXlt` become UTC. |
+| Errors | Class `fhirviews_error_mapeo`, with `fila` and `campo` when known. |
 
-Para varios nombres por paciente, prepara una fila por paciente y
-columnas de listas, por ejemplo:
+For multiple given names, prepare one row per patient and a list-column:
 
 ``` r
 
-datos <- data.frame(id = "p1")
-datos$nombres <- list(c("Ana", "Lucía"))
-mapa <- fhir_mapa("Patient", c(id = "id", "name[0].given[]" = "nombres"))
-fhir_desde_tabla(datos, mapa)
+data <- data.frame(id = "p1")
+data$given_names <- list(c("Ana", "Lucía"))
+mapping <- fhir_mapping("Patient", c(id = "id", "name[0].given[]" = "given_names"))
+fhir_from_table(data, mapping)
 ```
 
-Las filas con el mismo `id` se rechazan; no se agrupan ni sobrescriben
-silenciosamente. Una consulta con varias filas por paciente debe
-agruparse antes. Una consulta sin filas produce cero recursos.
+Duplicate resource IDs are rejected rather than grouped or overwritten.
+Group multi-row query results before mapping them. A query with no rows
+produces zero resources.
 
-### Decimales, validación y salida
+### Decimals, validation and output
 
-Una columna decimal acepta números o **literales numéricos como texto**.
-`"1.00"` se escribe como el número JSON `1.00`, sin comillas. Si el
-controlador convierte un `DECIMAL(p,s)` a `double`, ya se han perdido
-sus ceros finales: extráelo como texto con el `CAST` apropiado de tu
-motor. Para BIGINT y claves fuera del rango de enteros seguros, usa
-también texto. Se rechazan `NaN`, infinitos numéricos y conversiones
-incompatibles.
+Decimal destinations accept numbers or **numeric JSON literals supplied
+as text**. `"1.00"` is written as the JSON number `1.00`, without
+quotes. If a DBI driver converts `DECIMAL(p,s)` to a double, trailing
+zeros have already been lost: select it as text using your database’s
+`CAST`. Also use text for BIGINT identifiers outside the safe integer
+range. `NaN`, numeric infinities and incompatible conversions are
+rejected.
 
-[`fhir_escribir()`](https://f-slg.github.io/fhirviews/reference/fhir_escribir.md)
-conserva los literales de la fuente JSON y reemplaza el archivo
-indicado: NDJSON contiene un recurso por línea; `formato = "json"`
-contiene un arreglo, no un Bundle de transacción. Modificar las listas
-de recursos descarta la fuente original; a partir de números de R no es
-posible recuperar la escala perdida. La conversión no envía recursos al
-servidor.
+[`fhir_write()`](https://f-slg.github.io/fhirviews/reference/fhir_write.md)
+preserves the available original JSON literals and replaces the output
+file. NDJSON contains one resource per line; `format = "json"` contains
+an array, not a transaction Bundle. Editing the R resource lists
+discards their original source; lost decimal scale cannot be recovered
+from ordinary R numbers. Conversion does not send resources to a FHIR
+server.
 
-Al volver a leer recursos de un servidor, utiliza el modo que conserva
-la fuente. La lectura habitual devuelve una lista de R y no retiene la
-escala:
+When reading resources back from a server, use the source-preserving
+mode. The default read returns an ordinary R list and does not retain
+decimal scale:
 
 ``` r
 
-# con_fhir es una conexión creada con fhir_conectar()
-originales <- fhir_leer(con_fhir, "Observation", "o1", como_recursos = TRUE)
-vista_fhirpath(originales, "value.ofType(Quantity).value.lowBoundary()")
-fhir_escribir(originales, tempfile(fileext = ".ndjson"))
+# con_fhir is a connection created with fhir_connect()
+originals <- fhir_read(con_fhir, "Observation", "o1", as_resources = TRUE)
+view_fhirpath(originals, "value.ofType(Quantity).value.lowBoundary()")
+fhir_write(originals, tempfile(fileext = ".ndjson"))
 ```
 
-`como_recursos = TRUE` devuelve una colección `fhir_recursos`; por
-defecto,
-[`fhir_leer()`](https://f-slg.github.io/fhirviews/reference/fhir_leer.md)
-mantiene la lista habitual para conservar compatibilidad. No se puede
-recuperar `72.00` desde una lista que ya lo convirtió en `72`.
+`as_resources = TRUE` returns a `fhir_resources` collection. The default
+stays an ordinary list for compatibility. `72.00` cannot be recovered
+from a list that has already converted it to `72`.
 
-Las comprobaciones locales cubren rutas, tipos, cardinalidades,
-obligatorios del modelo base, elecciones incompatibles, destinos de
-referencias y los bindings **required** que pueden enumerarse
-completamente con el paquete R4. Incluyen `Patient.gender`,
-`Observation.status`, `Encounter.status`, `Immunization.status` y los
-estados clínico y de verificación de `Condition`, además de códigos
-anidados como `HumanName.use`. Para `Coding` y `CodeableConcept` se
-exige un par `system`/`code` del ValueSet; se permiten traducciones
-adicionales si hay al menos uno válido. Un `CodeableConcept` requerido
-necesita codificación: `text` no la sustituye. Los bindings extensibles,
-preferidos y de ejemplo conservan su flexibilidad; por ejemplo,
-`Encounter.class` es extensible.
+Local checks cover paths, types, cardinalities, required base elements,
+incompatible choice fields, reference targets and **required** bindings
+that can be fully enumerated from the R4 package. These include
+`Patient.gender`, `Observation.status`, `Encounter.status`,
+`Immunization.status`, Condition clinical and verification statuses, and
+nested fields such as `HumanName.use`. `Coding` and `CodeableConcept`
+need a `system`/`code` pair from the ValueSet. Additional translations
+are allowed when at least one pair matches. Required CodeableConcepts
+need coding; `text` does not replace it. Extensible, preferred and
+example bindings retain their flexibility; `Encounter.class` is
+extensible.
 
-El generador registra versión y SHA256 de la fuente y conserva los
-bindings y los destinos de `Reference`. Los conjuntos con filtros,
-imports o fuentes externas se remiten al servidor de terminología; no se
-usa una lista parcial como si fuera completa. Las referencias comprueban
-el destino declarado en `referencias`, el tipo identificable en
-literales `Tipo/id` o URLs y la coherencia con `Reference.type`. Los
-identificadores externos y las referencias URN requieren comprobaciones
-de existencia y resolución en el servidor.
+The generator records the source version and SHA256 and retains bindings
+and `Reference` targets. Sets containing filters, imports or external
+sources are left to the terminology server; a partial list is never
+treated as complete. References check declared targets, identifiable
+types in `Type/id` or absolute URLs, and consistency with
+`Reference.type`. External identifiers and URN references need
+server-side existence and resolution checks.
 
-**Estas comprobaciones no son validación completa de FHIR**: los
-perfiles, invariantes y terminologías se comprueban con
-`fhir_validar(con, recurso, perfil = "URL-canónica")` sobre los recursos
-y el servidor elegidos.
+**These are not full FHIR validation**: use
+`fhir_validate(con, resource, perfil = "canonical-URL")` to check
+profiles, invariants and terminologies with your selected server.
 
-[`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
-recoge toda la consulta en memoria y conserva la conexión abierta;
-ciérrala cuando termines. Este módulo no ofrece todavía agrupación
-automática de filas, recursos `contained`, envío masivo ni traducción de
-`StructureMap`. El ejemplo ejecutable se instala en
-`system.file("examples", "sql-a-fhir.R", package = "fhirviews")`.
+[`fhir_from_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md)
+collects the full query result in memory and leaves the connection open
+for its caller to close. Automatic row grouping, `contained` resources,
+bulk upload and `StructureMap` translation are outside this first
+version. An executable example is installed at
+`system.file("examples", "sql-to-fhir.R", package = "fhirviews")`.
 
-### Encuentros y diagnósticos desde SQL
+### Encounters and diagnoses from SQL
 
-`Encounter` necesita `status` y `class`. `Condition` necesita `subject`
-en el snapshot base; sus invariantes y los perfiles pueden exigir otros
-campos. El estado clínico y el de verificación usan `CodeableConcept`,
-por lo que deben declarar su sistema y código. Los estados proceden de
-los datos o de constantes explícitas del mapeo.
+`Encounter` requires `status` and `class`. The base `Condition` snapshot
+requires `subject`; its invariants and profiles may require additional
+elements. Clinical and verification statuses are CodeableConcepts and
+need their system and code. Status values come from the source or from
+explicit mapping constants. The `status` source column represents
+different vocabularies in the two resources: for example, `finished` for
+Encounter and `active` for Condition.
+
+The complete executable example creates fictional SQLite tables, runs
+bound queries, declares clinical and verification codes and
+Reference.type, writes NDJSON and reconstructs a linked diagnosis table:
 
 ``` r
 
-me <- fhir_mapa("Encounter", c(
-  id = "id", status = "estado", "class.code" = "clase",
-  "subject.reference" = "paciente", "period.start" = "inicio"
-), constantes = list(
-  "class.system" = "http://terminology.hl7.org/CodeSystem/v3-ActCode",
-  "subject.type" = "Patient"
-), referencias = c("subject.reference" = "Patient"))
-
-mc <- fhir_mapa("Condition", c(
-  id = "id", "subject.reference" = "paciente",
-  "encounter.reference" = "encuentro",
-  "clinicalStatus.coding[0].code" = "estado", "code.text" = "descripcion"
-), constantes = list(
-  "clinicalStatus.coding[0].system" =
-    "http://terminology.hl7.org/CodeSystem/condition-clinical",
-  "subject.type" = "Patient", "encounter.type" = "Encounter"
-), referencias = c(
-  "subject.reference" = "Patient", "encounter.reference" = "Encounter"
-))
+source(system.file("examples", "encounters-conditions.R", package = "fhirviews"))
+#   id patient encounter status
+# 1 c1      p1        e1 active
 ```
 
-Las columnas `estado` de ambos mapeos representan vocabularios
-diferentes: por ejemplo, `finished` para el encuentro y `active` para el
-diagnóstico. El ejemplo ejecutable completo crea las tablas ficticias,
-ejecuta consultas con parámetros, incluye el estado de verificación,
-escribe NDJSON y reconstruye una tabla de diagnósticos enlazados:
+Use one query row per encounter and one per diagnosis. Patients can be
+referenced by several resources; rows of the same resource still require
+unique IDs. Persist referenced resources first or use an appropriate
+transaction. Check base or project profiles with
+[`fhir_validate()`](https://f-slg.github.io/fhirviews/reference/fhir_validate.md)
+before using the output with your server.
 
-``` r
+### Immunizations from SQL
 
-source(system.file("examples", "encuentros-diagnosticos.R", package = "fhirviews"))
-```
+`Immunization` represents a recorded vaccination event. The mapper
+requires an ID unique per row, plus the R4 mandatory elements:
 
-Usa una consulta con una fila por encuentro y otra con una fila por
-diagnóstico. Un paciente puede aparecer en varios recursos mediante
-referencias; las filas del mismo recurso siguen exigiendo un `id` único.
-En un servidor, guarda primero los recursos referenciados o utiliza una
-transacción apropiada. Verifica con
-[`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/fhir_validar.md)
-los perfiles base o los perfiles canónicos del proyecto antes de
-utilizar su salida.
-
-### Inmunizaciones desde SQL
-
-`Immunization` representa un evento de vacunación registrado. El mapeo
-exige `id`, único por fila, además de los obligatorios de R4:
-
-| Elemento | Regla de construcción |
+| Element | Construction rule |
 |----|----|
-| `status` | Código exacto: `completed`, `not-done` o `entered-in-error`. |
-| `vaccineCode` | `CodeableConcept` con la vacuna. El binding base es de ejemplo; el perfil del proyecto puede exigir un sistema y catálogo concretos. |
-| `patient.reference` | Referencia a `Patient`; `Group` y otros tipos se rechazan. |
-| `occurrenceDateTime` o `occurrenceString` | Debe existir exactamente una variante. La primera admite una fecha FHIR válida; la segunda conserva texto cuando la fecha no está expresada como fecha. |
-| `encounter.reference` | Opcional; su destino es `Encounter`. |
-| `protocolApplied[0].doseNumberPositiveInt` o `doseNumberString` | Si existe una entrada de `protocolApplied`, exige exactamente una variante de número de dosis. El entero debe ser positivo; el texto no se convierte automáticamente a entero. |
-| `doseQuantity` | Cantidad de tipo `SimpleQuantity`; se prohíbe `comparator`. El valor decimal puede venir como texto, por ejemplo `"0.50"`, para conservar la escala. |
-| `primarySource` | Valor lógico explícito. El mapeador no deduce si una fuente es primaria ni convierte `0`, `1`, `"true"` o `"false"` automáticamente. |
+| `status` | Exact code: `completed`, `not-done` or `entered-in-error`. |
+| `vaccineCode` | CodeableConcept describing the vaccine. The base binding is an example; project profiles can require a particular system and catalog. |
+| `patient.reference` | Must target Patient; Group and other types are rejected. |
+| `occurrenceDateTime` or `occurrenceString` | Exactly one variant is required. The first carries a valid FHIR date/time; the second preserves a textual description of the date. |
+| `encounter.reference` | Optional; targets Encounter. |
+| `protocolApplied[0].doseNumberPositiveInt` or `doseNumberString` | Each protocolApplied entry needs exactly one dose-number variant. Integers must be positive; text is not implicitly converted to integers. |
+| `doseQuantity` | SimpleQuantity; comparator is prohibited. Numeric text such as `"0.50"` retains decimal scale. |
+| `primarySource` | Explicit logical value. The mapper does not infer source provenance or implicitly turn 0/1 or strings into booleans. |
 
-Las `Quantity` generales conservan los comparadores admitidos por su
-modelo. La restricción de `SimpleQuantity` se aplica en su contexto, por
-ejemplo a `doseQuantity` y a los extremos de un `Range`.
+SimpleQuantity restrictions apply in their type context, including
+doseQuantity and Range endpoints. General Quantity fields retain their
+allowed comparators. Date values retain `YYYY-MM-DD` precision in
+occurrenceDateTime; POSIXct values are converted to UTC. Fill only one
+of the two occurrence variants and one of the two dose-number variants.
 
-El siguiente mapeo recibe las claves del paciente y del encuentro, las
-dos variantes de fecha y las dos de número de dosis en columnas
-independientes:
+The following mapping receives the patient and encounter keys, the two
+date variants and the two dose-number variants in separate columns:
 
 ``` r
 
-mi <- fhir_mapa("Immunization", c(
-  id = "id", status = "estado", "patient.reference" = "paciente",
-  "encounter.reference" = "encuentro", "encounter.type" = "tipo_encuentro",
-  "vaccineCode.coding[0].system" = "sistema_vacuna",
-  "vaccineCode.coding[0].code" = "vacuna", "vaccineCode.text" = "descripcion",
-  occurrenceDateTime = "fecha", occurrenceString = "fecha_texto",
-  "doseQuantity.value" = "dosis", "doseQuantity.unit" = "unidad",
-  "doseQuantity.code" = "unidad", "doseQuantity.system" = "sistema_unidad",
-  "protocolApplied[0].doseNumberPositiveInt" = "numero",
-  "protocolApplied[0].doseNumberString" = "numero_texto",
-  "statusReason.text" = "motivo"
-), constantes = list("patient.type" = "Patient", primarySource = TRUE),
-referencias = c("patient.reference" = "Patient", "encounter.reference" = "Encounter"))
+mi <- fhir_mapping("Immunization", c(
+  id = "id", status = "status", "patient.reference" = "patient",
+  "encounter.reference" = "encounter", "encounter.type" = "encounter_type",
+  "vaccineCode.coding[0].system" = "vaccine_system",
+  "vaccineCode.coding[0].code" = "vaccine", "vaccineCode.text" = "description",
+  occurrenceDateTime = "date", occurrenceString = "date_text",
+  "doseQuantity.value" = "dose", "doseQuantity.unit" = "unit",
+  "doseQuantity.code" = "unit", "doseQuantity.system" = "unit_system",
+  "protocolApplied[0].doseNumberPositiveInt" = "number",
+  "protocolApplied[0].doseNumberString" = "number_text",
+  "statusReason.text" = "reason"
+), constants = list("patient.type" = "Patient", primarySource = TRUE),
+references = c("patient.reference" = "Patient", "encounter.reference" = "Encounter"))
 
-# con_db es la conexión DBI abierta y vacunaciones contiene una fila por evento.
+# con_db is the open DBI connection and vaccinations has one row per event.
 sql <- paste(
-  "SELECT *, CASE WHEN NULLIF(encuentro, '') IS NOT NULL THEN 'Encounter' END AS tipo_encuentro",
-  "FROM vacunaciones ORDER BY id"
+  "SELECT *, CASE WHEN NULLIF(encounter, '') IS NOT NULL THEN 'Encounter' END AS encounter_type",
+  "FROM vaccinations ORDER BY id"
 )
-vacunas <- fhir_desde_sql(con_db, sql, mi)
+vaccines <- fhir_from_sql(con_db, sql, mi)
 ```
 
-Aquí `primarySource = TRUE` es una decisión explícita del ejemplo: todas
-sus filas representan registros de la fuente primaria. Los estados,
-motivos, unidades, fechas y dosis deben proceder de los datos o de
-constantes que correspondan a ese origen. El estado `not-done` no
-rellena ni elimina campos por su cuenta. Los códigos de vacuna del
-ejemplo instalado son ficticios y usan
-`https://example.org/fhir/CodeSystem/vacunas`.
-
-Para una fecha conocida, llena `fecha` y deja `fecha_texto = NA`. Para
-una fecha textual, haz lo contrario. `Date` se conserva como
-`YYYY-MM-DD` en `occurrenceDateTime`, sin inventar una hora; `POSIXct`
-se convierte a UTC. El mismo criterio de exclusión se aplica a `numero`
-y `numero_texto`.
-
-Si no hay encuentro, el `CASE` deja también su tipo vacío. Si no hay
-cantidad de dosis, deja vacíos su valor, unidad y sistema. Una constante
-en una ruta anidada crea ese contenido en todas las filas: los campos de
-objetos opcionales deben conservar sus ausencias conjuntamente. El
-constructor rechaza una referencia que solo contenga `type`; necesita
-`reference`, `identifier` o `display`. Para booleanos que SQLite
-entregue como enteros, verifica primero que solo haya `0`, `1` o `NA`,
-conviértelos a lógicos en R y usa
-[`fhir_desde_tabla()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md);
-las conexiones que entregan booleanos nativos pueden usarlos
-directamente en
-[`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md).
-
-El ejemplo completo crea Patient y Encounter, consulta SQLite, construye
-las dos variantes de Immunization, escribe NDJSON y obtiene una tabla
-con fecha, fecha textual, cantidad y número de dosis:
+The complete SQLite example creates Patient and Encounter, runs SQL
+queries, constructs two Immunizations, writes NDJSON and returns date,
+textual date, quantity and dose number as separate table columns:
 
 ``` r
 
-source(system.file("examples", "inmunizaciones-sql.R", package = "fhirviews"))
+source(system.file("examples", "immunizations-sql.R", package = "fhirviews"))
 ```
 
-La vista de catálogo `vista_plantilla("inmunizaciones")` sigue
-disponible. Su columna `fecha` proyecta la variante `dateTime`; para
-conservar también `occurrenceString`, el ejemplo define una columna
-`fecha_texto` con `occurrence.ofType(string)`.
+The example declares `primarySource = TRUE` because both fictional
+records come from the primary source. Status does not automatically fill
+or remove dates, dose quantities or reasons. Vaccine codes are fictional
+and use `https://example.org/fhir/CodeSystem/vaccines`. Actual systems,
+codes and units must match the data source and project profiles.
 
-Valida el JSON contra
-`http://hl7.org/fhir/StructureDefinition/Immunization` o la URL canónica
-del perfil del proyecto mediante
-[`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/fhir_validar.md).
-Las invariantes y la terminología clínica se comprueban en esa etapa;
-por ejemplo, cada entrada de `education` debe contener `documentType` o
-`reference` según la invariante R4 `imm-1`.
+Optional objects need consistent missing values. The example computes
+`encounter.type` with SQL CASE so it is absent when the encounter is
+absent; quantity value, unit and system are all absent when no quantity
+is supplied. A nested constant creates that content in every row.
+References containing only type are rejected; reference, identifier or
+display is required. If SQLite returns boolean indicators as integers,
+validate that they contain only 0, 1 or NA, explicitly convert them to
+logical values in R and use fhir_from_table(). Drivers returning native
+booleans can use them directly in fhir_from_sql().
 
-### Muestras e informes de laboratorio
+The existing `view_template("immunizations")` catalog view is also
+tested. Its date column selects the dateTime variant; the example adds
+date_text using `occurrence.ofType(string)` to retain the textual
+variant as well.
 
-`Specimen` admite muestras clínicas y ambientales. En la base R4,
-`status` y `subject` son opcionales; si se aporta estado se comprueba su
-ValueSet y el origen puede ser Patient, Group, Device, Substance o
-Location. También se comprueban las alternativas
-`collection.collected[x]` y los destinos de `parent`, `request`,
-`collection.collector` y los aditivos. El `id` sigue siendo obligatorio
-por el contrato del constructor.
+Use fhir_validate() with
+`http://hl7.org/fhir/StructureDefinition/Immunization` or the project’s
+canonical profile. Invariants and clinical terminology need this
+validation; for example, education entries must include documentType or
+reference under R4 invariant imm-1.
 
-`DiagnosticReport` exige `status` y `code`. Su `subject` es opcional en
-la base R4; `result` referencia Observation y `specimen`, Specimen. Las
-variantes de `effective[x]` son excluyentes, `issued` necesita un
-instante con zona horaria y cada entrada `media` necesita `link`. Los
-perfiles del proyecto pueden exigir más campos. Las invariantes y
-terminologías externas se contrastan con
-[`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/fhir_validar.md).
+### Specimens and diagnostic reports
 
-Un informe puede contener cualquier número de referencias por fila:
+`Specimen` supports clinical and environmental samples. In base R4,
+`status` and `subject` are optional; when status is supplied its
+ValueSet is checked, and the source may be Patient, Group, Device,
+Substance or Location. The mapper also checks `collection.collected[x]`
+choices and the targets of `parent`, `request`, `collection.collector`
+and additives. The constructor contract still requires an `id`.
+
+`DiagnosticReport` requires `status` and `code`. Its `subject` is
+optional in base R4; `result` references Observation and `specimen`
+references Specimen. The alternatives of `effective[x]` are mutually
+exclusive, `issued` requires an instant with a timezone, and each
+`media` entry needs `link`. Project profiles can require additional
+fields. Invariants and external terminology require
+[`fhir_validate()`](https://f-slg.github.io/fhirviews/reference/fhir_validate.md).
+
+Each report row can hold a variable number of references:
 
 ``` r
 
-informes <- data.frame(id = c("d1", "d2"))
-informes$resultados <- list(c("o1", "o2"), "o3")
-informes$muestras <- list("s1", c("s2", "s3"))
-mapa <- fhir_mapa("DiagnosticReport", c(
-  id = "id", "result[].reference" = "resultados", "specimen[].reference" = "muestras"
-), constantes = list(status = "final", "code.text" = "Informe ficticio"),
-referencias = c("result[].reference" = "Observation", "specimen[].reference" = "Specimen"))
-recursos <- fhir_desde_tabla(informes, mapa)
-recursos[[1]]$result
+reports <- data.frame(id = c("d1", "d2"))
+reports$results <- list(c("o1", "o2"), "o3")
+reports$specimens <- list("s1", c("s2", "s3"))
+mapping <- fhir_mapping("DiagnosticReport", c(
+  id = "id", "result[].reference" = "results", "specimen[].reference" = "specimens"
+), constants = list(status = "final", "code.text" = "Fictitious report"),
+references = c("result[].reference" = "Observation", "specimen[].reference" = "Specimen"))
+resources <- fhir_from_table(reports, mapping)
+resources[[1]]$result
 # list(list(reference = "Observation/o1"), list(reference = "Observation/o2"))
 ```
 
-El mapa crea las referencias; los recursos enlazados se construyen
-aparte. No se mezclan `result[].reference` y `result[0].display` u otros
-destinos del mismo arreglo. Las demás colecciones de objetos siguen
-usando índices explícitos, por ejemplo `presentedForm[0].contentType` y
-`presentedForm[0].data`. No se agrupan filas automáticamente ni se
-infiere la correspondencia entre listas independientes.
+The map creates references; linked resources are constructed separately.
+Do not combine `result[].reference` with `result[0].display` or another
+destination under the same array. Other repeated complex objects still
+require explicit indices, such as `presentedForm[0].contentType` and
+`presentedForm[0].data`. Rows are not automatically grouped, and
+relationships between independent lists are not inferred. Reference
+collections preserve order and duplicates and omit missing values.
 
-El ejemplo instalado
-[laboratorio-r4.R](https://github.com/f-slg/fhirviews/blob/main/inst/examples/laboratorio-r4.R)
-crea tablas DuckDB ficticias, construye Patient, Specimen, dos
-Observation y DiagnosticReport mediante consultas SQL, y compara tres
-vistas con V8 y DuckDB. Las colecciones de resultados y muestras
-proceden de agregaciones SQL
-[`list()`](https://rdrr.io/r/base/list.html):
+The installed [laboratorio-r4.R
+example](https://github.com/f-slg/fhirviews/blob/main/inst/examples/laboratorio-r4.R)
+creates fictitious DuckDB tables, constructs Patient, Specimen, two
+Observation resources and DiagnosticReport through SQL queries, and
+compares three views between V8 and DuckDB. Result and specimen lists
+come from SQL [`list()`](https://rdrr.io/r/base/list.html) aggregations:
 
 ``` r
 
 source(system.file("examples", "laboratorio-r4.R", package = "fhirviews"))
-ejemplo <- laboratorio_r4()
-ejemplo$tablas$resultados  # dos filas: una por Observation referenciada
-fhir_escribir(ejemplo$recursos, tempfile(fileext = ".ndjson"))
+example <- laboratorio_r4()
+example$tablas$resultados  # two rows, one for each referenced Observation
+fhir_write(example$recursos, tempfile(fileext = ".ndjson"))
 ```
 
-La integración HAPI exige validar los perfiles base, guardar, recuperar
-y comparar referencias y tablas; también debe rechazar estados,
-destinos, campos obligatorios y entradas `media` inválidos. Los
-literales `5.00`, `72.00` y `13.50` conservan su escala al escribir y
-evaluar límites.
+The HAPI integration requires base-profile validation, persistence,
+retrieval, and matching references and tables. It also requires
+rejection of invalid statuses, targets, required fields and `media`
+entries. Literals `5.00`, `72.00` and `13.50` retain their scale in
+output and boundary calculations.
 
-### Validación con el componente Rust opcional
+### Validation with the optional Rust component
 
-[`fhir_componente_rust()`](https://f-slg.github.io/fhirviews/reference/fhir_componente_rust.md)
-está disponible desde **0.5.0.9002**. Puedes usar un ZIP precompilado
-del [catálogo
-HTTPS](https://f-slg.github.io/fhirviews/componentes/rust/catalogo.json)
-sin instalar Cargo, rustc ni Rtools. Estos archivos contienen el
-componente; el paquete R se instala por separado. El catálogo identifica
-el commit fuente, protocolo, tamaño y SHA-256 de cada ZIP y enlaza un
-manifiesto inmutable.
+[`fhir_rust_component()`](https://f-slg.github.io/fhirviews/reference/fhir_rust_component.md)
+is available from **0.5.0.9002**. Prebuilt ZIPs are listed in the [HTTPS
+catalog](https://f-slg.github.io/fhirviews/componentes/rust/catalogo.json).
+Consuming them needs no Cargo, rustc or Rtools. The ZIP contains the
+component; install the R package separately. The catalog records the
+source commit, protocol, size and SHA-256 for each ZIP and links an
+immutable manifest.
 
-| Clave del catálogo | Binario | Plataforma de la prueba de consumo |
+| Catalog key | Executable | Consumer test platform |
 |----|----|----|
-| `linux-x86_64` | Linux x86_64, musl estático; no depende de glibc | Ubuntu 22.04 |
-| `windows-x86_64` | Windows x64, runtime C enlazado estáticamente | Windows del runner de GitHub |
-| `macos-intel` | macOS Intel, mínimo 15.0 | macOS 15 Intel |
-| `macos-apple-silicon` | macOS ARM64, mínimo 15.0 | macOS 15 Apple Silicon |
+| `linux-x86_64` | Linux x86_64, static musl; no glibc dependency | Ubuntu 22.04 |
+| `windows-x86_64` | Windows x64, statically linked C runtime | GitHub’s Windows runner |
+| `macos-intel` | macOS Intel, minimum 15.0 | macOS 15 Intel |
+| `macos-apple-silicon` | macOS ARM64, minimum 15.0 | macOS 15 Apple Silicon |
 
-Ejemplo de descarga explícita y comprobación **antes de descomprimir o
-ejecutar**. Elige la clave que corresponda a tu sistema y arquitectura:
+Download explicitly and check integrity **before extraction or
+execution**. Choose the key matching your operating system and
+architecture:
 
 ``` r
 
-catalogo <- jsonlite::fromJSON(
+catalog <- jsonlite::fromJSON(
   "https://f-slg.github.io/fhirviews/componentes/rust/catalogo.json",
   simplifyVector = FALSE)
-plataforma <- "linux-x86_64" # o windows-x86_64, macos-intel, macos-apple-silicon
-p <- catalogo$plataformas[[plataforma]]
-stopifnot(!is.null(p), catalogo$contrato == "fhirviews-r4-validator/1")
-archivo <- tempfile(fileext = ".zip")
-utils::download.file(p$url, archivo, mode = "wb")
-conexion <- file(archivo, "rb")
-huella <- unclass(as.character(openssl::sha256(conexion)))
-close(conexion)
-stopifnot(identical(huella, p$sha256))
-destino <- tempfile("fhirviews-componente-")
-dir.create(destino)
-utils::unzip(archivo, exdir = destino)
-binario <- file.path(destino, p$directorio, p$ejecutable)
-Sys.chmod(binario, "0755")
-componente <- fhir_componente_rust(binario, fallback = FALSE)
+platform <- "linux-x86_64" # or windows-x86_64, macos-intel, macos-apple-silicon
+p <- catalog$plataformas[[platform]]
+stopifnot(!is.null(p), catalog$contrato == "fhirviews-r4-validator/1")
+file <- tempfile(fileext = ".zip")
+utils::download.file(p$url, file, mode = "wb")
+connection <- file(file, "rb")
+checksum <- unclass(as.character(openssl::sha256(connection)))
+close(connection)
+stopifnot(identical(checksum, p$sha256))
+destination <- tempfile("fhirviews-component-")
+dir.create(destination)
+utils::unzip(file, exdir = destination)
+binary <- file.path(destination, p$directorio, p$ejecutable)
+Sys.chmod(binary, "0755")
+component <- fhir_rust_component(binary, fallback = FALSE)
 ```
 
-El ejemplo usa una carpeta temporal; elige una carpeta persistente nueva
-si quieres conservar el ejecutable entre sesiones. Los ZIP incluyen
-`MANIFIESTO.json`, `SHA256SUMS`, `Cargo.lock`, licencias y atribuciones.
-El SHA-256 comprueba integridad respecto del catálogo; los binarios no
-están firmados ni notarizados. En macOS se aplican las políticas de
-seguridad del equipo; no se desactiva Gatekeeper ni se elimina
-cuarentena automáticamente. Consulta la [guía de distribución y
-reproducción](https://github.com/f-slg/fhirviews/tree/main/data-raw/distribucion-rust).
+This example uses a temporary directory; select a new persistent
+directory to keep the executable across sessions. ZIPs include
+`MANIFIESTO.json`, `SHA256SUMS`, `Cargo.lock`, licences and notices.
+SHA-256 checks integrity against the catalog; executables are unsigned
+and not notarized. macOS security policies still apply; no automatic
+Gatekeeper or quarantine changes are made. See the [distribution and
+reproduction
+guide](https://github.com/f-slg/fhirviews/tree/main/data-raw/distribucion-rust).
 
-También puedes compilar [el código del
-componente](https://github.com/f-slg/fhirviews/tree/main/componentes/rust)
-con Cargo y rustc \>= 1.75 y el enlazador de tu plataforma:
+Alternatively, build [the component
+source](https://github.com/f-slg/fhirviews/tree/main/componentes/rust)
+with Cargo and rustc \>= 1.75 and your platform’s linker:
 
 ``` sh
 cargo build --release --locked --jobs 2 --manifest-path componentes/rust/Cargo.toml
@@ -1207,294 +1177,282 @@ cargo test --locked --jobs 2 --manifest-path componentes/rust/Cargo.toml
 
 ``` r
 
-componente <- fhir_componente_rust(
+component <- fhir_rust_component(
   "componentes/rust/target/release/fhirviews-rust-validator",
-  fallback = FALSE, tiempo = 60L) # en Windows, termina en .exe
-ejemplo_rust <- laboratorio_r4(componente = componente)
-stopifnot(identical(ejemplo$recursos, ejemplo_rust$recursos))
-# También: fhir_desde_tabla(datos, mapa, componente = componente)
-#          fhir_desde_sql(db, sql, mapa, parametros, componente = componente)
+  fallback = FALSE, timeout = 60L) # add .exe on Windows
+rust_example <- laboratorio_r4(componente = component)
+stopifnot(identical(example$recursos, rust_example$recursos))
+# Also: fhir_from_table(data, mapping, component = component)
+#       fhir_from_sql(db, sql, mapping, params, component = component)
 ```
 
-Sin `componente`, la validación estructural sigue en R. El componente
-revisa recursos ya construidos y tipificados por R: campos obligatorios,
-elecciones, cardinalidades, bindings enumerables y destinos de
-referencias. R conserva las conversiones, la serialización y los
-decimales. No evalúa SQL on FHIR ni FHIRPath, no convierte R4/R6 y no
-sustituye un validador de perfiles.
+Without `component`, structural validation remains in R. Rust checks
+resources already constructed and primitive-typed by R: required fields,
+choices, cardinalities, enumerable bindings and reference targets. R
+retains type conversion, serialization and decimal handling. The
+component does not evaluate SQL on FHIR or FHIRPath, convert R4/R6 or
+replace profile validation.
 
-El contrato CLI `fhirviews-r4-validator/1` comprueba capacidades,
-versión FHIR, identidad del esquema y conteo de recursos. El plan se
-prepara una vez por sesión R; el proceso Rust lo lee en cada llamada.
-Ante datos inválidos, R reproduce el primer error con su mensaje
-completo, clase, fila y campo. `fallback = TRUE` avisa y valida con R si
-el ejecutable falta, falla, excede el tiempo o devuelve una respuesta
-incompatible. `FALSE` exige el componente y produce
-`fhirviews_error_componente` ante esos fallos.
+The CLI contract `fhirviews-r4-validator/1` checks capabilities, FHIR
+version, schema identity and resource counts. R prepares the plan once
+per session; each Rust process reads it. For invalid data, R reproduces
+the first error with its complete message, class, row and field. With
+`fallback = TRUE`, a missing executable, process failure, timeout or
+incompatible response causes a warning and validation in R. `FALSE`
+requires the component and raises `fhirviews_error_componente` for those
+failures.
 
-La comunicación usa archivos temporales locales que se eliminan al
-terminar; el componente no usa la red. La consulta DBI y los recursos
-siguen completos en memoria R. La instalación del paquete no descarga
-Rust ni ejecutables. La CLI evita enlazar con la ABI de R. Los ZIP se
-prueban en trabajos separados desde el paquete R instalado con sus
-pruebas, usando el ejecutable extraído y bloqueando Cargo/rustc/rustup.
-La publicación exige que pasen las cuatro plataformas; conserva rutas
-por versión y commit sin reemplazar sus bytes. La integración nativa
-dentro del paquete R sigue pendiente.
+Communication uses local temporary files removed on completion; the
+component does not use the network. DBI results and constructed
+resources still reside entirely in R memory. Installing fhirviews does
+not download Rust or executables. The CLI avoids linking to R’s ABI.
+Separate consumer jobs use the extracted executable and an installed R
+package with its tests, while blocking Cargo/rustc/rustup. Publication
+requires all four platforms to pass and preserves version-and-commit
+paths without replacing their bytes. Native integration within the R
+package remains future work.
 
-La [revisión de
-Helios](https://github.com/f-slg/fhirviews/blob/main/data-raw/revision-helios-20261115.md)
-identifica mejoras aplicables: interfaces entre componentes, esquema
-fijo, procesamiento incremental y capacidades por versión. Esta entrega
-aplica la interfaz opcional y las colecciones de referencias. Los
-cursores DBI por bloques, Arrow directo y adaptadores multiversión
-siguen pendientes. La comparación es de diseño y código; no se realizó
-un benchmark contra Helios.
+The [Helios
+review](https://github.com/f-slg/fhirviews/blob/main/data-raw/revision-helios-20261115.md)
+identifies useful design improvements: component interfaces, fixed
+schemas, incremental processing and version-specific capabilities. This
+development implements the optional interface and reference collections.
+Chunked DBI cursors, direct Arrow output and version adapters remain
+future work. The review compares documentation and code, without
+benchmarking against Helios.
 
-### Recursos admitidos y próximos grupos
+### Supported resources and next groups
 
-El lector y las vistas ya pueden trabajar con otros tipos de recursos
-FHIR. La construcción desde SQL o tablas admite **Patient, Observation,
-Encounter, Condition, Immunization, Specimen y DiagnosticReport**. La
-ampliación se hace por grupos comprobados:
+The reader and view engine already work with other FHIR resource types.
+Construction from SQL or tables supports **Patient, Observation,
+Encounter, Condition, Immunization, Specimen and DiagnosticReport**.
+Further resources are added in verified groups.
 
-| Estado | Recursos | Recorrido |
+| Status | Resources | Workflow |
 |----|----|----|
-| Admitidos | `Patient`, `Observation` | Pacientes y resultados, con escala decimal conservada. |
-| Admitidos | `Encounter`, `Condition` | Paciente → encuentro → diagnóstico, con referencias entre los tres. |
-| Admitido | `Immunization` | Paciente → evento de vacunación, con vacuna, estado y fecha explícitos. |
-| Admitidos desde 0.5.0.9002 | `Specimen`, `DiagnosticReport` | Muestra → observaciones → informe, con colecciones de referencias variables. |
-| Pendiente | `MedicationRequest`, `MedicationDispense` | Prescripción y dispensación, con medicamento y datos de dosificación declarados. |
-| Pendiente según el origen | `Organization`, `Practitioner` | Instituciones y profesionales referenciados por los recursos anteriores. |
+| Supported | `Patient`, `Observation` | Patients and results with preserved decimal scale. |
+| Supported | `Encounter`, `Condition` | Patient → encounter → diagnosis, with references between them. |
+| Supported | `Immunization` | Patient → vaccination event, with an explicit vaccine, status and date. |
+| Supported from 0.5.0.9002 | `Specimen`, `DiagnosticReport` | Specimen → observations → report, with variable reference collections. |
+| Pending | `MedicationRequest`, `MedicationDispense` | Prescribing and dispensing, with explicit medication and dosage data. |
+| Pending, as needed | `Organization`, `Practitioner` | Institutions and professionals referenced by these resources. |
 
-El orden prioriza vigilancia y puede adaptarse al origen de datos. No
-hace falta un conversor independiente por recurso: el motor de rutas,
-tipos, cardinalidades y campos de elección ya usa metadatos de los
-snapshots canónicos de **FHIR R4 4.0.1**. Antes de ampliar el soporte se
-requiere:
+This order prioritizes surveillance and can be adapted to the data
+source. The path, type, cardinality and choice-field engine already uses
+canonical **FHIR R4 4.0.1** snapshots. Adding a resource requires:
 
-1.  Ampliar el generador `data-raw/mapeo_r4.py` con una lista explícita
-    de recursos y sus tipos dependientes, manteniendo la versión y
-    procedencia del esquema, sus bindings a ValueSets y los destinos de
-    `Reference`.
-2.  Revisar los bindings del recurso y qué conjuntos pueden enumerarse.
-    Añadir un recurso al esquema no comprueba por sí solo toda su
-    terminología ni sus invariantes. Los bindings externos y los
-    perfiles se validarán con el servidor correspondiente.
-3.  Comprobar los obligatorios y las elecciones de cada recurso. Por
-    ejemplo, `Encounter` exige `status` y `class`; `Condition`,
-    `subject`; `Immunization`, `status`, `vaccineCode`, `patient` y una
-    de las variantes `occurrence[x]`. Los perfiles del proyecto pueden
-    exigir campos adicionales.
-4.  Diseñar las colecciones de objetos. Se admiten colecciones de
-    primitivos y referencias `[].reference`; los demás objetos, como
-    `dosageInstruction`, requieren índices explícitos y reglas para
-    relacionar sus columnas.
-5.  Exigir por recurso casos válidos e inválidos y un recorrido
-    reproducible: SQL → FHIR → `$validate` del perfil base → guardar y
-    leer → tabla con V8 y DuckDB. Revisar referencias, ausentes, códigos
-    inválidos y elecciones incompatibles; añadir la URL canónica del
-    perfil del proyecto cuando se disponga de él. La documentación y los
-    ejemplos se amplían con cada grupo.
+1.  Extending the explicit list in `data-raw/mapeo_r4.py`, retaining
+    dependent types, schema provenance, bindings and Reference targets.
+2.  Reviewing which required bindings can be fully enumerated; external
+    terminology and project profiles need server validation.
+3.  Testing required fields and choices. Immunization, for example,
+    requires status, vaccineCode, patient and one occurrence\[x\]
+    variant.
+4.  Designing object collections. Primitive lists and `[].reference` are
+    supported; other objects such as `dosageInstruction` need explicit
+    indices and rules relating their columns.
+5.  Requiring valid and invalid cases and a reproducible SQL → FHIR →
+    base-profile \$validate → persist and read → V8/DuckDB table round
+    trip. Add project profiles by canonical URL when available, and
+    update examples and documentation for each group.
 
-Los recursos pendientes todavía no están habilitados en
-[`fhir_mapa()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md).
-Las referencias pueden apuntar a tipos R4 válidos que ya existan en el
-servidor, como `Practitioner`, aunque este módulo aún no los construya.
+Pending resources remain unavailable to
+[`fhir_mapping()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md).
+References can point to valid R4 types already present on the server,
+such as Practitioner, even when this module does not yet construct them.
 
-## Vistas de salud pública y terminologías
+## Public health views and terminologies
 
-El catálogo incluye ocho vistas: pacientes, diagnósticos, encuentros,
-inmunizaciones, medicamentos, signos vitales, alergias y notificación
-obligatoria. Puedes inspeccionarlas y adaptar sus constantes:
+The catalog includes eight views: patients, diagnoses, encounters,
+immunisations, medications, vital signs, allergies and notifiable
+diseases. You can inspect them and adapt their constants:
 
 ``` r
 
-vista_catalogo()[, c("nombre", "recurso")]
+view_catalog()[, c("name", "resource")]
 
-archivo_dengue <- system.file(
+dengue_file <- system.file(
   "extdata", "dengue_2025.ndjson.gz", package = "fhirviews"
 )
-casos <- vista_ejecutar(archivo_dengue, vista_plantilla("notificacion_obligatoria"))
+cases <- view_run(dengue_file, view_template("notifiable_conditions"))
 ```
 
-Con un servidor de terminología,
-[`tx_expandir()`](https://f-slg.github.io/fhirviews/reference/tx_expandir.md)
-obtiene los códigos de un ValueSet,
-[`tx_buscar_codigo()`](https://f-slg.github.io/fhirviews/reference/tx_buscar_codigo.md)
-consulta `$lookup` y
-[`tx_validar_codigo()`](https://f-slg.github.io/fhirviews/reference/tx_validar_codigo.md)
-invoca `$validate-code`.
-[`vista_con_valueset()`](https://f-slg.github.io/fhirviews/reference/vista_con_valueset.md)
-incorpora los códigos expandidos a la vista para que su ejecución
-posterior no dependa de la red.
+With a terminology server,
+[`tx_expand()`](https://f-slg.github.io/fhirviews/reference/tx_expand.md)
+retrieves the codes of a ValueSet,
+[`tx_lookup()`](https://f-slg.github.io/fhirviews/reference/tx_lookup.md)
+calls `$lookup` and
+[`tx_validate_code()`](https://f-slg.github.io/fhirviews/reference/tx_validate_code.md)
+calls `$validate-code`.
+[`view_with_valueset()`](https://f-slg.github.io/fhirviews/reference/view_with_valueset.md)
+embeds the expanded codes in the view so that running it later does not
+depend on the network.
 
-### Alergias e intolerancias R4
+### R4 allergies and intolerances
 
-La vista `alergias` conserva cada manifestación dentro de su reacción,
-con su gravedad y fecha. Las categorías se guardan como listas. Un
-registro sin reacciones conserva una fila; `criticidad` y
-`gravedad_reaccion` son campos distintos y no se completan ni se
-infieren entre sí.
+The `allergies` view retains each manifestation within its reaction,
+with its severity and date. Categories remain list columns. A record
+without reactions retains one row; `criticidad` and `gravedad_reaccion`
+are separate fields and are not filled or inferred from each other.
 
 ``` r
 
-archivo <- system.file("extdata", "alergias_r4.ndjson", package = "fhirviews")
-alergias <- vista_ejecutar(archivo, vista_plantilla("alergias"))
-alergias[, c("id", "paciente", "estado_clinico", "gravedad_reaccion", "reaccion_codigo")]
-length(unique(alergias$id))  # 3 registros de alergia; la tabla tiene 5 filas
+file <- system.file("extdata", "alergias_r4.ndjson", package = "fhirviews")
+allergies <- view_run(file, view_template("allergies"))
+allergies[, c("id", "patient", "clinical_status", "reaction_severity", "reaction_code")]
+length(unique(allergies$id))  # 3 allergy records; the table contains 5 rows
 ```
 
-Los datos son ficticios. Las filas pueden repetir `id` cuando hay varias
-manifestaciones; cuenta ids distintos para contar registros de alergia.
-Los códigos de estado se seleccionan por su sistema canónico. Código,
-sistema y descripción de sustancia o manifestación proceden del mismo
-primer `Coding`. La definición se puede consultar con
-`vista_json(vista_plantilla("alergias"))`.
+Data are fictitious. Multiple manifestations may repeat `id`; count
+distinct ids to count allergy records. Status codes are selected by
+canonical system. Substance or manifestation code, system and display
+come from the same first `Coding`. Inspect the definition with
+`view_json(view_template("allergies"))`.
 
-### Demostración reproducible de vigilancia
+### Reproducible surveillance demo
 
-Para ejecutar un flujo completo con los datos ficticios incluidos:
+To run a complete workflow with the bundled fictitious data:
 
 ``` r
 
-source(system.file("examples", "vigilancia.R", package = "fhirviews"))
+source(system.file("examples", "surveillance.R", package = "fhirviews"))
 ```
 
-El script imprime la carpeta de salida y comprueba que los resúmenes
-coincidan con los eventos seleccionados. Con el conjunto incluido parte
-de 755 eventos, selecciona 661 confirmados con CIE-10 A90/A91 y excluye
-94 refutados. Genera:
+The script prints the output folder and checks that the summaries match
+the selected events. With the bundled data set it starts from 755
+events, selects 661 confirmed cases with ICD-10 codes A90/A91 and
+excludes 94 refuted ones. It produces:
 
-- Eventos confirmados y resúmenes por cantón y mes de inicio, en CSV.
-- Controles de conteo para revisar la transformación.
-- Las vistas JSON, la versión del paquete, el checksum de entrada y
+- Confirmed events and summaries by canton and month of onset, as CSV.
+- Count checks to review the transformation.
+- The view JSON files, the package version, the input checksum and
   [`sessionInfo()`](https://rdrr.io/r/utils/sessionInfo.html).
-- Un archivo `LEEME.txt` con la definición del indicador y sus límites.
+- A `provenance.json` file with the definition of the indicator and its
+  unit.
 
-Son **conteos de eventos ficticios**, no pacientes únicos ni tasas
-poblacionales. Los códigos territoriales deben leerse como texto para
-conservar los ceros iniciales. Para elegir otra carpeta, configura
-`FHIRVIEWS_DEMO_SALIDA` antes de ejecutar el script; la carpeta debe ser
-nueva para evitar sobrescrituras.
+These are **counts of fictitious events**, not unique patients or
+population rates. Territorial codes must be read as text to keep leading
+zeros. To choose another folder, set `FHIRVIEWS_DEMO_DIR` before running
+the script; the folder must be new, to avoid overwriting files.
 
-Para convertir casos en indicadores territoriales, consulta el [ejemplo
-de tasas por cantón con FHIR y
-pobecu](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html).
+To turn cases into territorial indicators, see the [example of rates by
+canton with FHIR and
+pobecu](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html)
+(in Spanish).
 
-![Ejemplo de análisis de tasas por territorio con datos FHIR ficticios y
-población de pobecu](reference/figures/README-tasas.png)
+![Example analysis of rates by territory with fictitious FHIR data and
+population from pobecu](reference/figures/README-tasas.png)
 
-## Validación y privacidad
+## Validation and privacy
 
-[`vista_validar()`](https://f-slg.github.io/fhirviews/reference/vista_validar.md)
-revisa una definición de vista.
-[`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/fhir_validar.md)
-pide al **servidor** que valide un recurso mediante `$validate`; el
-alcance de esa validación depende de los perfiles y capacidades del
-servidor.
+[`view_validate()`](https://f-slg.github.io/fhirviews/reference/view_validate.md)
+checks a view definition.
+[`fhir_validate()`](https://f-slg.github.io/fhirviews/reference/fhir_validate.md)
+asks the **server** to validate a resource with `$validate`; the scope
+of that validation depends on the server’s profiles and capabilities.
 
-Desde 0.5.0, el atributo `valido` distingue tres resultados:
+Since 0.5.0, the `valido` attribute distinguishes three outcomes:
 
-| Valor | Significado |
+| Value | Meaning |
 |----|----|
-| `TRUE` | El servidor devuelve un OperationOutcome completo, sin errores ni problemas fatales, en una respuesta HTTP satisfactoria |
-| `FALSE` | El OperationOutcome contiene errores o problemas fatales en una respuesta HTTP satisfactoria |
-| `NA` | La operación falla por HTTP o la respuesta no permite determinar la validez |
+| `TRUE` | The server returns a complete OperationOutcome with no errors or fatal issues, in a successful HTTP response |
+| `FALSE` | The OperationOutcome contains errors or fatal issues, in a successful HTTP response |
+| `NA` | The operation fails at the HTTP level, or the response does not allow validity to be determined |
 
 ``` r
 
-# Requiere una conexión y un servidor que admita $validate
-resultado <- fhir_validar(con, list(resourceType = "Patient", gender = "female"))
-if (!isTRUE(attr(resultado, "valido"))) {
-  stop("El recurso no tiene una validación positiva del servidor.")
+# Requires a connection and a server that supports $validate
+result <- fhir_validate(con, list(resourceType = "Patient", gender = "female"))
+if (!isTRUE(attr(result, "valid"))) {
+  stop("The server did not confirm that the resource is valid.")
 }
 ```
 
-El estado HTTP queda disponible en `attr(resultado, "estado")`. Una
-validación positiva no certifica la calidad clínica de los datos.
+The HTTP status is available in `attr(result, "status")`. A positive
+validation does not certify the clinical quality of the data.
 
-Los errores HTTP omiten por defecto el contenido del servidor, que puede
-contener información de pacientes. También se ocultan los valores
-sensibles de la consulta, incluido `_id`. Para depuración controlada:
-
-``` r
-
-options(fhirviews.mostrar_detalles = TRUE)  # contenido del servidor en errores
-options(fhirviews.mostrar_consulta = TRUE) # valores completos de la consulta
-
-# Volver al comportamiento predeterminado
-options(fhirviews.mostrar_detalles = FALSE, fhirviews.mostrar_consulta = FALSE)
-```
-
-Los mensajes salen en español si R está en español y en inglés en los
-demás casos. Para elegir el idioma sin cambiar el de R:
+By default, HTTP errors omit the server’s response body, which may
+contain patient information. Sensitive query values, including `_id`,
+are also hidden. For controlled debugging:
 
 ``` r
 
-options(fhirviews.idioma = "es")  # o "en"
+options(fhirviews.show_details = TRUE)  # server content in errors
+options(fhirviews.show_query = TRUE) # full query values
+
+# Back to the default behaviour
+options(fhirviews.show_details = FALSE, fhirviews.show_query = FALSE)
 ```
 
-Los detalles estructurados siguen disponibles en `error$outcome` al
-capturar un error HTTP. Estas opciones no anonimizan recursos, rutas URL
-ni archivos de salida: el acceso y almacenamiento de datos clínicos
-corresponden al entorno que ejecuta el análisis. Los tokens se mantienen
-en memoria salvo que se solicite explícitamente caché en disco con
-`cache_disco = TRUE`.
+Messages are in Spanish if R runs in Spanish and in English otherwise.
+To choose the language without changing the one R uses:
 
-## Conformidad y pruebas
+``` r
 
-El paquete incluye el [banco oficial de SQL on
-FHIR](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests). Los dos
-motores superan **144/144 pruebas del banco incluido**:
+options(fhirviews.language = "en")  # or "es"
+```
 
-| Motor               | Shareable | Experimental |   Total |
+Structured details remain available in `error$outcome` when you catch an
+HTTP error. These options do not anonymise resources, URL paths or
+output files: access to and storage of clinical data are the
+responsibility of the environment running the analysis. Tokens are kept
+in memory unless disk caching is explicitly requested with
+`cache_disk = TRUE`.
+
+## Conformance and tests
+
+The package includes the [official SQL on FHIR test
+suite](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests). Both
+engines pass **144/144 tests of the included suite**:
+
+| Engine              | Shareable | Experimental |   Total |
 |---------------------|----------:|-------------:|--------:|
 | V8 / fhirpath.js    |   133/133 |        11/11 | 144/144 |
-| DuckDB / SQL nativo |   133/133 |        11/11 | 144/144 |
+| DuckDB / native SQL |   133/133 |        11/11 | 144/144 |
 
-Las cuatro pruebas experimentales de límites ahora conservan la
-precisión de `1.0` y completan las zonas desconocidas de DateTime
-(`+14:00` en el límite inferior, `-12:00` en el superior), conservando
-zonas explícitas. El banco se lee sin alterar sus literales ni
-resultados esperados. V8 usa un lector JSON portable; DuckDB relaciona
-los tokens numéricos originales con `json_tree()`. La conformidad se
-refiere a ese banco y no certifica un sistema clínico.
+The four experimental boundary cases now retain the precision of `1.0`
+and complete missing DateTime offsets (`+14:00` for the low boundary,
+`-12:00` for the high boundary), preserving explicit offsets. The runner
+preserves the original numeric literals without changing expected
+outputs. V8 uses a portable JSON reader; DuckDB matches raw numeric
+tokens to `json_tree()` paths. Conformance refers to that suite and does
+not certify a clinical system.
 
 ``` r
 
-vista_conformidad()                   # motor V8
-vista_conformidad(motor = "duckdb")   # requiere DuckDB y su extensión json
-vista_conformidad(descargar = TRUE)  # contrastar con el banco actual de GitHub
-vista_conformidad(informe = "sof-test-results.json") # formato de la matriz pública
+view_conformance()                   # V8 engine
+view_conformance(engine = "duckdb")   # requires DuckDB and its json extension
+view_conformance(download = TRUE)  # compare with the current GitHub suite
+view_conformance(report = "sof-test-results.json") # public matrix report format
 ```
 
-El 144/144 no significa que toda expresión FHIRPath sea traducible a
-SQL. Los límites decimales en DuckDB admiten literales sin signo o rutas
-estáticas desde el recurso con índices explícitos, escalas entre -18 y 8
-y números representables en `DECIMAL(38,18)`. Las escalas negativas
-corresponden a exponentes positivos. No se admite el argumento opcional
-de precisión ni se infiere escala tras operaciones, filtros o
-iteraciones. Esos casos fallan con un mensaje explícito. Con Parquet o
-tablas ya normalizadas se usa la representación JSON disponible; no se
-recupera una escala que se haya perdido antes. Las vistas que no usan
-límites decimales no pagan el coste de extraer los tokens y rutas.
+144/144 does not imply support for every FHIRPath expression in SQL.
+Decimal boundaries in DuckDB support unsigned literals or static
+resource paths with explicit indices, scales from -18 to 8, and numbers
+representable in `DECIMAL(38,18)`. Negative scales represent positive
+exponents. The optional precision argument and scale inference after
+operations, filters or iterations are unsupported and produce explicit
+errors. For Parquet or previously normalized tables, only their current
+JSON representation is available; an earlier lost scale cannot be
+reconstructed. Views without decimal boundaries do not incur the token
+and path extraction cost.
 
-CI comprueba el paquete en Windows, macOS Intel y Linux, además de
-R-devel y R 4.1. macOS usa por defecto `macos-26-intel`; esta matriz no
-valida Apple Silicon. El workflow admite ejecución manual con elección
-entre macOS 26 Intel y macOS 15 Intel para reintentar problemas de
-disponibilidad. El selector no garantiza capacidad del proveedor: macOS
-continúa siendo una comprobación obligatoria. En R 4.1 y R-devel se
-comprueban el cliente y V8. Los tres sistemas con R release incluyen
-DuckDB y sus pruebas SQL. La prueba de privacidad de Bulk Data usa una
-credencial ficticia completa y una carpeta que contiene `abc`: comprueba
-que se muestra la ruta y se oculta el token, sin confundir coincidencias
-de la ruta con una credencial expuesta. También exige el valor exacto de
-la cabecera de autorización de descarga.
+CI checks the package on Windows, macOS Intel and Linux, plus R-devel
+and R 4.1. macOS uses `macos-26-intel` by default; this matrix does not
+validate Apple Silicon. The workflow can be run manually, choosing
+between macOS 26 Intel and macOS 15 Intel, to retry availability
+problems. The selector does not guarantee provider capacity: macOS
+remains a required check. On R 4.1 and R-devel, the client and V8 are
+checked. The three systems on R release include DuckDB and its SQL
+tests.
 
-Las pruebas HTTP usan respuestas simuladas. La integración de escritura
-se habilita por separado contra un **servidor de pruebas propio**:
+The Bulk Data privacy test uses a complete fictitious credential and a
+folder containing `abc`: it requires the path to be shown and the token
+to remain hidden, without mistaking path text for an exposed credential.
+It also checks the exact download authorization header.
+
+HTTP tests use mocked responses. The write integration is enabled
+separately against **your own test server**:
 
 ``` sh
 FHIRVIEWS_SERVIDOR_ESCRITURA=http://localhost:8080/fhir \
@@ -1502,110 +1460,102 @@ FHIRVIEWS_SOLO_SERVIDOR_PROPIO=true NOT_CRAN=true \
   Rscript -e 'testthat::test_local(filter = "^servidor$")'
 ```
 
-Ese servidor debe permitir escritura; algunas pruebas requieren
-terminología y Bulk Data. La suite omite operaciones que el servidor no
-admite. Consulta
-[`tests/testthat/test-servidor.R`](https://f-slg.github.io/fhirviews/tests/testthat/test-servidor.R)
-para preparar un HAPI aislado.
+That server must allow writes; some tests require terminology and Bulk
+Data. The suite skips operations the server does not support. See
+[`tests/testthat/test-servidor.R`](https://github.com/f-slg/fhirviews/blob/main/tests/testthat/test-servidor.R)
+to set up an isolated HAPI server.
 
-Para ejecutar la integración completa de forma reproducible desde el
-repositorio, con Docker o Podman y las dependencias de prueba instaladas
-(además de las dependencias obligatorias del paquete: `pkgload`,
-`testthat`, `DBI` y `duckdb`):
+To run the full integration reproducibly from the repository, with
+Docker or Podman and the test dependencies installed (in addition to the
+package’s required dependencies: `pkgload`, `testthat`, `DBI` and
+`duckdb`):
 
 ``` sh
 bash data-raw/probar-hapi.sh
 ```
 
-El script usa una imagen fijada por digest, abre un puerto aleatorio
-solo en localhost y elimina su propio contenedor al terminar, incluso si
-las pruebas fallan. Imprime la carpeta que conserva los registros, el
-resumen JSON y CSV, las omisiones y el entorno de R. La ejecución exige
-escritura, transacciones, terminología básica, Bulk Data y el nuevo
-recorrido SQL → FHIR → servidor → tabla; una omisión inesperada hace
-fallar la prueba. La variante de ValueSet en línea no admitida por HAPI
-queda registrada aparte. El workflow **Integracion HAPI** ejecuta este
-mismo script y conserva los resultados durante 14 días. En la primera
-ejecución puede descargar la imagen y la extensión JSON de DuckDB.
+The script uses an image pinned by digest, opens a random port on
+localhost only and removes its own container when it finishes, even if
+the tests fail. It prints the folder that keeps the logs, the JSON and
+CSV summary, the skips and the R environment. The run requires writes,
+transactions, basic terminology and Bulk Data and the SQL → FHIR →
+server → table round trip; an unexpected skip makes the test fail. The
+inline ValueSet variant that HAPI does not support is recorded
+separately. The **Integracion HAPI** workflow runs this same script and
+keeps the results for 14 days. On its first run it may download the
+image and DuckDB’s JSON extension.
 
-### Validación de SQL → FHIR contra perfiles R4
+### SQL → FHIR validation against R4 profiles
 
-El grupo obligatorio
-`SQL a FHIR, perfiles R4, referencias y retorno a tablas` usa un Patient
-y dos Observation ficticios obtenidos de consultas DuckDB con
-parámetros. Realiza estas comprobaciones:
+The required `SQL a FHIR, perfiles R4, referencias y retorno a tablas`
+group uses a fictional Patient and two Observations from parameterized
+DuckDB queries:
 
-1.  Construye y escribe los recursos conservando un decimal `72.00`.
-2.  Ejecuta `$validate` con los perfiles base explícitos
-    `http://hl7.org/fhir/StructureDefinition/Patient` y
+1.  Builds and writes the resources, preserving the decimal `72.00`.
+2.  Calls `$validate` with the explicit base profiles
+    `http://hl7.org/fhir/StructureDefinition/Patient` and
     `http://hl7.org/fhir/StructureDefinition/Observation`.
-3.  Guarda los recursos de prueba con sus identificadores y comprueba
-    que `Observation.subject.reference` apunta al Patient creado.
-4.  Envía un `gender` inválido y exige que el validador detecte el
+3.  Persists the test resources and checks that
+    `Observation.subject.reference` points to the created Patient.
+4.  Supplies an invalid `gender` and requires the validator to report an
     error.
-5.  Lee con `fhir_leer(..., como_recursos = TRUE)` y compara los
-    valores, referencias y límites decimales usando V8 y SQL nativo.
-6.  Elimina los recursos de prueba; el script elimina además su
-    contenedor.
+5.  Reads with `fhir_read(..., como_recursos = TRUE)` and compares
+    values, references and decimal boundaries in V8 and native SQL.
+6.  Deletes the test resources; the script also removes its own
+    container.
 
-El resumen incluye fallos, errores, advertencias, comprobaciones y
-razones de omisión. La política de aceptación impide aprobar si falta
-este grupo. Esta validación cubre perfiles **base R4**; los perfiles
-clínicos o nacionales del proyecto deben comprobarse expresamente con su
-URL canónica.
+The summary records failures, errors, warnings, assertions and skip
+reasons. Acceptance fails if this required group is missing. This covers
+**base R4 profiles**; clinical or national profiles need explicit checks
+against their canonical URLs.
 
-**Ensayo local de cierre R4:** integración aprobada con HAPI 8.12.0-2
-fijado por digest, **130 comprobaciones** y sin fallos, errores ni
-advertencias. Incluye las 16 originales de SQL → FHIR, las 20 de
-Encounter/Condition, las 38 de Immunization y las 10 del nuevo grupo del
-candidato R4. Se registraron las dos omisiones previstas (lectura
-pública y ValueSet en línea), y el contenedor se eliminó al finalizar.
-La [evidencia de integración de
-0.5.0.9000](https://github.com/f-slg/fhirviews/blob/main/data-raw/validacion-0.5.0.9000/cierre-r4/hapi/resumen.json)
-incluye cada grupo, los registros y el entorno de R en la misma carpeta.
-La [ejecución anterior de 120
-comprobaciones](https://github.com/f-slg/fhirviews/blob/main/data-raw/validacion-0.5.0.9000/immunization-hapi/resumen.json)
-se conserva como evidencia histórica. Ambas usan datos ficticios.
+**Local R4 milestone run:** integration passed with digest-pinned HAPI
+8.12.0-2, **130 assertions** and no failures, errors or warnings: the 16
+original SQL → FHIR checks, 20 Encounter/Condition checks, 38
+Immunization checks and 10 new candidate checks. The two expected skips
+(public-server reads and inline ValueSet validation) were recorded, and
+the container was removed. The [0.5.0.9000 integration
+evidence](https://github.com/f-slg/fhirviews/blob/main/data-raw/validacion-0.5.0.9000/cierre-r4/hapi/resumen.json)
+records each group, with logs and the R environment alongside it. The
+[previous 120-assertion
+run](https://github.com/f-slg/fhirviews/blob/main/data-raw/validacion-0.5.0.9000/immunization-hapi/resumen.json)
+is retained as historical evidence. Both use fictional data.
 
-El nuevo grupo obligatorio
-`Encounter y Condition desde SQL, perfiles R4 y referencias` construye
-Patient → Encounter → Condition con consultas DuckDB parametrizadas.
-Valida los perfiles base explícitos, guarda y lee los tres recursos y
-comprueba las referencias y las tablas en V8 y DuckDB. Sus controles
-negativos exigen que HAPI rechace un estado de Encounter y un código
-clínico de Condition inexistentes, además de un destino incorrecto con
-`Reference.type` explícito. En este servidor, la referencia literal
-incorrecta sin `Reference.type` no fue rechazada por `$validate`: por
-eso los ejemplos lo declaran y el mapeador comprueba además el tipo de
-la referencia literal.
+The required
+`Encounter y Condition desde SQL, perfiles R4 y referencias` group
+builds Patient → Encounter → Condition from bound DuckDB queries. It
+validates explicit base profiles, persists and reads the three
+resources, and checks references and V8/DuckDB tables. Negative controls
+require HAPI to reject invalid Encounter status and Condition clinical
+codes, and an incorrect reference target with explicit `Reference.type`.
+This server did not reject the wrong literal reference when
+`Reference.type` was absent: examples therefore declare it, and the
+mapper also checks identifiable types in literal references.
 
-El grupo obligatorio
-`Immunization desde SQL, perfil R4, dosis y referencias` añade dos
-eventos ficticios, con `occurrenceDateTime` y `occurrenceString`, número
-de dosis entero o textual y una cantidad `0.50`. Comprueba los perfiles
-base, Patient y Encounter referenciados, persistencia, lectura que
-conserva escala, comparación de tablas y la vista de catálogo en V8 y
-DuckDB. Exige que el validador rechace estado inválido, destino de
-paciente incorrecto con tipo explícito, comparador en SimpleQuantity y
-una entrada de educación que incumpla `imm-1`. La política de aceptación
-impide omitir este grupo.
+The required `Immunization desde SQL, perfil R4, dosis y referencias`
+group adds two fictional events with dateTime/string occurrence,
+integer/text dose number and a `0.50` quantity. It checks profiles,
+persisted Patient/Encounter references, scale-preserving reads,
+V8/DuckDB tables and the catalog view. Negative controls require the
+server to reject invalid status, an incorrect explicit patient type, a
+SimpleQuantity comparator and an education entry violating imm-1.
+Acceptance fails if this group is skipped.
 
-### SQL → FHIR con PostgreSQL y SQL Server
+### SQL → FHIR with PostgreSQL and SQL Server
 
-Además de las pruebas locales con DuckDB y SQLite, el script
-`data-raw/probar-sql-dbi.sh` ejecuta consultas contra **dos bases reales
-y aisladas**. Crea contenedores propios de PostgreSQL y SQL Server
-Developer, fijados por digest en `data-raw/postgres-image.txt` y
-`data-raw/sqlserver-image.txt`, y los elimina al finalizar. Publica
-puertos aleatorios solamente en localhost y usa credenciales aleatorias
-de un solo uso, que no escribe en los informes. Los datos son ficticios.
+In addition to local DuckDB and SQLite tests,
+`data-raw/probar-sql-dbi.sh` runs queries against **two real, isolated
+databases**. It creates its own PostgreSQL and SQL Server Developer
+containers, pinned by digest in `data-raw/postgres-image.txt` and
+`data-raw/sqlserver-image.txt`, and removes them on exit. Random ports
+are bound to localhost and random, single-use credentials are excluded
+from reports. All data is fictional.
 
-Requisitos: Docker o Podman, `openssl`, los paquetes R siguientes y un
-controlador **Microsoft ODBC Driver 18 for SQL Server** disponible para
-`odbc`. `RPostgres` requiere las bibliotecas de PostgreSQL y `odbc`,
-unixODBC. El script inicia SQL Server con `ACCEPT_EULA=Y` y edición
-Developer, para desarrollo y pruebas, conforme a las condiciones de la
-imagen de Microsoft.
+Requirements: Docker or Podman, `openssl`, the R packages below and a
+**Microsoft ODBC Driver 18 for SQL Server** available to `odbc`.
+`RPostgres` needs PostgreSQL libraries; `odbc` needs unixODBC. Running
+the script starts SQL Server with `ACCEPT_EULA=Y` and the Developer
+edition for development and testing under Microsoft’s image terms.
 
 ``` r
 
@@ -1613,425 +1563,413 @@ install.packages(c("DBI", "RPostgres", "odbc", "duckdb", "pkgload", "testthat"))
 ```
 
 ``` sh
-# Ejecutar desde la raíz del repositorio; la carpeta indicada debe ser nueva.
+# Run from the repository root; the output directory must be new.
 FHIRVIEWS_CONTENEDOR=podman bash data-raw/probar-sql-dbi.sh /tmp/fhirviews-sql-dbi
-# También se admite FHIRVIEWS_CONTENEDOR=docker.
+# FHIRVIEWS_CONTENEDOR=docker is also supported.
 ```
 
-`FHIRVIEWS_ODBC_DRIVER` permite indicar otro nombre registrado o la ruta
-absoluta de la biblioteca del controlador; por defecto usa
-`ODBC Driver 18 for SQL Server`. `FHIRVIEWS_SQL_ESPERA` ajusta la espera
-de conexión, en segundos, cuyo valor predeterminado es 120. La conexión
-de prueba ODBC cifra el tráfico y acepta el certificado del contenedor
-local; esa configuración corresponde a este ensayo aislado.
+`FHIRVIEWS_ODBC_DRIVER` can specify another registered driver name or an
+absolute library path; the default is `ODBC Driver 18 for SQL Server`.
+`FHIRVIEWS_SQL_ESPERA` sets the connection wait in seconds, defaulting
+to 120. The test ODBC connection uses encryption and trusts the local
+container’s certificate; this setting belongs to the isolated test
+environment.
 
-Cada base debe superar cinco grupos obligatorios:
+Each database must pass five required groups:
 
-1.  Tipos nativos: fechas `Date`, booleanos, tildes y claves BIGINT
-    mayores que `2^53`, extraídas como texto sin redondeo.
-2.  Construcción de Patient con nombres, fecha de nacimiento, estado
-    activo y omisión de valores SQL `NULL`.
-3.  Consultas con parámetros (`$1` en RPostgres; `?` en ODBC), cero
-    filas, texto con caracteres SQL y rechazo de identificadores
-    duplicados o códigos inválidos.
-4.  Construcción de Observation con referencias al paciente, fecha con
-    hora en UTC y un `DECIMAL(12,2)` extraído como texto para conservar
-    `72.00`. En SQL Server se convierte explícitamente `DATETIMEOFFSET`
-    a UTC y `DATETIME2` antes de leerlo como `POSIXct`.
-5.  Escritura y lectura NDJSON y comparación de valores y límites
-    decimales al regresar a tablas mediante V8 y DuckDB.
+1.  Native `Date` values, booleans, accented text and BIGINT keys above
+    `2^53`, read as text without rounding.
+2.  Patient construction with names, birth date, active status and
+    omitted SQL `NULL` values.
+3.  Bound parameters (`$1` for RPostgres; `?` for ODBC), zero rows, text
+    containing SQL characters, and rejected duplicate IDs or invalid
+    codes.
+4.  Observation construction with patient references, UTC timestamps and
+    a `DECIMAL(12,2)` read as text to preserve `72.00`. SQL Server
+    explicitly converts `DATETIMEOFFSET` to UTC and `DATETIME2` before
+    reading it as `POSIXct`.
+5.  NDJSON writing and reading and comparison of values and decimal
+    boundaries when projecting the resources to tables with V8 and
+    DuckDB.
 
-Las consultas y los `CAST` son específicos de cada base;
-[`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
-los ejecuta mediante DBI. La validación de perfiles base R4 se comprueba
-por separado en la integración HAPI descrita arriba.
+Queries and casts are specific to each database;
+[`fhir_from_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md)
+runs them through DBI. Base R4 profile validation is covered separately
+by the HAPI integration described above.
 
-**Resultado local del 14 de noviembre de 2026:** 72 comprobaciones
-aprobadas, sin fallos, errores, advertencias ni omisiones. Se probaron
-PostgreSQL 17.12 con RPostgres 1.4.10 y SQL Server 2022 CU27
-(16.0.4295.3) con `odbc` 1.7.2 y Microsoft ODBC 18.6.1.1. Ambos
-contenedores se eliminaron. La [evidencia
-DBI](https://github.com/f-slg/fhirviews/blob/main/data-raw/validacion-0.5.0.9000/sql-dbi/resumen.json)
-incluye las versiones y el resultado de cada grupo; la misma carpeta
-guarda los recursos de salida ficticios, los registros y el entorno de
-R. Las consultas ejecutables están en el script del repositorio.
+**Local result on 14 November 2026:** 72 passing assertions with no
+failures, errors, warnings or skips. Tested PostgreSQL 17.12 with
+RPostgres 1.4.10 and SQL Server 2022 CU27 (16.0.4295.3) with `odbc`
+1.7.2 and Microsoft ODBC 18.6.1.1. Both containers were removed. The
+[DBI
+evidence](https://github.com/f-slg/fhirviews/blob/main/data-raw/validacion-0.5.0.9000/sql-dbi/resumen.json)
+records versions and each group’s results; fictional output resources,
+logs and the R environment are kept alongside it. Executable queries are
+in the repository script.
 
-El workflow **Integracion SQL DBI** ejecuta el mismo ensayo y conserva
-sus resultados durante 14 días; exige los diez grupos y rechaza
-cualquier fallo, advertencia u omisión. Consulta la CI del commit que se
-vaya a publicar para comprobar también la matriz de R en Windows, macOS
-y Linux.
+The **Integracion SQL DBI** workflow runs the same procedure and retains
+its results for 14 days. All ten groups are required; any failure,
+warning or skip fails acceptance. Check the CI results for the commit
+being published to confirm its R coverage on Windows, macOS and Linux as
+well.
 
-### Secuencia de comprobación del candidato
+### Candidate check sequence
 
-La matriz de R-CMD-check prueba primero el paquete y después instala el
-archivo fuente construido en una biblioteca nueva. La aceptación se
-ejecuta en otro proceso R y comprueba la ruta de carga, la ayuda, las
-viñetas y el informe del perfil solicitado. Ambos perfiles exigen el
-recorrido de cinco tipos R4; el completo añade SQL parametrizado,
-comparación V8/DuckDB y recuperación transaccional.
+The R-CMD-check matrix first tests the package and then installs the
+built source archive in a new library. Acceptance runs in a separate R
+process and checks the load path, the help, the vignettes and the report
+for the requested profile. Both profiles require the five R4 types; the
+complete profile adds parameterised SQL, V8/DuckDB comparison and
+transactional recovery.
 
 ``` mermaid
 flowchart TD
-    A["Commit en GitHub"] --> B["R CMD build con viñetas"]
-    B --> C["R CMD check y pruebas del paquete"]
-    C --> D["Instalar el mismo tar.gz en una biblioteca nueva"]
-    D --> E["Proceso R independiente: verificar paquete y documentación"]
-    E --> F["Cinco tipos R4 y perfil básico o completo"]
-    F --> G{"Resultado técnico"}
-    G -->|"Sin errores ni advertencias"| H["Aprobado para ese perfil"]
-    G -->|"Advertencias"| I["Requiere revisión y salida distinta de cero"]
-    G -->|"Error"| J["No aprobado y salida distinta de cero"]
-    A --> K["Workflow HAPI: integración aislada"]
-    A --> L["Integración PostgreSQL y SQL Server"]
-    A --> P["pkgdown local; Pages en main"]
-    H --> T["Revisar todos los controles del mismo commit"]
+    A["Commit on GitHub"] --> B["R CMD build with vignettes"]
+    B --> C["R CMD check and package tests"]
+    C --> D["Install the same tar.gz in a new library"]
+    D --> E["Separate R process: check package and documentation"]
+    E --> F["Five R4 types and basic or complete profile"]
+    F --> G{"Technical result"}
+    G -->|"No errors or warnings"| H["Approved for that profile"]
+    G -->|"Warnings"| I["Needs review, non-zero exit"]
+    G -->|"Error"| J["Not approved, non-zero exit"]
+    A --> K["HAPI workflow: isolated integration"]
+    A --> L["PostgreSQL and SQL Server integration"]
+    A --> P["Local pkgdown; Pages on main"]
+    H --> T["Review all checks for the same commit"]
     K --> T
     L --> T
     P --> T
-    T --> M["Piloto externo con protocolo R4"]
-    M --> N["Resolver hallazgos y elegir versión estable"]
+    T --> M["External pilot with the R4 protocol"]
+    M --> N["Address findings and select a stable version"]
 ```
 
-Los informes de aceptación se guardan como artefactos `piloto-*` durante
-14 días. Una aprobación de un perfil básico no evalúa la recuperación
-con DuckDB; ese control queda como `no_evaluado`. Los workflows
-verifican el alcance declarado, y su resultado debe consultarse para el
-commit específico que se vaya a entregar.
+Acceptance reports are stored as `piloto-*` artifacts for 14 days.
+Approval of a basic profile does not evaluate recovery with DuckDB; that
+check is recorded as `no_evaluado` (not evaluated). The workflows verify
+the declared scope, and their result should be checked for the specific
+commit being delivered.
 
-## Rendimiento
+## Performance
 
-### Medición de la API Rust en 0.5.0.9002
+### Measuring the Rust API in 0.5.0.9002
 
-El [informe
-verificable](https://github.com/f-slg/fhirviews/tree/main/data-raw/validacion-0.5.0.9002)
-corresponde al paquete instalado desde el commit `8d6a122`, con bytecode
-R, Ubuntu 26.04.1, Intel i7-10750H, R 4.5.2 y Rust 1.75.0. Compara los
-siete mapas ficticios de `tests/testthat/helper-constructor-r4.R`: **126
-muestras**, 300 y 3.000 filas, tres repeticiones y orden aleatorio. Cada
-llamada produjo el mismo JSON exacto que la ruta R.
+The [verification
+report](https://github.com/f-slg/fhirviews/tree/main/data-raw/validacion-0.5.0.9002)
+uses the package installed with R bytecode from commit `8d6a122`, Ubuntu
+26.04.1, Intel i7-10750H, R 4.5.2 and Rust 1.75.0. It compares the seven
+fictitious mappings in `tests/testthat/helper-constructor-r4.R`: **126
+samples**, 300 and 3,000 rows, three repetitions and randomized order.
+Every call produced exactly the same JSON as the R path.
 
-La medición usó el binario GNU Linux compilado localmente. Los ZIP de
-distribución tienen pruebas funcionales separadas; estos tiempos no
-miden el binario musl ni los ejecutables Windows/macOS.
+The measurement used the locally compiled GNU Linux executable.
+Distribution ZIPs have separate functional tests; these timings do not
+measure the musl, Windows or macOS executables.
 
-Medianas para **3.000 filas**, en segundos:
+Medians for **3,000 rows**, in seconds:
 
-| Recurso          |  R (s) | R con plan (s) | Componente Rust (s) | R / Rust |
-|------------------|-------:|---------------:|--------------------:|---------:|
-| Condition        |  6,983 |          6,703 |               2,307 |    3,03× |
-| DiagnosticReport | 19,695 |         15,755 |               6,352 |    3,10× |
-| Encounter        |  8,666 |          5,500 |               2,642 |    3,28× |
-| Immunization     |  9,317 |          5,837 |               3,116 |    2,99× |
-| Observation      | 10,098 |          6,043 |               2,986 |    3,38× |
-| Patient          |  3,362 |          1,855 |               1,538 |    2,19× |
-| Specimen         |  9,564 |          6,382 |               3,447 |    2,77× |
+| Resource         |  R (s) | R with plan (s) | Rust component (s) | R / Rust |
+|------------------|-------:|----------------:|-------------------:|---------:|
+| Condition        |  6.983 |           6.703 |              2.307 |    3.03× |
+| DiagnosticReport | 19.695 |          15.755 |              6.352 |    3.10× |
+| Encounter        |  8.666 |           5.500 |              2.642 |    3.28× |
+| Immunization     |  9.317 |           5.837 |              3.116 |    2.99× |
+| Observation      | 10.098 |           6.043 |              2.986 |    3.38× |
+| Patient          |  3.362 |           1.855 |              1.538 |    2.19× |
+| Specimen         |  9.564 |           6.382 |              3.447 |    2.77× |
 
-En estos mapas y equipo, el componente fue entre **2,19 y 3,38 veces**
-más rápido que R público, y entre **1,21 y 2,91 veces** más rápido que
-el plan R experimental. Los mapas tienen estructuras distintas; las
-cifras no comparan la complejidad de los recursos ni prueban que se
-hayan agotado las mejoras R.
+For these maps and this machine, the component was **2.19–3.38 times**
+faster than public R and **1.21–2.91 times** faster than the
+experimental prepared R plan. The mappings have different structures;
+these numbers do not compare resource complexity or establish that R
+optimization has been exhausted.
 
-**Los lotes pequeños pueden favorecer R.** Para 300 Patient se midieron
-0,341 s con R, 0,166 s con el plan R y 0,437 s con el componente. El
-plan R experimental también fue más rápido que Rust en algunos otros
-lotes de 300. Por eso la selección es explícita y R sigue siendo la
-opción predeterminada; no hay un umbral automático de activación
-validado para otras cargas.
+**Small batches can favor R.** For 300 Patient rows, R took 0.341 s,
+prepared R 0.166 s and the component 0.437 s. Prepared R also
+outperformed Rust on some other 300-row batches. Selection is therefore
+explicit and R remains the default; no automatic activation threshold
+has been validated for other loads.
 
-La preparación del plan R experimental tardó 0,692 s y la primera
-llamada al componente, con tres Patient, 0,437 s; se registran aparte.
-Los tiempos por lote incluyen comprobación del binario, arranque,
-transporte temporal y lectura del plan. Se excluyen compilación,
-instalación, generación de filas/mapas, comparación del resultado y GC
-previo. Se guardan las muestras individuales, que muestran variación;
-tres repeticiones no constituyen un estudio general de rendimiento. No
-se midieron memoria de esta API, rendimiento en otros sistemas, perfiles
-clínicos, consultas SQL on FHIR ni Helios.
+Experimental R plan preparation took 0.692 s, and the component’s first
+call with three Patient resources took 0.437 s; these are recorded
+separately. Per-batch times include executable checks, startup,
+temporary-file transport and plan parsing. Compilation, installation,
+input/map creation, result comparison and prior GC are excluded.
+Individual samples are retained and show variation; three repetitions do
+not constitute a general performance study. This measurement does not
+cover memory, performance on other systems, clinical profiles, SQL on
+FHIR queries or Helios.
 
-El archivo fuente comprobado pasó `R CMD check --as-cran --no-manual`
-con **0 errores, 0 advertencias y 1 nota por la numeración de
-desarrollo**. Las diez comprobaciones CI del código pasaron: cinco
-configuraciones R, componente Rust en tres plataformas, HAPI y SQL DBI.
-Cada plataforma ejecutó 286 comprobaciones dirigidas y los 587 controles
-del laboratorio; el núcleo incluye 12 pruebas nativas. Los resultados y
-los SHA-256 quedan conservados junto al script
-[medir-componente-rust.R](https://github.com/f-slg/fhirviews/blob/main/data-raw/medir-componente-rust.R).
+The checked source archive passed `R CMD check --as-cran --no-manual`
+with **0 errors, 0 warnings and 1 note for the development version
+numbering**. All ten code CI checks passed: five R configurations, the
+Rust component on three platforms, HAPI and SQL DBI. Each platform ran
+286 targeted checks and the 587 laboratory checks; the Rust core has 12
+native tests. Results and SHA-256 hashes are retained with the
+[measurement
+script](https://github.com/f-slg/fhirviews/blob/main/data-raw/medir-componente-rust.R).
 
-Laboratorio histórico Rust de 0.5.0.9000
+Historical Rust laboratory for 0.5.0.9000
 
-### Evaluación experimental de Rust
+### Experimental Rust evaluation
 
-El constructor público utiliza R por defecto; desde 0.5.0.9002 puede
-seleccionar el componente CLI descrito arriba. El [laboratorio
-Rust](https://github.com/f-slg/fhirviews/tree/main/data-raw/experimento-rust)
-queda fuera del paquete instalado. Sus mediciones de referencia usan
-**0.5.0.9000**, Ubuntu 26.04.1, R 4.5.2, Rust 1.75.0 e Intel i7-10750H;
-son anteriores a 0.5.0.9001. Medianas para 3.000 filas, tres
-repeticiones por método:
+The public constructor uses R by default; from 0.5.0.9002 it can select
+the CLI component described above. The [Rust
+laboratory](https://github.com/f-slg/fhirviews/tree/main/data-raw/experimento-rust)
+is outside the installed package. Its baseline measurements use
+**0.5.0.9000**, Ubuntu 26.04.1, R 4.5.2, Rust 1.75.0 and Intel
+i7-10750H; they predate 0.5.0.9001. Medians for 3,000 rows, three
+repeats per method:
 
-| Recurso      | R actual (s) | R con plan (s) | R + Rust (s) | R actual / Rust |
-|--------------|-------------:|---------------:|-------------:|----------------:|
-| Patient      |        6,031 |          3,444 |        2,856 |           2,11× |
-| Encounter    |       12,231 |          7,988 |        2,748 |           4,45× |
-| Condition    |       13,753 |          8,888 |        3,153 |           4,36× |
-| Observation  |       10,904 |          5,891 |        2,553 |           4,27× |
-| Immunization |       11,799 |          7,173 |        3,052 |           3,87× |
+| Resource     | Current R (s) | R with plan (s) | R + Rust (s) | Current R / Rust |
+|--------------|--------------:|----------------:|-------------:|-----------------:|
+| Patient      |         6.031 |           3.444 |        2.856 |            2.11× |
+| Encounter    |        12.231 |           7.988 |        2.748 |            4.45× |
+| Condition    |        13.753 |           8.888 |        3.153 |            4.36× |
+| Observation  |        10.904 |           5.891 |        2.553 |            4.27× |
+| Immunization |        11.799 |           7.173 |        3.052 |            3.87× |
 
-Las 90 muestras contrastan JSON exacto en cada lote e incluyen arranque
-de Rust, lectura del plan y transporte temporal. La preparación común es
-de 0,52 s. Frente al plan R, Rust fue entre 1,21 y 2,91 veces más rápido
-en este equipo. En una ejecución separada con 3.000 Immunization, la
-suma RSS muestreada fue de 170,2 MiB (R), 184,1 MiB (plan R) y 192,6 MiB
-(Rust); puede contar páginas compartidas dos veces. Estas medidas Linux
-no demuestran ahorro de memoria.
+The 90 timing samples compare exact JSON for every batch and include
+Rust startup, plan parsing and temporary-file transport. Shared setup is
+0.52 s. Against the R plan, Rust was 1.21–2.91 times faster on this
+machine. In one separate 3,000-Immunization run, sampled summed RSS was
+170.2 MiB (current R), 184.1 MiB (R plan) and 192.6 MiB (Rust); shared
+pages can be counted twice. These Linux measurements do not establish
+memory savings.
 
-Pasaron siete tests Rust y 587 controles diferenciales en Windows, macOS
-y Linux. La CI contrasta también la paridad con desarrollos posteriores.
-La API CLI de 0.5.0.9002 conserva diagnósticos R completos y respaldo
-explícito; un enlace nativo, su ABI/toolchain y distribución dentro del
-paquete serían trabajo adicional. Consulta [resultados, hashes y
-reproducción](https://github.com/f-slg/fhirviews/blob/main/data-raw/experimento-rust/README.md).
+Seven Rust tests and 587 differential checks passed on Windows, macOS
+and Linux. CI also checks parity against later development versions. The
+0.5.0.9002 CLI API retains complete R diagnostics and explicit fallback;
+native linking, its ABI/toolchain and distribution inside the R package
+would require additional work. See [results, hashes and
+reproduction](https://github.com/f-slg/fhirviews/blob/main/data-raw/experimento-rust/README.md).
 
-Mediciones históricas de motores y comparación con fhircrackr
+Historical engine benchmarks and fhircrackr comparison
 
-### Mediciones anteriores de V8 y DuckDB
+### Earlier V8 and DuckDB measurements
 
-Las mediciones de esta sección son anteriores a los cambios de precisión
-de 0.5.0.9000; no se han vuelto a medir con esta versión de desarrollo.
+The measurements below predate the precision changes in 0.5.0.9000 and
+have not been repeated with this development version.
 
-La siguiente medición compara ambos motores con pacientes sintéticos y
-una vista que incluye `where`, cuatro columnas y `forEach` sobre `name`.
+The following measurement compares both engines with synthetic patients
+and a view that includes `where`, four columns and `forEach` over
+`name`.
 
-![Tiempos medidos para convertir NDJSON en tablas: comparación de V8 y
-DuckDB según el número de
-pacientes](reference/figures/README-rendimiento.png)
+![Measured times to turn NDJSON into tables: V8 and DuckDB compared by
+number of patients](reference/figures/README-rendimiento.png)
 
-| Pacientes |     Filas | Motor V8 | Motor DuckDB | Veces más rápido |
-|----------:|----------:|---------:|-------------:|-----------------:|
-|    10 000 |    17 824 |    2,3 s |       0,22 s |               11 |
-|    50 000 |    89 128 |   11,0 s |       0,92 s |               12 |
-|   100 000 |   178 062 |   23,2 s |       1,18 s |               20 |
-|   250 000 |   444 912 |   58,9 s |       1,56 s |               38 |
-| 1 000 000 | 1 780 958 |        — |        5,8 s |                — |
+|  Patients |      Rows | V8 engine | DuckDB engine | Times faster |
+|----------:|----------:|----------:|--------------:|-------------:|
+|    10,000 |    17,824 |     2.3 s |        0.22 s |           11 |
+|    50,000 |    89,128 |    11.0 s |        0.92 s |           12 |
+|   100,000 |   178,062 |    23.2 s |        1.18 s |           20 |
+|   250,000 |   444,912 |    58.9 s |        1.56 s |           38 |
+| 1,000,000 | 1,780,958 |         — |         5.8 s |            — |
 
-Tiempo de punta a punta, desde el archivo NDJSON hasta el `data.frame`,
-con pacientes sintéticos y una vista con `where`, cuatro columnas y
-`forEach` sobre `name` (`data-raw/motor-duckdb.R`; Linux, 8 núcleos, R
-4.5.2, duckdb 1.5.6).
+End-to-end time, from the NDJSON file to the `data.frame`, with
+synthetic patients and a view with `where`, four columns and `forEach`
+over `name` (`data-raw/motor-duckdb.R`; Linux, 8 cores, R 4.5.2, duckdb
+1.5.6).
 
-Son resultados de ese equipo y esa vista, no una garantía de
-rendimiento. La expansión de colecciones, el tamaño del resultado, el
-disco y la memoria pueden cambiar el comportamiento. El script
-reproducible está en
+These are results for that machine and that view, not a performance
+guarantee. Collection expansion, result size, disk and memory can change
+the behaviour. The reproducible script is in
 [`data-raw/motor-duckdb.R`](https://github.com/f-slg/fhirviews/blob/main/data-raw/motor-duckdb.R).
 
-### Comparación con fhircrackr
+### Comparison with fhircrackr
 
-[fhircrackr](https://CRAN.R-project.org/package=fhircrackr) es un
-paquete de CRAN para aplanar recursos FHIR en R. Describe las columnas
-con XPath sobre Bundles XML y expande las colecciones con `fhir_melt()`.
-La comparación obtiene **la misma tabla** con ambos paquetes: filtro por
-fecha, cuatro columnas por paciente y una fila por nombre. Antes de
-medir, el script comprueba que los tres resultados sean idénticos.
+[fhircrackr](https://CRAN.R-project.org/package=fhircrackr) is a CRAN
+package for flattening FHIR resources in R. It describes columns with
+XPath over XML Bundles and expands collections with `fhir_melt()`. The
+comparison produces **the same table** with both packages: a date
+filter, four columns per patient and one row per name. Before timing,
+the script checks that the three results are identical.
 
-| Pacientes | Filas | fhircrackr 2.4.0 · 1 núcleo | fhircrackr 2.4.0 · 8 núcleos | fhirviews · V8 | fhirviews · DuckDB |
+| Patients | Rows | fhircrackr 2.4.0 · 1 core | fhircrackr 2.4.0 · 8 cores | fhirviews · V8 | fhirviews · DuckDB |
 |---:|---:|---:|---:|---:|---:|
-| 1 000 | 1 752 | 0,56 s | 0,35 s | 0,16 s | 0,10 s |
-| 10 000 | 17 824 | 4,4 s | 1,6 s | 1,3 s | 0,18 s |
-| 50 000 | 89 180 | 25,1 s | 6,9 s | 7,2 s | 0,60 s |
-| 100 000 | 178 316 | 48,5 s | 15,8 s | 15,4 s | 1,11 s |
+| 1,000 | 1,752 | 0.56 s | 0.35 s | 0.16 s | 0.10 s |
+| 10,000 | 17,824 | 4.4 s | 1.6 s | 1.3 s | 0.18 s |
+| 50,000 | 89,180 | 25.1 s | 6.9 s | 7.2 s | 0.60 s |
+| 100,000 | 178,316 | 48.5 s | 15.8 s | 15.4 s | 1.11 s |
 
-Tiempo de punta a punta, desde los archivos hasta el `data.frame`,
-mediana de tres corridas. Cada paquete lee su formato natural: NDJSON en
-fhirviews y Bundles XML de 500 recursos en fhircrackr. Con los datos ya
-en memoria, solo la transformación, el motor V8 es entre 4 y 5 veces más
-rápido que `fhir_crack()` + `fhir_melt()`.
+End-to-end time, from the files to the `data.frame`, median of three
+runs. Each package reads its natural format: NDJSON in fhirviews and XML
+Bundles of 500 resources in fhircrackr. With the data already in memory,
+transformation only, the V8 engine is 4 to 5 times faster than
+`fhir_crack()` + `fhir_melt()`.
 
-Cómo leer estos números:
+How to read these numbers:
 
-- El motor V8 usa un solo núcleo. Frente a fhircrackr con un núcleo es
-  unas **3 veces más rápido**; con `ncores = 8`, fhircrackr alcanza
-  tiempos similares a los de V8. DuckDB usa todos los núcleos
-  disponibles, de modo que su ventaja combina el motor con el
-  paralelismo.
-- Se usó un solo tipo de recurso (`Patient`) sintético y sencillo, en un
-  solo equipo (Linux, 12 núcleos, R 4.5.2, duckdb 2.0.0). Con recursos
-  más anidados el resultado puede cambiar.
-- En fhirviews la extracción es un `ViewDefinition` estándar y portable.
-  En fhircrackr, el filtro por fecha y la numeración de los nombres se
-  hacen en R después de `fhir_crack()`, porque XPath 1.0 no compara
-  fechas.
+- The V8 engine uses a single core. Compared with fhircrackr on one core
+  it is about **3 times faster**; with `ncores = 8`, fhircrackr reaches
+  times similar to V8. DuckDB uses all available cores, so its advantage
+  combines the engine with parallelism.
+- A single, simple synthetic resource type (`Patient`) was used, on a
+  single machine (Linux, 12 cores, R 4.5.2, duckdb 2.0.0). With more
+  deeply nested resources the result may differ.
+- In fhirviews the extraction is a standard, portable `ViewDefinition`.
+  In fhircrackr, the date filter and the numbering of names are done in
+  R after `fhir_crack()`, because XPath 1.0 cannot compare dates.
 
-El script reproducible está en
-[`data-raw/benchmark-fhircrackr.R`](https://github.com/f-slg/fhirviews/blob/main/data-raw/benchmark-fhircrackr.R)
-y los resultados en
+The reproducible script is
+[`data-raw/benchmark-fhircrackr.R`](https://github.com/f-slg/fhirviews/blob/main/data-raw/benchmark-fhircrackr.R),
+and the results are in
 [`data-raw/benchmark-fhircrackr.csv`](https://github.com/f-slg/fhirviews/blob/main/data-raw/benchmark-fhircrackr.csv)
-(un núcleo) y
+(one core) and
 [`data-raw/benchmark-fhircrackr-ncores8.csv`](https://github.com/f-slg/fhirviews/blob/main/data-raw/benchmark-fhircrackr-ncores8.csv)
-(ocho núcleos).
+(eight cores).
 
-#### Un recurso más anidado: Observation
+#### A more nested resource: Observation
 
-La misma comparación con 100 000 `Observation` más complejas: dos
-codificaciones por recurso que hay que filtrar por sistema, elementos de
-elección (`effective[x]`, `value[x]`), la referencia al paciente y una
-fila por componente de la presión arterial (`forEachOrNull`).
+The same comparison with 100,000 more complex `Observation` resources:
+two codings per resource that must be filtered by system, choice
+elements (`effective[x]`, `value[x]`), the patient reference and one row
+per blood pressure component (`forEachOrNull`).
 
-| Observaciones | Filas | fhircrackr · 1 núcleo | fhircrackr · 8 núcleos | fhirviews · V8 | fhirviews · DuckDB |
+| Observations | Rows | fhircrackr · 1 core | fhircrackr · 8 cores | fhirviews · V8 | fhirviews · DuckDB |
 |---:|---:|---:|---:|---:|---:|
-| 1 000 | 1 274 | 0,44 s | 0,32 s | 0,18 s | 0,07 s |
-| 10 000 | 12 639 | 4,1 s | 1,6 s | 1,6 s | 0,18 s |
-| 50 000 | 63 059 | 20,8 s | 7,2 s | 8,4 s | 0,72 s |
-| 100 000 | 125 578 | 44,0 s | sin memoria | 17,6 s | 1,42 s |
+| 1,000 | 1,274 | 0.44 s | 0.32 s | 0.18 s | 0.07 s |
+| 10,000 | 12,639 | 4.1 s | 1.6 s | 1.6 s | 0.18 s |
+| 50,000 | 63,059 | 20.8 s | 7.2 s | 8.4 s | 0.72 s |
+| 100,000 | 125,578 | 44.0 s | out of memory | 17.6 s | 1.42 s |
 
-El resultado se mantiene con un núcleo: V8 es unas 2,5 veces más rápido
-que fhircrackr. Con ocho núcleos, fhircrackr iguala a V8 o lo supera
-ligeramente, pero cada proceso paralelo copia los datos: con 100 000
-observaciones los ocho procesos superaron los 14 GB de memoria del
-equipo y el sistema los detuvo. V8 y DuckDB procesaron ese tamaño sin
-problemas.
+The result holds on one core: V8 is about 2.5 times faster than
+fhircrackr. With eight cores, fhircrackr matches V8 or is slightly
+faster, but each parallel process copies the data: with 100,000
+observations the eight processes exceeded the machine’s 14 GB of memory
+and the system stopped them. V8 and DuckDB handled that size without
+problems.
 
 Script:
 [`data-raw/benchmark-fhircrackr-observation.R`](https://github.com/f-slg/fhirviews/blob/main/data-raw/benchmark-fhircrackr-observation.R).
 
-## Alcance y límites
+## Scope and limitations
 
-- **FHIR R4 y JSON.** El modelo incluido es R4; no se declara
-  compatibilidad con R5 ni con recursos XML.
-- **FHIRPath.** La evaluación ocurre en V8. La resolución remota con
-  `resolve()` está desactivada; las consultas de terminología se
-  realizan con las funciones `tx_*` antes de ejecutar la vista.
-- **Precisión y fechas.** La evaluación y salida JSON/NDJSON conservan
-  los literales decimales de la fuente original. Las columnas numéricas
-  ordinarias de R no conservan su escala; modificar recursos descarta su
-  fuente JSON. Las fechas quedan como texto ISO 8601 para admitir `2025`
-  o `2025-03`.
-- **Memoria y esquema.**
-  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md)
-  reúne el resultado en memoria; el procesamiento por bloques requiere
-  que tu función gestione la salida. Los avisos de conversión de tipos
-  deben revisarse antes de persistir datos.
-- **DuckDB experimental.** El traductor SQL cubre un subconjunto de
-  FHIRPath. Contrasta tus vistas con V8 antes de llevarlas a gran
-  escala.
-- **Capacidades del servidor.** SMART, `$validate`, terminología y
-  `$export` dependen de la configuración y los permisos del servidor
-  conectado.
+- **FHIR R4 and JSON.** The bundled model is R4; compatibility with R5
+  or with XML resources is not claimed.
+- **FHIRPath.** Evaluation happens in V8. Remote resolution with
+  `resolve()` is disabled; terminology lookups are done with the `tx_*`
+  functions before the view runs.
+- **Precision and dates.** Evaluation and JSON/NDJSON output preserve
+  decimal literals from the original source. Ordinary R numeric columns
+  do not retain their scale; editing resources discards their original
+  JSON source. Dates stay as ISO 8601 text to allow partial values such
+  as `2025` or `2025-03`.
+- **Memory and schema.**
+  [`view_run()`](https://f-slg.github.io/fhirviews/reference/view_run.md)
+  collects the result in memory; block-wise processing requires your
+  function to handle the output. Type conversion warnings should be
+  reviewed before persisting data.
+- **Experimental DuckDB.** The SQL translator covers a subset of
+  FHIRPath. Check your views against V8 before running them at scale.
+- **Server capabilities.** SMART, `$validate`, terminology and `$export`
+  depend on the configuration and permissions of the connected server.
 
-Las propuestas y su seguimiento están en [GitHub
+Proposals and their tracking are in [GitHub
 Issues](https://github.com/f-slg/fhirviews/issues).
 
-## Estabilización de R4
+## Stabilising R4
 
-La próxima entrega consolidará **FHIR R4 4.0.1** con un alcance
-explícito. El candidato del piloto es `0.5.0.9003`; el kit actualizado
-entrega ese mismo archivo y prueba por separado el ejemplo de
-laboratorio. El archivo Zenodo de `0.5.0.9000` tiene un DOI propio, que
-no se transfiere al candidato. Preparar el candidato no publica un
-lanzamiento ni emite otro DOI.
+The current priority is to consolidate **FHIR R4 4.0.1** before
+federation or R4/R6 conversion. The updated pilot candidate is
+`0.5.0.9003`. The kit’s historical acceptance control covers six
+fictitious resources across five types; a separate full-level task,
+required under seven-type scope, runs the Specimen and DiagnosticReport
+laboratory example. Verifying a candidate does not publish a release,
+change its version or issue a DOI.
 
-| Componente | Alcance del cierre R4 |
+| Component | Scope of the R4 milestone |
 |----|----|
-| Cliente y vistas V8 | Recursos R4, paginación, autenticación y operaciones según las capacidades del servidor. |
-| Construcción desde tablas o DBI | Siete tipos: `Patient`, `Observation`, `Encounter`, `Condition`, `Immunization`, `Specimen` y `DiagnosticReport`; una fila por recurso y mapeos explícitos. |
-| Validación local | Tipos, cardinalidades, elecciones, fechas, destinos y bindings requeridos enumerables. Los controles léxicos de `code` y URI siguen las [reglas de primitivos R4](https://hl7.org/fhir/R4/datatypes.html#primitive). |
-| Perfiles y terminología | HAPI comprueba perfiles base; perfiles del proyecto, invariantes y terminología externa se contrastan con su entorno acordado. |
-| Motor DuckDB | Conserva la etiqueta experimental y el subconjunto FHIRPath documentado; se compara con V8. |
-| Componente Rust | API opcional mediante CLI externa, con respaldo R explícito. Ejecutable y distribución nativa independientes del paquete R. |
-| Otros recursos desde SQL | Medicamentos y actores se incorporarán por grupos. La lectura y las vistas pueden trabajar con otros recursos R4. |
-| Federación y otras versiones | Consultas conjuntas entre servidores y conversión R4/R6 pendientes; no hay una API multiversión habilitada. |
+| Client and V8 views | R4 resources and operations supported by the connected server. |
+| Construction from tables or DBI | Seven types: Patient, Observation, Encounter, Condition, Immunization, Specimen and DiagnosticReport; one row per resource, explicit mappings. |
+| Local validation | Types, cardinalities, choices, dates, Reference targets and enumerable required bindings. Code permits only single internal spaces; URI, URL and canonical reject whitespace, including Unicode separators, following the [R4 primitive rules](https://hl7.org/fhir/R4/datatypes.html#primitive). Values are rejected rather than altered. |
+| Profiles and terminology | HAPI checks base profiles; project profiles, invariants and external terminology require the agreed environment. |
+| DuckDB engine | Remains experimental, with the documented FHIRPath subset and comparison against V8. |
+| Rust component | Optional external CLI, with explicit R fallback. Executable distribution and native linking remain separate from the R package. |
+| Additional resources and versions | Medication and actor constructors, server federation and R4/R6 conversion remain pending. No multiversion API is enabled. |
 
-El cierre técnico exige que el **mismo archivo fuente** se instale y
-apruebe en una biblioteca nueva, con ayuda, viñetas y ejemplos
-incluidos. El control instalado `r4_cinco_recursos` del candidato
-`r4_cinco_recursos` construye seis recursos ficticios: un Patient, un
-Encounter, un Condition, un Observation y dos Immunization. En ambos
-perfiles comprueba:
+Both acceptance profiles of the pilot require `r4_cinco_recursos`: six
+fictitious resources of five types, including two Immunization records.
+It checks references, false booleans, missing optional objects, date and
+dose choices, JSON/NDJSON round trips and the five V8 views. Decimal
+literals `72.00` and `0.50` retain their lower boundaries `71.995` and
+`0.495`. Five invalid cases must be rejected: missing required subject,
+duplicate ids, invalid status, missing patient and a prohibited
+SimpleQuantity comparator.
 
-- Referencias a Patient y Encounter, booleanos falsos y ausencia
-  completa de los objetos opcionales cuando faltan sus datos.
-- Fecha válida de nacimiento, las dos variantes de `occurrence[x]` y las
-  dos de `doseNumber[x]`, sin rellenar las variantes ausentes.
-- Literales `72.00` y `0.50` en JSON y NDJSON, límites inferiores
-  `71.995` y `0.495`, y regreso a las cinco tablas con V8.
-- Rechazo de cinco casos: sujeto obligatorio ausente, ids duplicados,
-  estado inválido, paciente ausente y comparador prohibido en
-  SimpleQuantity.
+The complete profile builds through parameterised DBI/DuckDB queries and
+checks all five views with the SQL engine. A mandatory HAPI group
+validates the exact six JSON resources against their base profiles and
+rejects an altered Patient. The separate R09/F09 task, required for
+seven-type scope and excluded with a reason for core scope, runs the
+installed laboratory example for Patient, Specimen, two Observations and
+DiagnosticReport, including variable result references and V8/DuckDB
+comparison. PostgreSQL and SQL Server integration continues to check
+native database types.
 
-El perfil `completo` construye los recursos del control mediante
-consultas parametrizadas DBI/DuckDB y compara las cinco vistas con el
-motor SQL. La tarea R09/F09, obligatoria en alcance siete y excluida con
-motivo en núcleo, ejecuta `examples/laboratorio-r4.R`, que construye
-Specimen y DiagnosticReport con referencias repetibles y compara
-V8/DuckDB. El grupo obligatorio HAPI valida los recursos del control
-contra perfiles base; las integraciones PostgreSQL y SQL Server
-comprueban sus controladores y tipos.
+An external participant must install the exact tested candidate,
+interpret the results, change a view, compare it with NDJSON and repeat
+the agreed tasks.
+[`PILOTO-R4.md`](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md),
+included in the updated kit, provides the protocol in English, with
+matching Spanish materials. Automated reports retain
+`validacion_usuario_externo = pendiente`; the local trial marks profile
+validation as unevaluated, with HAPI evidence recorded separately.
 
-La **evaluación externa** requiere que otra persona instale el
-candidato, explique los resultados, modifique una vista, contraste el
-NDJSON y repita las tareas. El protocolo
-[PILOTO-R4.md](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.md)
-incluye tareas, referencias y criterios de cierre. Los informes
-automáticos dejan `validacion_usuario_externo = pendiente` hasta
-documentar esa evaluación aparte. El ensayo local marca la validación de
-perfiles como no evaluada; HAPI aporta su evidencia independiente, y los
-perfiles propios requieren otra comprobación.
+After addressing the pilot findings, select the stable version and
+artifact. The earlier 0.5.0.9000 archive has a verified DOI and author
+ORCID; the 0.5.0.9003 candidate has separate citation metadata. Later
+work will address federation between R4 servers, followed by
+resource-specific R4/R6 adapters and export. Rust has an optional CLI
+interface and separately built and consumer-tested platform ZIPs. Native
+integration within the R package remains separate work. Historical
+timings belong to their frozen laboratory commit; the current public API
+has its own measurement report.
 
-Después del piloto y de corregir sus hallazgos se fijará la versión
-estable y su artefacto. El archivo anterior 0.5.0.9000 conserva su DOI y
-el ORCID del autor; el candidato 0.5.0.9003 mantiene metadatos de cita
-separados. El orden posterior será federación entre servidores R4 y,
-después, adaptadores y exportación R4/R6 por recurso. Rust dispone de
-una interfaz CLI opcional; los ZIP por plataforma tienen su propia
-compilación y prueba de consumo. La integración nativa dentro del
-paquete R sigue siendo un trabajo separado.
+## Remaining work and priorities
 
-## Pendientes y orden de trabajo
+Automated tests, the Zenodo archive and the Rust laboratory have
+recorded evidence. The following work remains:
 
-Las pruebas automáticas, el archivo Zenodo y el laboratorio Rust ya
-tienen evidencia. Las siguientes tareas requieren trabajo adicional:
-
-| Prioridad | Pendiente | Criterio para cerrarlo |
+| Priority | Task | Completion criterion |
 |----|----|----|
-| 1 | **Piloto externo R4** | Una persona ajena al desarrollo instala el candidato identificado, repite las tareas y registra comprensión, ayuda y hallazgos con el [protocolo R4](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.md). La CI no sustituye esa evaluación. |
-| 2 | **Entrega estable del alcance R4** | Resolver los hallazgos, elegir versión y artefacto, comprobar ese mismo archivo y verificar su cita. La publicación en CRAN sigue su propio proceso. |
-| 3 | **Evaluación adicional de Rust** | La API, el respaldo R y los ZIP para cuatro plataformas disponen de pruebas separadas. Falta evaluar otras cargas, equipos y memoria. Las mediciones existentes usaron el binario GNU Linux; no acreditan el rendimiento de los nuevos ZIP. Un enlace nativo dentro del paquete exigiría revisar ABI, toolchains, vendoring y licencias para CRAN. |
-| 4 | **Más constructores R4** | `Specimen` y `DiagnosticReport` ya están incorporados. Siguen medicamentos y actores según las fuentes; cada grupo necesita metadatos, colecciones, referencias y retorno SQL → FHIR → perfiles → tablas. |
-| 5 | **Federación entre servidores R4** | Conservar origen y procedencia, distinguir ids repetidos entre servidores, revisar referencias y contrastar las consultas conjuntas. |
-| 6 | **Adaptadores R4/R6** | Elegir recursos y reglas por versión, conservar el original y documentar pérdidas o campos sin equivalencia antes de exportar. |
+| 1 | **External R4 pilot** | An independent participant installs the identified candidate, repeats the tasks and records understanding, assistance and findings using the [R4 protocol](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md). CI does not replace this assessment. |
+| 2 | **Stable R4 delivery** | Address findings, select the version and artifact, check that exact archive and verify its citation. CRAN publication follows its own process. |
+| 3 | **Further Rust evaluation** | The API, R fallback and ZIPs for four platforms have separate tests. Evaluate other loads, machines and memory. Existing API timings used the GNU Linux executable and do not measure the new ZIPs. Native linking within the R package would require separate ABI, toolchain, vendoring and licence work. |
+| 4 | **More R4 constructors** | `Specimen` and `DiagnosticReport` are included. Medication and actor resources follow as needed; each group needs metadata, collections, references and a SQL → FHIR → profiles → tables round trip. |
+| 5 | **Federation across R4 servers** | Preserve origin and provenance, distinguish repeated ids across servers, review references and compare joint queries. |
+| 6 | **R4/R6 adapters** | Select resources and version-specific rules, preserve originals and document losses or unmapped fields before export. |
 
-La nueva vista `alergias` amplía la extracción de
-**AllergyIntolerance**; la construcción SQL → FHIR admite siete tipos.
-La lectura de alergias no acredita un nuevo conversor ni sustituye la
-validación de perfiles.
+The new `allergies` view extends **AllergyIntolerance** extraction; SQL
+→ FHIR construction supports seven types. An allergy view does not
+enable another constructor or replace profile validation.
 
-## Piloto y documentación local
+## Pilot and local documentation
 
-### Protocolo actual para el cierre R4
+### Current R4 protocol
 
-**[Descargar el kit externo R4
+**[Download the external R4 pilot kit
 ZIP](https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-r4-v2.zip)**
-· [SHA-256 del
-ZIP](https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-r4-v2.zip.sha256)
+· [ZIP
+SHA-256](https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-r4-v2.zip.sha256)
 
-El kit incluye el **paquete comprobado 0.5.0.9003**, su identidad, un
-lanzador, protocolos R/FHIR y un formulario local en **español e
-inglés**. El protocolo **2.1** distingue perfil de persona, nivel
-técnico y alcance núcleo/siete. Cada perfil tiene nueve tareas
-diferentes, preguntas de comprensión, criterios observables, evidencia,
-ayuda, tiempos activos/esperas y repetición por tarea. El alcance siete
-exige completo y laboratorio R09/F09; núcleo lo excluye expresamente. La
-autonomía se limita a tareas repetidas sin ayuda y con evidencia.
-[Evaluación
-detallada](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.md)
+Protocol **2.1** provides **English and Spanish** guides and a bilingual
+form. It separates participant profile, technical level and core/seven
+scope. Each profile has nine different tasks with understanding
+questions, observable criteria, evidence, assistance, active/wait times
+and per-task repetition. Seven-type scope requires full level and
+laboratory R09/F09; core excludes it explicitly. Independence is limited
+to evidenced unassisted task repeats. [Detailed
+evaluation](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.en.md)
 ·
-[English](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.en.md).
-Conserva las fichas 2.0 con su kit y hash: no se importan en 2.1.
+[Español](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.md).
+Retain 2.0 records with their original kit/hash; they cannot be imported
+into 2.1.
 
-Extrae todo el ZIP y abre R desde esa carpeta. Instala las dependencias
-indicadas en `LEEME.md` y ejecuta:
+The kit includes the **checked 0.5.0.9003 package**, its identity, a
+launcher, R/FHIR protocols and a local bilingual form. Materials are
+available in English and Spanish. Extract the entire ZIP and open R in
+that folder. Install the dependencies listed in `LEEME.en.md`, then run:
 
 ``` r
 
@@ -2040,27 +1978,28 @@ iniciar_piloto("basico", "sesion-P01-intento01")
 abrir_sesion("sesion-P01-intento01")
 ```
 
-El lanzador verifica el archivo antes de instalarlo en una biblioteca
-aislada. Completo añade DBI/DuckDB y requiere R \>= 4.2 en este kit;
-básico usa R \>= 4.1. El formulario conserva fichas separadas, tareas,
-ayudas e incidencias, y exporta JSON/CSV/texto. No ejecuta R ni envía
-resultados. La comprobación técnica deja pendientes las tareas humanas y
-la decisión de cierre. Las [instrucciones del
-kit](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/LEEME.md)
-son la guía detallada para participantes: explican cómo comprobar la
-descarga, elegir perfil y nivel técnico, ejecutar y repetir tareas,
-interpretar los cinco controles, exportar fichas y compartir evidencia
-con privacidad. Los [protocolos de perfil R y
-FHIR](https://github.com/f-slg/fhirviews/tree/main/data-raw/piloto-r4-v2)
-describen las tareas individuales. El formulario y el lanzador son
-herramientas distintas: uno registra la sesión; el otro instala y
-ejecuta los controles.
+The launcher verifies the archive before installing into an isolated
+library. The complete profile adds DBI/DuckDB and requires R \>= 4.2 in
+this kit; basic uses R \>= 4.1. The form keeps separate profiles, tasks,
+assistance and issues, with JSON/CSV/text export. It does not run R or
+send results. Technical checks leave human tasks and closure decisions
+pending. The [kit
+instructions](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/LEEME.en.md)
+are the detailed participant guide: they explain download verification,
+profile and technical-level selection, task execution and repetition,
+the five acceptance checks, form export and privacy-aware evidence
+sharing. The [R and FHIR profile
+protocols](https://github.com/f-slg/fhirviews/tree/main/data-raw/piloto-r4-v2)
+describe the individual tasks. The form and launcher serve different
+purposes: the form records the session; the launcher installs the
+candidate and runs technical checks.
 
-La [guía del participante
-R4](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.md)
-se incluye en el kit. Usa el candidato que indique su manifiesto y el
-ensayo instalado de esta sección. Para ejecutar solamente el recorrido
-de seis recursos, sin todo el kit de vigilancia:
+The [R4 participant
+guide](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md)
+is included in the kit. The legacy acceptance run checks six resources
+across five types; R09/F09 is required for seven-type scope at full
+level and runs the Specimen and DiagnosticReport example. To run only
+the six-resource acceptance round trip:
 
 ``` r
 
@@ -2068,64 +2007,64 @@ Sys.setenv(FHIRVIEWS_R4_SALIDA = "r4-basico-01", FHIRVIEWS_R4_SQL = "false")
 source(system.file("examples", "r4-estabilidad.R", package = "fhirviews"))
 ```
 
-Con `FHIRVIEWS_R4_SQL = "true"` requiere DBI/DuckDB y compara ambos
-motores. Cada carpeta debe ser nueva. Este ejemplo local utiliza datos
-ficticios y conserva los JSON de salida y su resumen.
+Use `FHIRVIEWS_R4_SQL = "true"` for parameterised DBI/DuckDB queries and
+both view engines. Each output folder must be new. The trial uses
+fictitious data and retains the JSON resources and summary locally.
 
-### Kit anterior de participantes: candidato 0.5.0
+### Previous participant kit: candidate 0.5.0
 
-Material histórico del piloto 0.5.0
+Historical participant kit for 0.5.0
 
-**[Descargar el kit del piloto
-ZIP](https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-v1.zip)**
+**[Download the pilot kit
+(ZIP)](https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-v1.zip)**
 
-1.  Descarga y descomprime el ZIP.
-2.  Abre `FORMULARIO-PILOTO.html` en un navegador.
-3.  Elige el perfil **R** o **FHIR**, registra el candidato y sigue las
-    tareas.
-4.  Exporta el JSON para conservar ambas fichas y prepara el aviso al
-    mantenedor. El envío se realiza manualmente por el canal acordado.
+1.  Download and unzip the file.
+2.  Open `FORMULARIO-PILOTO.html` in a browser.
+3.  Choose the **R** or **FHIR** profile, record the candidate and
+    follow the tasks.
+4.  Export the JSON to keep both forms and prepare the notice to the
+    maintainer. It is sent manually through the agreed channel.
 
-El kit incluye protocolos detallados, casillas de comprobación, registro
-de tiempos y ayuda, incidencias, criterios de cierre y un anexo para el
-observador. El formulario funciona localmente y no transmite información
-automáticamente. El guardado del navegador no sustituye la exportación
-del informe.
+The kit includes detailed protocols, checklists, a log for time and
+help, issues, closing criteria and an annex for the observer. The form
+works locally and does not transmit any information automatically.
+Browser storage does not replace exporting the report. The kit materials
+are in Spanish.
 
-También puedes consultar los protocolos en el repositorio:
+You can also read the protocols in the repository:
 
-- [Perfil R: analista, investigador o
-  epidemiólogo](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/PROTOCOLO-PERFIL-R.md).
-- [Perfil FHIR: interoperabilidad e informática
-  sanitaria](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/PROTOCOLO-PERFIL-FHIR.md).
-- [Instrucciones y archivos del
-  kit](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/LEEME.md).
+- [R profile: analyst, researcher or
+  epidemiologist](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/PROTOCOLO-PERFIL-R.md).
+- [FHIR profile: interoperability and health
+  informatics](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/PROTOCOLO-PERFIL-FHIR.md).
+- [Kit instructions and
+  files](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/LEEME.md).
 
-El ZIP contiene los materiales de evaluación, no el paquete R. Para un
-piloto, el mantenedor entrega el archivo candidato identificado en el
-manifiesto para evaluar exactamente la misma versión. Este kit v1
-mantiene la referencia histórica al candidato 0.5.0; para el cierre
-actual de SQL → FHIR R4 usa el protocolo R4 anterior.
+The ZIP contains the evaluation materials, not the R package. For a
+pilot, the maintainer provides the candidate archive identified in the
+manifest, so that exactly the same version is evaluated. The v1 kit
+retains its historical reference to candidate 0.5.0. Use the current R4
+protocol above for the SQL → FHIR R4 milestone.
 
-### Alternativa avanzada: ejecutar el control técnico del paquete
+### Advanced alternative: run the package’s technical check
 
-Este procedimiento manual instala un archivo fuente y ejecuta el ejemplo
-técnico incluido en el paquete. **No reemplaza el kit del piloto
-externo**: no verifica el ZIP completo, no instala en la biblioteca
-aislada del kit y no incluye por sí solo la observación de tareas, la
-ficha de participante ni el cierre humano. Para participar, sigue la
-sección anterior y su [guía
-detallada](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/LEEME.md).
+This manual procedure installs a source archive and runs the technical
+example bundled with the R package. **It does not replace the external
+pilot kit**: it does not verify the complete ZIP, install into the kit’s
+isolated library, or include participant observation, session forms or
+human closure. To take part, follow the section above and its [detailed
+participant
+guide](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/LEEME.en.md).
 
-Úsalo solo si el mantenedor solicita explícitamente repetir ese control.
-El archivo debe ser el candidato exacto identificado en
-`CANDIDATO.json`; no descargues un `.tar.gz` de otra versión y lo
-presentes como resultado del kit.
+Use this procedure only when the maintainer explicitly asks you to
+repeat that technical check. The source archive must be the exact
+candidate identified in `CANDIDATO.json`; do not present another
+version’s archive as a kit result.
 
-#### Control técnico manual (no es una sesión completa del piloto)
+#### Manual technical check (not a complete pilot session)
 
-El control usa los datos ficticios incluidos. Instala las dependencias y
-el archivo fuente que te entregue el mantenedor:
+This check uses bundled fictitious data. Install the dependencies and
+the source archive provided by the maintainer:
 
 ``` r
 
@@ -2133,7 +2072,7 @@ install.packages(c("cli", "httr2", "jsonlite", "rlang", "V8"))
 install.packages("fhirviews_0.5.0.9003.tar.gz", repos = NULL, type = "source")
 ```
 
-Reinicia R, elige una carpeta nueva y ejecuta:
+Restart R, choose a new folder and run:
 
 ``` r
 
@@ -2144,64 +2083,67 @@ Sys.setenv(
 source(system.file("examples", "piloto.R", package = "fhirviews"))
 ```
 
-Abre `piloto-basico-01/aceptacion.csv` para ver los controles y
-`aceptacion.json` para sus diagnósticos. Los estados son `aprobado`,
-`fallo`, `requiere_revision`, `pendiente` y `no_evaluado`. Cualquier
-advertencia requiere revisión y evita la aprobación automática; el
-informe registra códigos seguros sin copiar los mensajes originales.
+Open `piloto-basico-01/aceptacion.csv` to see the checks and
+`aceptacion.json` for their diagnostics. The statuses are `aprobado`,
+`fallo`, `requiere_revision`, `pendiente` and `no_evaluado` (approved,
+failed, needs review, pending and not evaluated). Any warning requires
+review and prevents automatic approval; the report records safe codes
+without copying the original messages.
 
-El informe actual usa `esquema_informe = 2`. El perfil `basico`
-comprueba la API, los resultados de vigilancia, el rechazo estricto de
-un bloque incompatible y el recorrido R4 de cinco tipos desde tablas.
-Para comprobar también rollback, consultas SQL parametrizadas y ambas
-implementaciones de las cinco vistas, instala `DBI` y `duckdb`, cambia
-el perfil a `completo` y usa otra carpeta nueva. Los archivos permanecen
-locales; completa `experiencia-usuario.txt` con los obstáculos, la ayuda
-necesaria y tu evaluación. La aprobación técnica deja pendiente esa
-evaluación humana y no valida un servidor ni datos propios.
+Reports now use `esquema_informe = 2`. The `basico` profile checks the
+API, surveillance results, strict rejection of an incompatible block and
+the five R4 types constructed from tables. To also check rollback,
+parameterised SQL and both implementations of the five views, install
+`DBI` and `duckdb`, change the profile to `completo` and use another new
+folder. The files stay local; fill in `experiencia-usuario.txt` with the
+obstacles, the help you needed and your assessment. Technical approval
+leaves that human evaluation pending and does not validate a server or
+your own data.
 
-La ayuda y las viñetas están disponibles en la instalación:
+Help and vignettes are available in the installation:
 
 ``` r
 
 help(package = "fhirviews")
-help("vista_ejecutar_lotes", package = "fhirviews")
+help("view_run_batches", package = "fhirviews")
 browseVignettes("fhirviews")
 ```
 
-La [guía del
-mantenedor](https://github.com/f-slg/fhirviews/blob/main/inst/examples/PILOTO-MANTENEDOR.md)
-describe cómo construir y verificar el candidato, interpretar los
-códigos y cerrar el piloto. También se distribuye dentro del paquete, en
-`examples/PILOTO-MANTENEDOR.md`.
+The [maintainer’s
+guide](https://github.com/f-slg/fhirviews/blob/main/inst/examples/PILOTO-MANTENEDOR.md)
+(in Spanish) describes how to build and verify the candidate, interpret
+the codes and close the pilot. It is also distributed with the package,
+in `examples/PILOTO-MANTENEDOR.md`.
 
-## Guías y referencia
+## Guides and reference
 
-El código fuente está disponible en el repositorio público. La ayuda y
-las viñetas también se pueden consultar localmente, como se describe en
-la sección anterior, sin depender de la disponibilidad del sitio web.
+The source code is available in the public repository. Help and
+vignettes can also be read locally, as described in the previous
+section, without depending on the website being available. Installed
+package guides are in English; the external pilot kit includes
+equivalent English and Spanish guides.
 
-| Guía | Contenido |
+| Guide | Content |
 |----|----|
-| [Primeros pasos](https://f-slg.github.io/fhirviews/articles/fhirviews.html) | Cliente, recursos y primeras vistas con el caso clínico |
-| [ViewDefinition en detalle](https://f-slg.github.io/fhirviews/articles/vistas.html) | Columnas, colecciones, filtros, tipos y SQL |
-| [Servidores y grandes volúmenes](https://f-slg.github.io/fhirviews/articles/servidores-y-volumen.html) | SMART, exportación masiva y DuckDB |
-| [Tasas por cantón](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html) | Indicadores con FHIR y población de Ecuador |
-| [Arquitectura](https://f-slg.github.io/fhirviews/articles/arquitectura.html) | Motores, evaluación por lotes y seguridad |
-| [Referencia de funciones](https://f-slg.github.io/fhirviews/reference/) | Firmas, argumentos y ejemplos de la API |
+| [Getting started](https://f-slg.github.io/fhirviews/articles/fhirviews.html) | Client, resources and first views with the clinical case |
+| [ViewDefinition in detail](https://f-slg.github.io/fhirviews/articles/views.html) | Columns, collections, filters, types and SQL |
+| [Servers and large volumes](https://f-slg.github.io/fhirviews/articles/servers-and-volume.html) | SMART, bulk export and DuckDB |
+| [Rates by canton](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html) | Indicators with FHIR and Ecuador’s population |
+| [Architecture](https://f-slg.github.io/fhirviews/articles/arquitectura.html) | Engines, batch evaluation and security |
+| [Function reference](https://f-slg.github.io/fhirviews/reference/) | Signatures, arguments and API examples |
 
-Proyectos relacionados: [pobecu](https://f-slg.github.io/pobecu/) aporta
-proyecciones poblacionales del INEC y permite calcular tasas;
-[geoecu](https://f-slg.github.io/geoecu/) aporta límites territoriales
-de CONALI para mapearlas. El artículo de [tasas por
-cantón](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html)
-muestra el recorrido completo desde datos FHIR hasta la tasa y el mapa.
-[aprende-fhir](https://github.com/f-slg/aprende-fhir) ofrece material
-docente con un caso clínico ficticio.
+Related projects: [pobecu](https://f-slg.github.io/pobecu/) provides
+INEC population projections and rate calculations;
+[geoecu](https://f-slg.github.io/geoecu/) provides CONALI territorial
+boundaries for mapping them. The [rates by canton
+article](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html)
+shows the full path from FHIR data to rates and a map.
+[aprende-fhir](https://github.com/f-slg/aprende-fhir) provides teaching
+material with a fictitious clinical case.
 
-## Citar el paquete
+## Citing the package
 
-**Autor y mantenedor:** Ronald Fabricio Salas Guerrero, [ORCID
+**Author and maintainer:** Ronald Fabricio Salas Guerrero, [ORCID
 0000-0001-5077-1522](https://orcid.org/0000-0001-5077-1522).
 
 ``` r
@@ -2210,48 +2152,47 @@ citation("fhirviews")
 toBibtex(citation("fhirviews"))
 ```
 
-| Qué utilizaste | Cómo identificarlo |
+| What you used | How to identify it |
 |----|----|
-| Versión de CRAN | Cita la versión instalada, que muestra `packageVersion("fhirviews")`. Todavía no tiene DOI de versión en Zenodo. |
-| Versión de GitHub | Cita la versión instalada y conserva el SHA del commit. |
-| Archivo `0.5.0.9000` | [DOI 10.5281/zenodo.24238726](https://doi.org/10.5281/zenodo.24238726), correspondiente al código archivado desde `565243e`. |
-| Proyecto y sus versiones | [DOI de concepto 10.5281/zenodo.24238725](https://doi.org/10.5281/zenodo.24238725). Para reproducir un análisis, identifica además la versión concreta. |
+| CRAN version | Cite the installed version, shown by `packageVersion("fhirviews")`. Version 0.5.1 has DOI [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998); each new version gets its own when it is released on GitHub. |
+| GitHub version | Cite the installed version and keep the commit SHA. |
+| Archived `0.5.0.9000` | [DOI 10.5281/zenodo.24238726](https://doi.org/10.5281/zenodo.24238726), for source archived from `565243e`. |
+| The project and its versions | [Concept DOI 10.5281/zenodo.24238725](https://doi.org/10.5281/zenodo.24238725). Also identify the specific version for reproducibility. |
 
-ORCID identifica al autor; Zenodo preserva un archivo citable. Ninguno
-de los dos es un requisito de CRAN. La cita de R incorpora el DOI de
-`0.5.0.9000` solo para esa versión; las demás llevan su número y la URL
-del repositorio. Los metadatos están en
-[`CITATION.cff`](https://github.com/f-slg/fhirviews/blob/main/CITATION.cff)
-y
-[`.zenodo.json`](https://github.com/f-slg/fhirviews/blob/main/.zenodo.json).
+ORCID identifies the author; Zenodo preserves a citable archive. Neither
+is a CRAN requirement. R’s citation uses the concept DOI and states the
+installed version. Metadata is recorded in
+[CITATION.cff](https://github.com/f-slg/fhirviews/blob/main/CITATION.cff)
+and
+[.zenodo.json](https://github.com/f-slg/fhirviews/blob/main/.zenodo.json).
 
-La [guía de
-Zenodo](https://github.com/f-slg/fhirviews/blob/main/data-raw/zenodo/README.md)
-detalla autoría, archivos, hashes y futuras versiones. La [constancia de
-publicación](https://github.com/f-slg/fhirviews/blob/main/data-raw/zenodo/publicacion-0.5.0.9000.json)
-identifica el ZIP realmente preservado; el paquete R complementario de
-GitHub tiene un hash distinto y se documenta por separado. Los nuevos
-cambios no modifican el archivo al que corresponde el DOI anterior.
+The [Zenodo
+guide](https://github.com/f-slg/fhirviews/blob/main/data-raw/zenodo/README.md)
+describes authorship, archives, hashes and later versions. The
+[publication
+receipt](https://github.com/f-slg/fhirviews/blob/main/data-raw/zenodo/publicacion-0.5.0.9000.json)
+identifies the actual preserved ZIP; the supplementary GitHub R package
+has a different hash and separate evidence. New changes do not modify
+the archive identified by the earlier DOI.
 
-## Contribuir
+## Contributing
 
-Para dudas de uso, participa en
-[Discussions](https://github.com/f-slg/fhirviews/discussions). Para
-errores o propuestas, abre un
-[issue](https://github.com/f-slg/fhirviews/issues/new/choose) con un
-ejemplo mínimo reproducible y datos ficticios. Consulta la [guía de
-contribución](https://github.com/f-slg/fhirviews/blob/main/.github/CONTRIBUTING.md)
-y el [código de
-conducta](https://github.com/f-slg/fhirviews/blob/main/.github/CODE_OF_CONDUCT.md).
+For usage questions, join the
+[Discussions](https://github.com/f-slg/fhirviews/discussions). For bugs
+or proposals, open an
+[issue](https://github.com/f-slg/fhirviews/issues/new/choose) with a
+minimal reproducible example and fictitious data. Issues and discussions
+in English are welcome. See the [contributing
+guide](https://f-slg.github.io/fhirviews/CONTRIBUTING.md) and the [code
+of conduct](https://f-slg.github.io/fhirviews/CODE_OF_CONDUCT.md).
 
-## Licencia
+## License
 
-Licencia [MIT](https://github.com/f-slg/fhirviews/blob/main/LICENSE.md).
-Las licencias y atribuciones del código y los datos incluidos se
-detallan en
+[MIT](https://github.com/f-slg/fhirviews/blob/main/LICENSE.md) license.
+The licenses and attributions of the bundled code and data are detailed
+in
 [`inst/COPYRIGHTS`](https://github.com/f-slg/fhirviews/blob/main/inst/COPYRIGHTS).
 
-fhirviews es un proyecto independiente. FHIR® y HL7® son marcas
-registradas de Health Level Seven International; su uso no implica
-respaldo institucional. Todos los datos de ejemplo incluidos son
-ficticios.
+fhirviews is an independent project. FHIR® and HL7® are registered
+trademarks of Health Level Seven International; their use does not imply
+institutional endorsement. All bundled example data are fictitious.

@@ -37,7 +37,7 @@ usaría la de su guía de implementación):
 dengue <- fhir_recursos(system.file("extdata", "dengue_2025.ndjson.gz",
                                     package = "fhirviews"))
 dengue
-#> <fhir_recursos> 1510 resources
+#> <fhir_resources> 1510 resources
 #>   Condition: 755
 #>   Patient: 755
 str(dengue[[1]]$address, max.level = 3)
@@ -262,7 +262,7 @@ tasas_sexo[order(tasas_sexo$dpa_provin, tasas_sexo$sexo),
 ## 6. Con SQL
 
 Las mismas vistas se pueden guardar en DuckDB con
-[`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_duckdb.md)
+[`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
 y contar con SQL; la unión con la población se hace después en R:
 
 ``` r
@@ -320,7 +320,7 @@ data.frame(
   row.names = NULL
 )
 #>     paquete version  commit
-#> 1 fhirviews   0.5.2 b13a3c3
+#> 1 fhirviews   0.6.0 a94fb41
 #> 2    pobecu   0.5.0 be56f50
 #> 3    geoecu   0.5.0    RSPM
 #> 4        sf   1.1.4    RSPM

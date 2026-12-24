@@ -1,162 +1,213 @@
 # Package index
 
-## Cliente FHIR
+## FHIR client
 
-Conectarse a un servidor FHIR R4 y hacer peticiones, como en Postman.
+Connect to a FHIR R4 server and send requests, as in Postman.
 
-- [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conectar.md)
-  : Conectarse a un servidor FHIR
+- [`fhir_connect()`](https://f-slg.github.io/fhirviews/reference/fhir_connect.md)
+  : Connect to a FHIR server
 
-- [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/fhir_buscar.md)
-  : Buscar recursos con paginación automática
+- [`fhir_search()`](https://f-slg.github.io/fhirviews/reference/fhir_search.md)
+  : Search for resources with automatic paging
 
-- [`fhir_leer()`](https://f-slg.github.io/fhirviews/reference/fhir_leer.md)
-  : Leer un recurso
+- [`fhir_read()`](https://f-slg.github.io/fhirviews/reference/fhir_read.md)
+  : Read a resource
 
-- [`fhir_everything()`](https://f-slg.github.io/fhirviews/reference/fhir_everything.md)
-  : Todos los datos de un paciente u otro compartimento (\$everything)
+- [`fhir_get_everything()`](https://f-slg.github.io/fhirviews/reference/fhir_get_everything.md)
+  : All the data of a patient or another compartment (\$everything)
 
-- [`fhir_exportar()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md)
-  [`fhir_exportar_estado()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md)
-  [`fhir_exportar_cancelar()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md)
+- [`fhir_export()`](https://f-slg.github.io/fhirviews/reference/fhir_export.md)
+  [`fhir_export_status()`](https://f-slg.github.io/fhirviews/reference/fhir_export.md)
+  [`fhir_export_cancel()`](https://f-slg.github.io/fhirviews/reference/fhir_export.md)
   :
 
-  Exportación masiva de datos (FHIR Bulk Data, `$export`)
+  Bulk data export (FHIR Bulk Data, `$export`)
 
-- [`fhir_crear()`](https://f-slg.github.io/fhirviews/reference/fhir_crear.md)
-  [`fhir_actualizar()`](https://f-slg.github.io/fhirviews/reference/fhir_crear.md)
-  [`fhir_borrar()`](https://f-slg.github.io/fhirviews/reference/fhir_crear.md)
-  : Crear, actualizar y borrar recursos
+- [`fhir_create()`](https://f-slg.github.io/fhirviews/reference/fhir_create.md)
+  [`fhir_update()`](https://f-slg.github.io/fhirviews/reference/fhir_create.md)
+  [`fhir_delete()`](https://f-slg.github.io/fhirviews/reference/fhir_create.md)
+  : Create, update and delete resources
 
-- [`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/fhir_validar.md)
-  : Validar un recurso en el servidor (\$validate)
+- [`fhir_validate()`](https://f-slg.github.io/fhirviews/reference/fhir_validate.md)
+  : Validate a resource on the server (\$validate)
 
-- [`fhir_capacidades()`](https://f-slg.github.io/fhirviews/reference/fhir_capacidades.md)
-  : Capacidades del servidor
+- [`fhir_capabilities()`](https://f-slg.github.io/fhirviews/reference/fhir_capabilities.md)
+  : Capabilities of the server
 
-- [`fhir_peticion()`](https://f-slg.github.io/fhirviews/reference/fhir_peticion.md)
-  : Hacer una petición FHIR cualquiera
+- [`fhir_send_request()`](https://f-slg.github.io/fhirviews/reference/fhir_send_request.md)
+  : Send any FHIR request
 
-- [`fhir_ejecutar_texto()`](https://f-slg.github.io/fhirviews/reference/fhir_ejecutar_texto.md)
-  : Ejecutar una petición escrita como texto
+- [`fhir_run_text()`](https://f-slg.github.io/fhirviews/reference/fhir_run_text.md)
+  : Run a request written as text
 
-- [`fhir_vista()`](https://f-slg.github.io/fhirviews/reference/fhir_vista.md)
-  : Ejecutar una vista contra un servidor FHIR
+- [`fhir_view()`](https://f-slg.github.io/fhirviews/reference/fhir_view.md)
+  : Run a view against a FHIR server
 
-- [`fhir_disponible()`](https://f-slg.github.io/fhirviews/reference/fhir_disponible.md)
-  : Comprobar si un servidor FHIR responde
+- [`fhir_available()`](https://f-slg.github.io/fhirviews/reference/fhir_available.md)
+  : Check whether a FHIR server responds
 
-## Autenticación SMART on FHIR
+## SMART on FHIR authentication
 
-OAuth2 para servidores protegidos: client credentials, SMART Backend
-Services (JWT firmado) e inicio de sesión en el navegador con PKCE.
+OAuth2 for protected servers: client credentials, SMART Backend Services
+(signed JWT) and login in the browser with PKCE.
 
-- [`fhir_auth_cliente()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md)
-  [`fhir_auth_backend()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md)
-  [`fhir_auth_interactiva()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md)
-  : Autenticación SMART on FHIR (OAuth2)
-- [`fhir_smart_configuracion()`](https://f-slg.github.io/fhirviews/reference/fhir_smart_configuracion.md)
-  : Descubrir la configuración SMART de un servidor
+- [`fhir_auth_client()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md)
+  [`fhir_auth_backend_service()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md)
+  [`fhir_auth_interactive()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md)
+  : SMART on FHIR authentication (OAuth2)
+- [`fhir_smart_configuration()`](https://f-slg.github.io/fhirviews/reference/fhir_smart_configuration.md)
+  : Discover the SMART configuration of a server
 
 ## RStudio
 
-Panel Connections, conexión activa y addins.
+Connections pane, active connection and addins.
 
-- [`fhir_conexion_activa()`](https://f-slg.github.io/fhirviews/reference/fhir_conexion_activa.md)
-  [`fhir_desconectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conexion_activa.md)
-  : Conexión activa y panel Connections de RStudio
-- [`addin_peticion()`](https://f-slg.github.io/fhirviews/reference/addin_peticion.md)
-  [`addin_vista()`](https://f-slg.github.io/fhirviews/reference/addin_peticion.md)
-  : Addins de RStudio
+- [`fhir_active_connection()`](https://f-slg.github.io/fhirviews/reference/fhir_active_connection.md)
+  [`fhir_disconnect()`](https://f-slg.github.io/fhirviews/reference/fhir_active_connection.md)
+  : Active connection and RStudio Connections pane
+- [`addin_request()`](https://f-slg.github.io/fhirviews/reference/addin_request.md)
+  [`addin_view()`](https://f-slg.github.io/fhirviews/reference/addin_request.md)
+  : RStudio addins
 
-## Recursos FHIR
+## FHIR resources
 
-- [`fhir_recursos()`](https://f-slg.github.io/fhirviews/reference/fhir_recursos.md)
-  : Reunir recursos FHIR en una lista
-- [`fhir_tabla()`](https://f-slg.github.io/fhirviews/reference/fhir_tabla.md)
-  : Tabla rápida de recursos FHIR
+- [`fhir_resources()`](https://f-slg.github.io/fhirviews/reference/fhir_resources.md)
+  : Gather FHIR resources in a list
+- [`fhir_table()`](https://f-slg.github.io/fhirviews/reference/fhir_table.md)
+  : Quick table of FHIR resources
 
-## Vistas SQL on FHIR
+## SQL on FHIR views
 
-Convertir recursos FHIR en tablas con un ViewDefinition.
+Convert FHIR resources into tables with a ViewDefinition.
 
-- [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md)
-  : Ejecutar un ViewDefinition
-- [`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_lotes.md)
-  : Ejecutar una vista sobre archivos NDJSON por bloques
-- [`vista_crear()`](https://f-slg.github.io/fhirviews/reference/vista_crear.md)
-  : Crear un ViewDefinition sencillo
-- [`vista_leer()`](https://f-slg.github.io/fhirviews/reference/vista_leer.md)
-  : Leer un ViewDefinition
-- [`vista_validar()`](https://f-slg.github.io/fhirviews/reference/vista_validar.md)
-  : Validar un ViewDefinition
-- [`vista_json()`](https://f-slg.github.io/fhirviews/reference/vista_json.md)
-  : Convertir un ViewDefinition en JSON
-- [`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_duckdb.md)
-  : Guardar vistas en DuckDB
+- [`view_run()`](https://f-slg.github.io/fhirviews/reference/view_run.md)
+  : Run a ViewDefinition
+- [`view_run_batches()`](https://f-slg.github.io/fhirviews/reference/view_run_batches.md)
+  : Run a view on NDJSON files in batches
+- [`view_create()`](https://f-slg.github.io/fhirviews/reference/view_create.md)
+  : Create a simple ViewDefinition
+- [`view_read()`](https://f-slg.github.io/fhirviews/reference/view_read.md)
+  : Read a ViewDefinition
+- [`view_validate()`](https://f-slg.github.io/fhirviews/reference/view_validate.md)
+  : Validate a ViewDefinition
+- [`view_json()`](https://f-slg.github.io/fhirviews/reference/view_json.md)
+  : Convert a ViewDefinition to JSON
+- [`view_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_duckdb.md)
+  : Store views in DuckDB
 
-## De SQL a FHIR
+## From SQL to FHIR
 
-Construir siete tipos de recurso R4 desde R o DBI, con validacion R o un
-componente Rust opcional.
+Build seven R4 resource types from R or DBI, checked in R or by an
+optional Rust component.
 
-- [`fhir_mapa()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
-  [`fhir_desde_tabla()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
-  [`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
-  : Construir recursos FHIR R4 desde tablas o consultas SQL
-- [`fhir_escribir()`](https://f-slg.github.io/fhirviews/reference/fhir_escribir.md)
-  : Escribir recursos FHIR como JSON o NDJSON
-- [`fhir_componente_rust()`](https://f-slg.github.io/fhirviews/reference/fhir_componente_rust.md)
-  : Componente Rust opcional para la construccion SQL a FHIR R4
+- [`fhir_mapping()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md)
+  [`fhir_from_table()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md)
+  [`fhir_from_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapping.md)
+  : Build FHIR R4 resources from tables or SQL queries
+- [`fhir_write()`](https://f-slg.github.io/fhirviews/reference/fhir_write.md)
+  : Write FHIR resources as JSON or NDJSON
+- [`fhir_rust_component()`](https://f-slg.github.io/fhirviews/reference/fhir_rust_component.md)
+  : Optional Rust component to build FHIR R4 resources from SQL
 
-## Catálogo de vistas
+## Catalog of views
 
-ViewDefinition listos para vigilancia y salud pública.
+ViewDefinition ready for surveillance and public health.
 
-- [`vista_catalogo()`](https://f-slg.github.io/fhirviews/reference/vista_catalogo.md)
-  : Catálogo de vistas listas para usar
-- [`vista_plantilla()`](https://f-slg.github.io/fhirviews/reference/vista_plantilla.md)
-  : Obtener una vista del catálogo
+- [`view_catalog()`](https://f-slg.github.io/fhirviews/reference/view_catalog.md)
+  : Catalog of ready-to-use views
+- [`view_template()`](https://f-slg.github.io/fhirviews/reference/view_template.md)
+  : Get a view of the catalog
 
-## Motor DuckDB (experimental)
+## DuckDB engine (experimental)
 
-Traducir vistas a SQL y ejecutarlas sobre NDJSON o Parquet sin cargar
-los recursos en R.
+Translate views to SQL and run them on NDJSON or Parquet without loading
+the resources in R.
 
-- [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md)
-  : Ejecutar un ViewDefinition con DuckDB (experimental)
-- [`vista_sql()`](https://f-slg.github.io/fhirviews/reference/vista_sql.md)
-  : Traducir un ViewDefinition a SQL de DuckDB (experimental)
+- [`view_run_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_run_duckdb.md)
+  : Run a ViewDefinition with DuckDB (experimental)
+- [`view_sql()`](https://f-slg.github.io/fhirviews/reference/view_sql.md)
+  : Translate a ViewDefinition to DuckDB SQL (experimental)
 
-## Terminologías
+## Terminologies
 
-Expandir ValueSets, buscar y validar códigos en un servidor de
-terminología, y usar las expansiones en las vistas.
+Expand ValueSets, look up and validate codes on a terminology server,
+and use the expansions in views.
 
-- [`tx_expandir()`](https://f-slg.github.io/fhirviews/reference/tx_expandir.md)
-  : Expandir un ValueSet en un servidor de terminología (\$expand)
-- [`tx_buscar_codigo()`](https://f-slg.github.io/fhirviews/reference/tx_buscar_codigo.md)
-  : Buscar un código en un sistema de codificación (\$lookup)
-- [`tx_validar_codigo()`](https://f-slg.github.io/fhirviews/reference/tx_validar_codigo.md)
-  : Validar códigos contra un ValueSet (\$validate-code)
-- [`vista_con_valueset()`](https://f-slg.github.io/fhirviews/reference/vista_con_valueset.md)
-  : Filtrar una vista con los códigos de un ValueSet
+- [`tx_expand()`](https://f-slg.github.io/fhirviews/reference/tx_expand.md)
+  : Expand a ValueSet on a terminology server (\$expand)
+- [`tx_lookup()`](https://f-slg.github.io/fhirviews/reference/tx_lookup.md)
+  : Look up a code in a code system (\$lookup)
+- [`tx_validate_code()`](https://f-slg.github.io/fhirviews/reference/tx_validate_code.md)
+  : Validate codes against a ValueSet (\$validate-code)
+- [`view_with_valueset()`](https://f-slg.github.io/fhirviews/reference/view_with_valueset.md)
+  : Filter a view with the codes of a ValueSet
 
-## Conformidad
+## Conformance
 
-- [`vista_conformidad()`](https://f-slg.github.io/fhirviews/reference/vista_conformidad.md)
-  : Banco oficial de pruebas de SQL on FHIR
+- [`view_conformance()`](https://f-slg.github.io/fhirviews/reference/view_conformance.md)
+  : Official SQL on FHIR test suite
 
 ## FHIRPath
 
-- [`vista_fhirpath()`](https://f-slg.github.io/fhirviews/reference/vista_fhirpath.md)
-  : Evaluar una expresión FHIRPath
-- [`fhirviews_motor()`](https://f-slg.github.io/fhirviews/reference/fhirviews_motor.md)
-  [`fhirviews_version_fhirpath()`](https://f-slg.github.io/fhirviews/reference/fhirviews_motor.md)
-  : Motor de FHIRPath y versión de fhirpath.js
+- [`view_fhirpath()`](https://f-slg.github.io/fhirviews/reference/view_fhirpath.md)
+  : Evaluate a FHIRPath expression
+- [`fhirviews_engine()`](https://f-slg.github.io/fhirviews/reference/fhirviews_engine.md)
+  [`fhirviews_fhirpath_version()`](https://f-slg.github.io/fhirviews/reference/fhirviews_engine.md)
+  : FHIRPath engine and version of fhirpath.js
 
-## Paquete
+## Package
 
 - [`fhirviews`](https://f-slg.github.io/fhirviews/reference/fhirviews-package.md)
   [`fhirviews-package`](https://f-slg.github.io/fhirviews/reference/fhirviews-package.md)
-  : fhirviews: FHIR desde R y vistas tabulares con SQL on FHIR
+  : fhirviews: HL7 FHIR client and SQL on FHIR view engine
+- [`fhir_auth_cliente()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_auth_backend()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_auth_interactiva()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_smart_configuracion()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_exportar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_exportar_estado()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_exportar_cancelar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_catalogo()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_plantilla()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_disponible()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_peticion()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_leer()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_everything()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_crear()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_actualizar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_borrar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_capacidades()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_componente_rust()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_conformidad()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_mapa()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_desde_tabla()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_escribir()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_fhirpath()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhirviews_motor()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhirviews_version_fhirpath()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_recursos()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_conexion_activa()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_desconectar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_vista()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_ejecutar_texto()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`addin_peticion()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`addin_vista()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_sql()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`fhir_tabla()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`tx_expandir()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`tx_buscar_codigo()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`tx_validar_codigo()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_con_valueset()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_leer()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_crear()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_json()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  : Spanish names of the functions

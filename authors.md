@@ -37,14 +37,15 @@
 Source:
 [`inst/CITATION`](https://github.com/f-slg/fhirviews/blob/main/inst/CITATION)
 
-Salas Guerrero, R. F. (2026). fhirviews: FHIR desde R y vistas tabulares
-con SQL on FHIR. Paquete de R versión 0.5.2.
-https://github.com/f-slg/fhirviews
+Salas Guerrero, R. F. (2026). fhirviews: HL7 FHIR Client and SQL on FHIR
+View Engine. R package version 0.6.0.
+https://doi.org/10.5281/zenodo.24238725
 
     @Manual{fhirviews,
-      title = {fhirviews: FHIR desde R y vistas tabulares con SQL on FHIR},
+      title = {fhirviews: HL7 FHIR Client and SQL on FHIR View Engine},
       author = {Ronald Fabricio {Salas Guerrero}},
       year = {2026},
-      note = {Paquete de R versión 0.5.2},
+      note = {R package version 0.6.0},
+      doi = {10.5281/zenodo.24238725},
       url = {https://github.com/f-slg/fhirviews},
     }

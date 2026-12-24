@@ -9,11 +9,11 @@
   de vistas por lotes, tipos, validación, seguridad y limitaciones
   conocidas.
 
-- [Primeros pasos con
+- [Getting started with
   fhirviews](https://f-slg.github.io/fhirviews/articles/fhirviews.md):
 
-- [Servidores reales y grandes
-  volúmenes](https://f-slg.github.io/fhirviews/articles/servidores-y-volumen.md):
+- [Real servers and large
+  volumes](https://f-slg.github.io/fhirviews/articles/servers-and-volume.md):
 
 - [De FHIR a un mapa de tasas: fhirviews, pobecu y
   geoecu](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.md):
@@ -22,5 +22,5 @@
   tasas por cantón con la población oficial del INEC (pobecu) y mapa con
   la cartografía del CONALI (geoecu).
 
-- [ViewDefinition en
-  detalle](https://f-slg.github.io/fhirviews/articles/vistas.md):
+- [ViewDefinition in
+  detail](https://f-slg.github.io/fhirviews/articles/views.md):

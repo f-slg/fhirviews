@@ -1,40 +1,55 @@
 # Changelog
 
-## fhirviews 0.5.2
+## fhirviews 0.6.0
 
-- Los mensajes, avisos, errores y resumenes en pantalla salen en ingles
-  salvo que R este en espanol, como pidio CRAN.
-  `options(fhirviews.idioma = "es")` o `"en"` elige el idioma sin
-  cambiar el de R. Los nombres de funciones, argumentos y columnas, y
-  las clases de error, no cambian. El codigo que busque texto en los
-  mensajes debe usar las clases (por ejemplo `fhirviews_error_http`) o
-  fijar el idioma.
-
-- Messages, warnings, errors and printed summaries are now in English
-  unless R runs in Spanish. Use `options(fhirviews.idioma = "en")` or
-  `"es"` to choose.
-
-- Las dos pruebas que ejecutaban el motor DuckDB en CRAN se omiten alli
-  y donde no se puede cargar la extension `json`. Fallaban en Linux con
-  duckdb compilado con libc++, que desactiva las extensiones.
-
-- [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md)
-  explica en el error si la instalacion de duckdb tiene desactivadas las
-  extensiones, en lugar de atribuirlo a la falta de internet, y remite a
-  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md),
-  que no las necesita.
-
-- El caso clinico de ejemplo (`inst/extdata/caso_clinico.ndjson`) sigue
-  la version corregida del taller aprende-fhir: la vacuna se llama dT y
-  es un refuerzo contra tetanos y difteria, el cancer de mama usa el
-  codigo C50.4 de la CIE-10 y el oncologo prescribe la quimioterapia.
-  Las vacunas se aplican el 28 de marzo de 2025, dentro de la campana.
-  Los ids no cambian.
-
-- [`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_lotes.md)
-  y la comprobacion de los archivos de
-  [`fhir_exportar()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md)
-  leen bien las tildes cuando R no usa UTF-8.
+- Every function now has an English name, with English arguments,
+  results and documentation:
+  [`view_run()`](https://f-slg.github.io/fhirviews/reference/view_run.md)
+  for
+  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_connect()`](https://f-slg.github.io/fhirviews/reference/fhir_connect.md)
+  for
+  [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  etc. The Spanish names still work and are not deprecated; see
+  [`?spanish_names`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  for the full list. The two sets of functions can be mixed.
+- The English functions return English columns and fields
+  (`fhir_validate()$severity`, `fhir_export()$files`), and
+  [`view_catalog()`](https://f-slg.github.io/fhirviews/reference/view_catalog.md)
+  and
+  [`view_template()`](https://f-slg.github.io/fhirviews/reference/view_template.md)
+  use a catalog of views with English names and columns (`"patients"`,
+  `"vital_signs"`…).
+- Errors raised by the English functions mention their names and
+  arguments. The classes of objects and errors do not change.
+- The help pages, the vignettes and the main README are now in English.
+- Messages, warnings, errors and printed summaries are in English unless
+  R runs in Spanish, as requested by CRAN. Use
+  `options(fhirviews.language = "en")` or `"es"` to choose. Code that
+  looks for text in the messages should use the classes instead (for
+  example `fhirviews_error_http`).
+- Options have English names: `fhirviews.language`,
+  `fhirviews.show_query`, `fhirviews.show_details`, `fhirviews.engine`,
+  `fhirviews.sql_depth` and `fhirviews.addin_pages`. The Spanish ones
+  still work.
+- The two tests that ran the DuckDB engine on CRAN are skipped there and
+  wherever the `json` extension cannot be loaded. They failed on Linux
+  with ‘duckdb’ built with libc++, which disables extensions.
+  [`view_run_duckdb()`](https://f-slg.github.io/fhirviews/reference/view_run_duckdb.md)
+  now explains this case in its error message.
+- [`view_run_batches()`](https://f-slg.github.io/fhirviews/reference/view_run_batches.md)
+  and the check of the files of
+  [`fhir_export()`](https://f-slg.github.io/fhirviews/reference/fhir_export.md)
+  read accented characters correctly when R does not use UTF-8.
+- The example of
+  [`fhir_disponible()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
+  no longer sends a request to a public server.
+- The example clinical case (`inst/extdata/caso_clinico.ndjson`) follows
+  the corrected version of the aprende-fhir workshop: the vaccine is dT,
+  given as a booster against tetanus and diphtheria, the breast cancer
+  uses the ICD-10 code C50.4 and the oncologist prescribes the
+  chemotherapy. Ids do not change.
+- `citation("fhirviews")` uses the concept DOI of Zenodo.
 
 ## fhirviews 0.5.1
 
@@ -73,7 +88,7 @@ CRAN release: 2026-12-23
 - Nuevo workflow `DuckDB versiones`: prueba el motor SQL con duckdb
   1.5.5 (minimo) y la version vigente de CRAN (2.0), y falla si alguna
   prueba de DuckDB se omite. Los README y
-  [`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_duckdb.md)
+  [`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   documentan que una base creada con DuckDB 2.0 no se abre con versiones
   anteriores; las consultas generadas ya usan la sintaxis `lambda` que
   exige DuckDB 2.0.
@@ -117,12 +132,12 @@ CRAN release: 2026-12-23
   solapen. Los demas objetos complejos repetidos siguen usando indices
   explicitos.
 
-- [`fhir_componente_rust()`](https://f-slg.github.io/fhirviews/reference/fhir_componente_rust.md)
+- [`fhir_componente_rust()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   selecciona un ejecutable local opcional mediante un contrato CLI
   versionado.
-  [`fhir_desde_tabla()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
+  [`fhir_desde_tabla()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   y
-  [`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
+  [`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   aceptan `componente`; R conserva las conversiones, construccion y
   salida. Los errores de datos mantienen el diagnostico R completo y su
   precedencia; el respaldo R avisa ante indisponibilidad o
@@ -209,14 +224,14 @@ CRAN release: 2026-12-23
   decimal del JSON original y se completan las zonas desconocidas de los
   limites DateTime, sin cambiar zonas explicitas ni la biblioteca
   fhirpath.js.
-- [`fhir_mapa()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md),
-  [`fhir_desde_tabla()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
+- [`fhir_mapa()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_desde_tabla()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   y
-  [`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/fhir_mapa.md)
+  [`fhir_desde_sql()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   construyen Patient y Observation desde columnas mediante destinos JSON
   explicitos, con constantes, referencias, colecciones y comprobaciones
   estructurales de R4.
-  [`fhir_escribir()`](https://f-slg.github.io/fhirviews/reference/fhir_escribir.md)
+  [`fhir_escribir()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   guarda JSON o NDJSON conservando los decimales originales.
 - DuckDB calcula limites decimales sobre literales y rutas estaticas
   desde el recurso con indices explicitos. Las operaciones que pierden
@@ -233,7 +248,7 @@ Primera versión preparada para enviarse a CRAN.
 
 ### Nuevas funciones
 
-- [`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_lotes.md)
+- [`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   lee NDJSON y gzip por bloques y entrega cada tabla a una función de
   procesamiento, sin acumular la entrada ni la salida. Con
   `estricto = TRUE` exige un contrato explícito de tipos, comprueba los
@@ -266,12 +281,12 @@ Primera versión preparada para enviarse a CRAN.
 
 ### Correcciones
 
-- [`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/fhir_validar.md)
+- [`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   devuelve `valido = NA` ante errores HTTP o respuestas incompletas y
   conserva el estado HTTP en el atributo `estado`.
 - Se corrigen los enlaces de paginación relativos al origen y los que
   contienen solo parámetros, sin duplicar la ruta base del servidor.
-- [`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_duckdb.md)
+- [`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   guarda todas las vistas en una transacción y cierra las conexiones
   propias si falla, evitando tablas parcialmente actualizadas.
 - Los tipos de texto explícitos se convierten a caracteres;
@@ -281,7 +296,7 @@ Primera versión preparada para enviarse a CRAN.
 - La caché FHIRPath ya no confunde nombres con propiedades heredadas de
   JavaScript.
 - Se corrige un mensaje no ASCII de
-  [`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_lotes.md)
+  [`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   que causaba una advertencia de portabilidad en `R CMD check`.
 
 ### Documentación y desarrollo
@@ -305,32 +320,32 @@ cambios incompatibles.
 
 ### Correcciones
 
-- [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md)
+- [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   devolvía una tabla vacía con recursos que venían de un Bundle de una
   sola entrada, por ejemplo una búsqueda de
-  [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/fhir_buscar.md)
+  [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   con un único resultado: el Bundle se escribía como si fuera el
   recurso.
-  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md)
+  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   no estaba afectada.
 - Los parámetros numéricos de búsqueda se enviaban en notación
   científica: `fhir_buscar(con, "Patient", _count = 100000)` llegaba al
   servidor como `_count=1e+05`. Ahora los números se envían completos y
   las fechas y horas de R (`POSIXct`), en ISO 8601 y UTC.
-- [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md)
+- [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   ya no altera el generador de números aleatorios de R (`.Random.seed`)
   al crear su tabla temporal.
-- [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md)
+- [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   acepta, como
-  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md),
+  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
   texto JSON y archivos `.json` con un recurso o un Bundle (antes los
   tomaba como rutas NDJSON o nombres de tabla y fallaba).
-- [`fhir_recursos()`](https://f-slg.github.io/fhirviews/reference/fhir_recursos.md)
+- [`fhir_recursos()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   da un error claro con valores que no son recursos, como `'[1, 2, 3]'`
   o `list(42)`, en lugar de “subíndice fuera de los límites”.
-- [`tx_expandir()`](https://f-slg.github.io/fhirviews/reference/tx_expandir.md)
+- [`tx_expandir()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   y
-  [`tx_validar_codigo()`](https://f-slg.github.io/fhirviews/reference/tx_validar_codigo.md)
+  [`tx_validar_codigo()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   con un ValueSet como recurso envían cada parámetro con su tipo de la
   operación (`system` y `url` como `valueUri`, `code` como `valueCode`,
   `count` como `valueInteger`…): los servidores estrictos, como HAPI,
@@ -338,14 +353,14 @@ cambios incompatibles.
 
 ### Mejoras
 
-- [`vista_validar()`](https://f-slg.github.io/fhirviews/reference/vista_validar.md)
+- [`vista_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   (y por tanto
-  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md))
+  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md))
   avisa, con la clase `fhirviews_aviso_vista`, si `resource` no es un
   tipo de recurso de FHIR R4 o si una ruta usa un elemento que no existe
   (`name.familia`, `resource = "Patiente"`): FHIRPath no da error en
   esos casos y la vista devolvía una tabla vacía o columnas sin valores.
-- [`tx_validar_codigo()`](https://f-slg.github.io/fhirviews/reference/tx_validar_codigo.md)
+- [`tx_validar_codigo()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   envía varios códigos en Bundles `batch` de hasta 100 (nuevo argumento
   `lote = TRUE`), con una petición por Bundle en lugar de una por
   código. Si el servidor no admite `batch`, valida de a uno como antes.
@@ -355,13 +370,13 @@ cambios incompatibles.
   la URL completa. La ayuda del paquete
   ([`?fhirviews`](https://f-slg.github.io/fhirviews/reference/fhirviews-package.md))
   describe las opciones.
-- [`fhir_tabla()`](https://f-slg.github.io/fhirviews/reference/fhir_tabla.md)
+- [`fhir_tabla()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   es unas 20 veces más rápida (100 000 pacientes en 1,5 s en lugar de 30
   s), lo que también acelera la vista previa del panel *Connections* de
   RStudio.
-- [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/fhir_buscar.md)
+- [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   y
-  [`fhir_everything()`](https://f-slg.github.io/fhirviews/reference/fhir_everything.md)
+  [`fhir_everything()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   reúnen las páginas en tiempo lineal (antes el costo crecía con el
   cuadrado del número de páginas).
 - fhirpath.js 5.2.2 (solo cambia el empaquetado de npm).
@@ -376,7 +391,7 @@ cambios incompatibles.
   corren en sesiones interactivas y en la web, no en `R CMD check`; la
   viñeta de volumen no descarga la extensión json de DuckDB durante el
   check.
-- [`fhirviews_motor()`](https://f-slg.github.io/fhirviews/reference/fhirviews_motor.md)
+- [`fhirviews_motor()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   devuelve un objeto que se imprime, en lugar de escribir en la consola
   al llamarla.
 - Título más corto y los contribuyentes de SQL on FHIR como titulares
@@ -388,7 +403,7 @@ cambios incompatibles.
   (variable `FHIRVIEWS_SERVIDOR_ESCRITURA`, por ejemplo un HAPI local)
   el ciclo de escritura completo, una transacción con referencias
   `urn:uuid`, las vistas con V8 y DuckDB sobre los datos del servidor,
-  [`fhir_tabla()`](https://f-slg.github.io/fhirviews/reference/fhir_tabla.md),
+  [`fhir_tabla()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
   `$expand`, `$validate-code` en lote y la exportación masiva `$export`
   de punta a punta.
 
@@ -404,8 +419,8 @@ cambios incompatibles.
 ### Motor DuckDB
 
 - El motor DuckDB
-  ([`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md),
-  [`vista_sql()`](https://f-slg.github.io/fhirviews/reference/vista_sql.md))
+  ([`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`vista_sql()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md))
   traduce muchas más funciones de FHIRPath:
   [`union()`](https://rdrr.io/r/base/sets.html), `combine()`,
   [`intersect()`](https://rdrr.io/r/base/sets.html), `exclude()`,
@@ -447,38 +462,38 @@ cambios incompatibles.
   hora, textos con caracteres que DuckDB pasa a mayúsculas de otra
   forma, `skip()` con un número negativo…).
 - Nuevo argumento `diferido` de
-  [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md):
+  [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md):
   con `diferido = TRUE` devuelve una tabla de dplyr (dbplyr) sobre la
   consulta, para filtrar y resumir en DuckDB y traer a R solo el
   resultado. dplyr y dbplyr se agregan a Suggests.
 - Una columna sin tipo cuyos valores son todos números enteros llega a R
   como entero, como en
-  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md).
+  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md).
 
 ### Terminologías
 
 - Nuevas funciones para trabajar con un servidor de terminología FHIR
   (por ejemplo, [tx.fhir.org](https://tx.fhir.org/r4) o un Snowstorm),
   con la misma conexión de
-  [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conectar.md),
+  [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
   su token o su autenticación SMART on FHIR:
-  - [`tx_expandir()`](https://f-slg.github.io/fhirviews/reference/tx_expandir.md):
+  - [`tx_expandir()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md):
     operación `ValueSet/$expand` con paginación (`offset` y `count`)
     para expansiones grandes; acepta la URL canónica del `ValueSet` o un
     `ValueSet` propio (lista, JSON o archivo) y devuelve un `data.frame`
     con `system`, `code`, `display` y `version`.
-  - [`tx_buscar_codigo()`](https://f-slg.github.io/fhirviews/reference/tx_buscar_codigo.md):
+  - [`tx_buscar_codigo()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md):
     operación `CodeSystem/$lookup`, con el nombre, las designaciones y
     las propiedades del código.
-  - [`tx_validar_codigo()`](https://f-slg.github.io/fhirviews/reference/tx_validar_codigo.md):
+  - [`tx_validar_codigo()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md):
     operación `ValueSet/$validate-code` para un vector de códigos.
-- [`vista_con_valueset()`](https://f-slg.github.io/fhirviews/reference/vista_con_valueset.md)
+- [`vista_con_valueset()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   agrega a un `ViewDefinition` los códigos de una expansión (como
   constantes y un `where`, o como columna lógica), de modo que un
   indicador definido con un `ValueSet` se calcula con
-  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md)
+  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   o
-  [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md)
+  [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   sin red. La forma de la condición mantiene la expresión corta con
   miles de códigos.
 - Nueva sección sobre terminologías en la viñeta *Servidores reales y
@@ -487,9 +502,9 @@ cambios incompatibles.
 ### Catálogo de vistas para salud pública
 
 - Nuevas
-  [`vista_catalogo()`](https://f-slg.github.io/fhirviews/reference/vista_catalogo.md)
+  [`vista_catalogo()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   y
-  [`vista_plantilla()`](https://f-slg.github.io/fhirviews/reference/vista_plantilla.md):
+  [`vista_plantilla()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md):
   una biblioteca de `ViewDefinition` listos para usar (JSON estándar de
   SQL on FHIR en `inst/vistas`) con las tablas más comunes en vigilancia
   y salud pública: `pacientes` (sexo, nacimiento, fallecimiento, cantón
@@ -500,10 +515,10 @@ cambios incompatibles.
   constante), `inmunizaciones`, `encuentros` y `medicamentos`. Todas
   usan `getResourceKey()` y `getReferenceKey()` para unir las tablas, y
   dan los mismos resultados con
-  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md)
+  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   y
-  [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md).
-- [`vista_plantilla()`](https://f-slg.github.io/fhirviews/reference/vista_plantilla.md)
+  [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md).
+- [`vista_plantilla()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   permite cambiar las constantes de una vista con el argumento
   `constantes`.
 
@@ -526,20 +541,20 @@ cambios incompatibles.
 
 ### Autenticación SMART on FHIR
 
-- [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conectar.md)
+- [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   tiene un nuevo argumento `autenticacion` para servidores protegidos
   con SMART on FHIR / OAuth2 (`token` sigue funcionando igual):
-  - [`fhir_auth_cliente()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md):
+  - [`fhir_auth_cliente()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md):
     *client credentials* con secreto (HTTP Basic o en el cuerpo, según
     lo que admita el servidor).
-  - [`fhir_auth_backend()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md):
+  - [`fhir_auth_backend()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md):
     SMART Backend Services, con un JWT firmado (RS384 o ES384) a partir
     de una clave privada y su `kid`. Requiere los paquetes jose y
     openssl.
-  - [`fhir_auth_interactiva()`](https://f-slg.github.io/fhirviews/reference/fhir_auth.md):
+  - [`fhir_auth_interactiva()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md):
     *authorization code* con PKCE y lanzamiento *standalone* (`aud`),
     con inicio de sesión en el navegador.
-- [`fhir_smart_configuracion()`](https://f-slg.github.io/fhirviews/reference/fhir_smart_configuracion.md)
+- [`fhir_smart_configuracion()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   descubre el *token endpoint* y el *authorization endpoint* en
   `.well-known/smart-configuration` o, como respaldo, en las extensiones
   `oauth-uris` del `CapabilityStatement`.
@@ -550,7 +565,7 @@ cambios incompatibles.
 
 ### Exportación masiva (FHIR Bulk Data)
 
-- [`fhir_exportar()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md)
+- [`fhir_exportar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   implementa el cliente de [FHIR Bulk Data
   Access](https://hl7.org/fhir/uv/bulkdata/): inicia `$export` a nivel
   de sistema, de pacientes o de un `Group` (con `_type`, `_since` y
@@ -558,19 +573,19 @@ cambios incompatibles.
   mostrando `X-Progress`, y descarga los archivos NDJSON del manifiesto
   (con el token solo si `requiresAccessToken` lo pide y solo al mismo
   servidor). Devuelve las rutas por tipo de recurso, listas para
-  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md).
+  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md).
   Los `OperationOutcome` del manifiesto se descargan y se avisan.
-- [`fhir_exportar_estado()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md)
+- [`fhir_exportar_estado()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   y
-  [`fhir_exportar_cancelar()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md)
+  [`fhir_exportar_cancelar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   para el modo asíncrono (`esperar = FALSE`).
 
 ### Motor DuckDB (experimental)
 
 - Segundo motor de vistas:
-  [`vista_sql()`](https://f-slg.github.io/fhirviews/reference/vista_sql.md)
+  [`vista_sql()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   traduce un `ViewDefinition` a una consulta SQL de DuckDB y
-  [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md)
+  [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   la ejecuta directamente sobre archivos NDJSON (también comprimidos o
   con comodines) o Parquet, sin cargar los recursos en R; con `tabla`,
   guarda el resultado en una base DuckDB en lugar de traerlo a R.
@@ -585,7 +600,7 @@ cambios incompatibles.
 - Pasa las 133 pruebas *shareable* del banco oficial
   (`vista_conformidad(motor = "duckdb")`) y una prueba diferencial exige
   que dé las mismas tablas (valores y tipos) que
-  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md)
+  [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   con las vistas de todas las viñetas.
 - Rendimiento de punta a punta desde NDJSON: 250 000 pacientes en 1,7 s
   (62 s con el motor V8) y un millón en 5,5 s.
@@ -616,17 +631,17 @@ cambios incompatibles.
 
 ### Correcciones de la auditoría técnica
 
-- [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/fhir_buscar.md)
+- [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   y
-  [`fhir_everything()`](https://f-slg.github.io/fhirviews/reference/fhir_everything.md)
+  [`fhir_everything()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   dejan de paginar (con un aviso) si el servidor repite un enlace
   [`next`](https://rdrr.io/r/base/Control.html), en lugar de entrar en
   un bucle infinito.
-- [`fhir_crear()`](https://f-slg.github.io/fhirviews/reference/fhir_crear.md)
+- [`fhir_crear()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   envía los Bundle `transaction` y `batch` a la base del servidor
   (`POST [base]`), que los procesa, en vez de guardarlos como un recurso
   Bundle.
-- [`vista_validar()`](https://f-slg.github.io/fhirviews/reference/vista_validar.md)
+- [`vista_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   rechaza `column`, `select` y `unionAll` vacíos (antes `unionAll: []`
   daba un error poco claro) y las constantes con nombres reservados
   (`resource`, `rowIndex`…), que quedaban ocultas.
@@ -636,66 +651,66 @@ cambios incompatibles.
   es compatible, se avisa y se conserva. Las columnas sin `type` y sin
   valores toman el tipo del modelo de FHIR R4, de modo que la misma
   vista da siempre los mismos tipos.
-- [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conectar.md)
+- [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   avisa si un token viajaría sin cifrar por http.
-- [`fhir_recursos()`](https://f-slg.github.io/fhirviews/reference/fhir_recursos.md)
+- [`fhir_recursos()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   informa claramente si un archivo no existe y acepta un vector con
   varias rutas de archivo.
 
 ### Cliente FHIR
 
-- [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conectar.md),
-  [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/fhir_buscar.md)
+- [`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_buscar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   (paginación automática por los enlaces
   [`next`](https://rdrr.io/r/base/Control.html)),
-  [`fhir_leer()`](https://f-slg.github.io/fhirviews/reference/fhir_leer.md),
-  [`fhir_crear()`](https://f-slg.github.io/fhirviews/reference/fhir_crear.md),
-  [`fhir_actualizar()`](https://f-slg.github.io/fhirviews/reference/fhir_crear.md),
-  [`fhir_borrar()`](https://f-slg.github.io/fhirviews/reference/fhir_crear.md),
-  [`fhir_everything()`](https://f-slg.github.io/fhirviews/reference/fhir_everything.md),
-  [`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/fhir_validar.md),
-  [`fhir_capacidades()`](https://f-slg.github.io/fhirviews/reference/fhir_capacidades.md),
-  [`fhir_peticion()`](https://f-slg.github.io/fhirviews/reference/fhir_peticion.md),
-  [`fhir_ejecutar_texto()`](https://f-slg.github.io/fhirviews/reference/fhir_ejecutar_texto.md)
+  [`fhir_leer()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_crear()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_actualizar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_borrar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_everything()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_capacidades()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_peticion()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_ejecutar_texto()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   y
-  [`fhir_disponible()`](https://f-slg.github.io/fhirviews/reference/fhir_disponible.md),
+  [`fhir_disponible()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
   con httr2.
 - `application/fhir+json`, token *bearer* (solo se envía al servidor de
   la conexión), reintentos ante 429/503 y errores legibles a partir del
   `OperationOutcome`, con una clase por código HTTP.
-- [`fhir_peticion()`](https://f-slg.github.io/fhirviews/reference/fhir_peticion.md)
+- [`fhir_peticion()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   devuelve un objeto `fhir_respuesta` que se imprime con el estado y el
   JSON con sangría, como Postman.
 
 ### Vistas SQL on FHIR
 
-- [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md)
+- [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   aplica un `ViewDefinition` a recursos (listas, Bundles, JSON, NDJSON o
   archivos `.ndjson.gz`) y devuelve un `data.frame`. Admite `select`
   anidados, `column` (`type`, `collection`), `forEach`, `forEachOrNull`,
   `repeat`, `unionAll`, `where`, `constant` y `%rowIndex`. Evalúa por
   lotes, con una llamada a FHIRPath por expresión y nivel.
-- [`vista_validar()`](https://f-slg.github.io/fhirviews/reference/vista_validar.md),
-  [`vista_leer()`](https://f-slg.github.io/fhirviews/reference/vista_leer.md),
-  [`vista_crear()`](https://f-slg.github.io/fhirviews/reference/vista_crear.md),
-  [`vista_json()`](https://f-slg.github.io/fhirviews/reference/vista_json.md),
-  [`vista_fhirpath()`](https://f-slg.github.io/fhirviews/reference/vista_fhirpath.md),
-  [`fhir_recursos()`](https://f-slg.github.io/fhirviews/reference/fhir_recursos.md),
-  [`fhir_tabla()`](https://f-slg.github.io/fhirviews/reference/fhir_tabla.md)
+- [`vista_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`vista_leer()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`vista_crear()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`vista_json()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`vista_fhirpath()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_recursos()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md),
+  [`fhir_tabla()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   y
-  [`fhir_vista()`](https://f-slg.github.io/fhirviews/reference/fhir_vista.md)
+  [`fhir_vista()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   (descargar del servidor y aplicar la vista en un paso).
 - FHIRPath con fhirpath.js 5.2.1 (HL7/fhirpath.js) en V8, con
   `getResourceKey()` y `getReferenceKey()`. La capa de FHIRPath está
   separada
-  ([`fhirviews_motor()`](https://f-slg.github.io/fhirviews/reference/fhirviews_motor.md))
+  ([`fhirviews_motor()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md))
   para poder sustituirla por un motor en R.
-- [`vista_conformidad()`](https://f-slg.github.io/fhirviews/reference/vista_conformidad.md)
+- [`vista_conformidad()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   ejecuta el banco oficial de pruebas de SQL on FHIR (incluido; o el más
   reciente con `descargar = TRUE`) y genera el informe en el formato
   oficial. Pasan las 133 pruebas *shareable* y 7 de las 11
   experimentales.
-- [`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_duckdb.md)
+- [`vista_duckdb()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   guarda vistas como tablas de DuckDB (o de otra conexión DBI) para
   consultarlas con SQL.
 

@@ -1,38 +1,38 @@
-# Autenticación SMART on FHIR (OAuth2)
+# SMART on FHIR authentication (OAuth2)
 
-Crean la configuración de autenticación que se pasa a
-[`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conectar.md)
-en el argumento `autenticacion`, para servidores protegidos con [SMART
-on FHIR](https://hl7.org/fhir/smart-app-launch/):
+Create the authentication settings passed to
+[`fhir_connect()`](https://f-slg.github.io/fhirviews/reference/fhir_connect.md)
+in the `auth` argument, for servers protected with [SMART on
+FHIR](https://hl7.org/fhir/smart-app-launch/):
 
 ## Usage
 
 ``` r
-fhir_auth_cliente(
+fhir_auth_client(
   id,
-  secreto,
-  alcances = "system/*.read",
-  url_token = NULL,
-  envio = NULL
+  secret,
+  scopes = "system/*.read",
+  token_url = NULL,
+  secret_in = NULL
 )
 
-fhir_auth_backend(
+fhir_auth_backend_service(
   id,
-  clave_privada,
-  alcances = "system/*.read",
+  private_key,
+  scopes = "system/*.read",
   kid = NULL,
-  contrasena = NULL,
-  url_token = NULL
+  password = NULL,
+  token_url = NULL
 )
 
-fhir_auth_interactiva(
+fhir_auth_interactive(
   id,
-  alcances = c("openid", "fhirUser", "launch/patient", "patient/*.read"),
-  secreto = NULL,
-  url_autorizacion = NULL,
-  url_token = NULL,
-  redireccion = "http://localhost:1410/",
-  cache_disco = FALSE
+  scopes = c("openid", "fhirUser", "launch/patient", "patient/*.read"),
+  secret = NULL,
+  authorize_url = NULL,
+  token_url = NULL,
+  redirect_uri = "http://localhost:1410/",
+  cache_disk = FALSE
 )
 ```
 
@@ -40,129 +40,127 @@ fhir_auth_interactiva(
 
 - id:
 
-  Identificador del cliente (`client_id`) registrado en el servidor de
-  autorización.
+  Client identifier (`client_id`) registered with the authorization
+  server.
 
-- secreto:
+- secret:
 
-  Secreto del cliente (`client_secret`). Para no escribirlo en el
-  código, guárdalo en una variable de entorno y usa por ejemplo
-  `Sys.getenv("FHIR_SECRETO")`. En `fhir_auth_interactiva()` es opcional
-  (solo para clientes confidenciales).
+  Client secret (`client_secret`). To keep it out of your code, store it
+  in an environment variable and use, for example,
+  `Sys.getenv("FHIR_SECRET")`. It is optional in
+  `fhir_auth_interactive()` (only for confidential clients).
 
-- alcances:
+- scopes:
 
-  Vector de *scopes* SMART, por ejemplo
-  `c("system/Patient.read", "system/Observation.read")` o, en SMART v2,
-  `"system/*.rs"`. El valor por defecto usa la sintaxis de SMART v1
-  (`.read`), que la mayoría de servidores v2 también aceptan; si el
-  servidor solo admite v2, indica los alcances con `.rs`.
+  Vector of SMART scopes, for example
+  `c("system/Patient.read", "system/Observation.read")` or, in SMART v2,
+  `"system/*.rs"`. The default uses the SMART v1 syntax (`.read`), which
+  most v2 servers also accept; if the server only supports v2, write the
+  scopes with `.rs`.
 
-- url_token:
+- token_url:
 
-  URL del *token endpoint*. Si es `NULL`, se descubre.
+  URL of the token endpoint. If `NULL`, it is discovered.
 
-- envio:
+- secret_in:
 
-  Cómo se envía el secreto al pedir el token: `"cabecera"` (HTTP Basic,
-  `client_secret_basic`) o `"cuerpo"` (`client_secret_post`). Si es
-  `NULL`, se usa la cabecera salvo que el servidor declare que solo
-  admite el cuerpo.
+  How the secret is sent when requesting the token: `"header"` (HTTP
+  Basic, `client_secret_basic`) or `"body"` (`client_secret_post`). If
+  `NULL`, the header is used unless the server states that it only
+  supports the body.
 
-- clave_privada:
+- private_key:
 
-  Clave privada RSA (de al menos 2048 bits, firma RS384) o EC de la
-  curva P-384 (firma ES384): ruta a un archivo PEM, el texto PEM o un
-  objeto `key` del paquete openssl. La clave pública correspondiente (su
-  JWKS) debe estar registrada en el servidor.
+  RSA private key (at least 2048 bits, RS384 signature) or EC private
+  key on the P-384 curve (ES384 signature): path to a PEM file, the PEM
+  text or a `key` object of the 'openssl' package. The matching public
+  key (its JWKS) must be registered with the server.
 
 - kid:
 
-  Identificador de la clave (`kid`) que se pone en la cabecera del JWT;
-  SMART lo pide para que el servidor elija la clave pública.
+  Key identifier (`kid`) written in the header of the JWT; SMART
+  requires it so that the server can choose the public key.
 
-- contrasena:
+- password:
 
-  Contraseña de la clave privada, si está cifrada.
+  Password of the private key, if it is encrypted.
 
-- url_autorizacion:
+- authorize_url:
 
-  URL del *authorization endpoint*. Si es `NULL`, se descubre.
+  URL of the authorization endpoint. If `NULL`, it is discovered.
 
-- redireccion:
+- redirect_uri:
 
-  URL de redirección registrada para el cliente. Con una dirección local
-  (`http://localhost:puerto/`), R recibe la respuesta del navegador
-  (requiere el paquete httpuv).
+  Redirect URL registered for the client. With a local address
+  (`http://localhost:port/`), R receives the response from the browser
+  (requires the 'httpuv' package).
 
-- cache_disco:
+- cache_disk:
 
-  Si es `TRUE`, guarda el token en el disco (cifrado por httr2) para no
-  tener que iniciar sesión en cada sesión de R.
+  If `TRUE`, stores the token on disk (encrypted by 'httr2') to avoid
+  logging in again in every R session.
 
 ## Value
 
-Un objeto de clase `fhir_auth` para el argumento `autenticacion` de
-[`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conectar.md).
+An object of class `fhir_auth` for the `auth` argument of
+[`fhir_connect()`](https://f-slg.github.io/fhirviews/reference/fhir_connect.md).
 
 ## Details
 
-- `fhir_auth_cliente()`: flujo *client credentials* con un secreto
-  compartido (cliente confidencial simétrico).
+- `fhir_auth_client()`: *client credentials* flow with a shared secret
+  (symmetric confidential client).
 
-- `fhir_auth_backend()`: [SMART Backend
+- `fhir_auth_backend_service()`: [SMART Backend
   Services](https://hl7.org/fhir/smart-app-launch/backend-services.html),
-  *client credentials* en el que el cliente se identifica con un JWT
-  firmado (RS384 o ES384) con su clave privada, sin secreto compartido.
-  Es el flujo habitual entre sistemas (exportaciones, tableros, ETL).
+  *client credentials* in which the client identifies itself with a JWT
+  signed (RS384 or ES384) with its private key, without a shared secret.
+  It is the usual flow between systems (exports, dashboards, ETL).
 
-- `fhir_auth_interactiva()`: flujo *authorization code* con PKCE y
-  lanzamiento *standalone*: abre el navegador para que la persona inicie
-  sesión y autorice el acceso. Solo en sesiones interactivas.
+- `fhir_auth_interactive()`: *authorization code* flow with PKCE and
+  *standalone* launch: opens the browser so that a person can log in and
+  authorize the access. Only in interactive sessions.
 
-Si no se indican `url_token` (ni `url_autorizacion`, en el flujo
-interactivo),
-[`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conectar.md)
-los descubre con
-[`fhir_smart_configuracion()`](https://f-slg.github.io/fhirviews/reference/fhir_smart_configuracion.md).
-El token se pide al hacer la primera petición, se guarda en memoria, se
-renueva solo cuando expira (o con el *refresh token*, en el flujo
-interactivo) y solo se envía a URL del propio servidor FHIR. Ni el token
-ni el secreto ni la clave se muestran al imprimir la conexión o este
-objeto.
+If `token_url` (or `authorize_url`, in the interactive flow) is not
+given,
+[`fhir_connect()`](https://f-slg.github.io/fhirviews/reference/fhir_connect.md)
+discovers it with
+[`fhir_smart_configuration()`](https://f-slg.github.io/fhirviews/reference/fhir_smart_configuration.md).
+The token is requested with the first request, kept in memory, renewed
+when it expires (or with the *refresh token*, in the interactive flow)
+and only sent to URLs of the FHIR server itself. Neither the token, the
+secret nor the key are shown when the connection or this object is
+printed.
 
 ## See also
 
-[`fhir_conectar()`](https://f-slg.github.io/fhirviews/reference/fhir_conectar.md),
-[`fhir_smart_configuracion()`](https://f-slg.github.io/fhirviews/reference/fhir_smart_configuracion.md).
+[`fhir_connect()`](https://f-slg.github.io/fhirviews/reference/fhir_connect.md),
+[`fhir_smart_configuration()`](https://f-slg.github.io/fhirviews/reference/fhir_smart_configuration.md).
 
 ## Examples
 
 ``` r
 if (FALSE) { # interactive()
-# Cliente con secreto (client credentials)
-con <- fhir_conectar(
-  "https://fhir.ejemplo.org/r4",
-  autenticacion = fhir_auth_cliente(
-    "mi-cliente", Sys.getenv("FHIR_SECRETO"),
-    alcances = "system/*.read"
+# Client with a secret (client credentials)
+con <- fhir_connect(
+  "https://fhir.example.org/r4",
+  auth = fhir_auth_client("my-client", Sys.getenv("FHIR_SECRET"),
+                          scopes = "system/*.read")
+)
+
+# SMART Backend Services with a private key
+con <- fhir_connect(
+  "https://fhir.example.org/r4",
+  auth = fhir_auth_backend_service(
+    "my-client", "~/.keys/fhir-private.pem",
+    scopes = c("system/Patient.read", "system/Observation.read"),
+    kid = "key-2026"
   )
 )
 
-# SMART Backend Services con clave privada
-con <- fhir_conectar(
-  "https://fhir.ejemplo.org/r4",
-  autenticacion = fhir_auth_backend(
-    "mi-cliente", "~/.claves/fhir-privada.pem",
-    alcances = c("system/Patient.read", "system/Observation.read"),
-    kid = "clave-2026"
-  )
-)
-
-# Inicio de sesión en el navegador (authorization code + PKCE)
-con <- fhir_conectar(
+# Log in with the browser (authorization code + PKCE)
+con <- fhir_connect(
   "https://launch.smarthealthit.org/v/r4/fhir",
-  autenticacion = fhir_auth_interactiva("mi-app")
+  auth = fhir_auth_interactive("my-app")
 )
 }
 ```
