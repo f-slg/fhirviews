@@ -99,6 +99,9 @@ reference:
   - fhir_mapping
   - fhir_from_sql_batches
   - fhir_mapping_resources
+  - fhir_mapping_fields
+  - fhir_mapping_codes
+  - fhir_mapping_check
   - fhir_write
   - fhir_rust_component
 - title: Catalog of views

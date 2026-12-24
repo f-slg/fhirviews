@@ -31,7 +31,10 @@
 #' | `fhir_exportar_estado()` | [fhir_export_status()] |
 #' | `fhir_leer()` | [fhir_read()] |
 #' | `fhir_mapa()` | [fhir_mapping()] |
+#' | `fhir_mapa_campos()` | [fhir_mapping_fields()] |
+#' | `fhir_mapa_codigos()` | [fhir_mapping_codes()] |
 #' | `fhir_mapa_recursos()` | [fhir_mapping_resources()] |
+#' | `fhir_mapa_revisar()` | [fhir_mapping_check()] |
 #' | `fhir_peticion()` | [fhir_send_request()] |
 #' | `fhir_recursos()` | [fhir_resources()] |
 #' | `fhir_smart_configuracion()` | [fhir_smart_configuration()] |
@@ -156,6 +159,10 @@
 #' @param variables Same argument as in the English function.
 #' @param simplificar Same as `simplify` in the English function.
 #' @param bonito Same as `pretty` in the English function.
+#' @param profundidad Same as `depth` in the English function.
+#' @param obligatorios Same as `required` in the English function.
+#' @param campo Same as `field` in the English function.
+#' @param max_errores Same as `max_errors` in the English function.
 #'
 #' @return The same as the equivalent English function, with Spanish column names.
 #' @examples

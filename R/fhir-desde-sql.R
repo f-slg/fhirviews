@@ -84,14 +84,7 @@ contenidos_mapeo <- function(constantes, admitidos) {
 #' @rdname spanish_names
 #' @export
 fhir_desde_tabla <- function(datos, mapa, componente = NULL) {
-  comprobar_mapa(mapa)
-  if (!is.data.frame(datos) || anyDuplicated(names(datos))) {
-    error_mapeo("{.arg datos} debe ser un data.frame con columnas unicas.")
-  }
-  faltan <- setdiff(unname(mapa$campos), names(datos))
-  if (length(faltan)) {
-    error_mapeo("Faltan columnas requeridas por el mapeo: {.val {faltan}}.")
-  }
+  comprobar_datos_mapeo(datos, mapa)
   if (!is.null(componente)) comprobar_componente_rust(componente)
   if (!nrow(datos)) return(fhir_recursos(NULL))
   # El componente Rust no revisa recursos contained ni el campo resourceType de
@@ -107,6 +100,17 @@ fhir_desde_tabla <- function(datos, mapa, componente = NULL) {
     recursos[[i]] <- r
   }
   finalizar_recursos_mapeados(recursos, mapa = mapa)
+}
+
+comprobar_datos_mapeo <- function(datos, mapa) {
+  comprobar_mapa(mapa)
+  if (!is.data.frame(datos) || anyDuplicated(names(datos))) {
+    error_mapeo("{.arg datos} debe ser un data.frame con columnas unicas.")
+  }
+  faltan <- setdiff(unname(mapa$campos), names(datos))
+  if (length(faltan)) {
+    error_mapeo("Faltan columnas requeridas por el mapeo: {.val {faltan}}.")
+  }
 }
 
 preparar_construccion_mapeo <- function(datos, mapa) {

@@ -852,5 +852,21 @@ mensajes_en <- matrix(c(
   "El texto debe estar codificado para URL; usa una lista para que se codifique solo.",
     "The text must be URL-encoded; use a list to have it encoded for you.",
   "Se espera {.code par\u00e1metro=valor}, sin el tipo de recurso.",
-    "Expected {.code parameter=value}, without the resource type."
+    "Expected {.code parameter=value}, without the resource type.",
+  "{.arg profundidad} debe ser un entero entre 0 y {profundidad_maxima}.",
+    "{.arg profundidad} must be a whole number between 0 and {profundidad_maxima}.",
+  "{.arg obligatorios} debe ser TRUE o FALSE.",
+    "{.arg obligatorios} must be TRUE or FALSE.",
+  "{.arg campo} debe ser un destino, por ejemplo {.val status}.",
+    "{.arg campo} must be a target, for example {.val status}.",
+  "El campo no tiene un binding requerido en FHIR R4: el paquete no limita sus codigos.",
+    "The field has no required binding in FHIR R4: the package does not restrict its codes.",
+  "Su binding es {.val {vinculo$fuerza}}, con el ValueSet {.val {vinculo$valueSet}}.",
+    "Its binding is {.val {vinculo$fuerza}}, with the ValueSet {.val {vinculo$valueSet}}.",
+  "El esquema incluido no enumera los codigos del ValueSet {.val {vinculo$valueSet}}.",
+    "The bundled schema does not list the codes of the ValueSet {.val {vinculo$valueSet}}.",
+  "{.arg max_errores} debe ser un numero mayor o igual que 1.",
+    "{.arg max_errores} must be a number greater than or equal to 1.",
+  "Para un campo de contained, indica en {.arg recurso} el tipo contenido y el campo sin ese prefijo.",
+    "For a field of a contained resource, give the contained type in {.arg recurso} and the field without that prefix."
 ), ncol = 2L, byrow = TRUE)
