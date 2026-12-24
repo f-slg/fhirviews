@@ -5,6 +5,7 @@
 [Español](README.md) · **English**
 
 <!-- badges: start -->
+[![CRAN](https://www.r-pkg.org/badges/version/fhirviews)](https://CRAN.R-project.org/package=fhirviews)
 [![R-CMD-check](https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml)
 [![Documentation](https://github.com/f-slg/fhirviews/actions/workflows/pkgdown.yaml/badge.svg)](https://f-slg.github.io/fhirviews/)
 [![SQL on FHIR: 144/144](https://img.shields.io/badge/SQL%20on%20FHIR-144%2F144-2a78d6.svg)](#conformance-and-tests)
@@ -40,7 +41,7 @@ files. Compatibility of the SQL engine is tested separately.
 
 [Documentation](https://f-slg.github.io/fhirviews/) ·
 [Reference](https://f-slg.github.io/fhirviews/reference/) ·
-[What's new in 0.5.1](NEWS.md) ·
+[What's new](NEWS.md) ·
 [Report a problem](https://github.com/f-slg/fhirviews/issues/new/choose)
 
 ```mermaid
@@ -73,7 +74,8 @@ about omitted or aggregated columns.
 
 | Version or component | Status and use |
 |---|---|
-| **`0.5.1`** | Stable version, published on [CRAN](https://CRAN.R-project.org/package=fhirviews) on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalogue views; the DuckDB engine requires duckdb >= 1.5.5. No version DOI assigned yet. |
+| **`0.5.2`** | Fixes the tests and the error message where DuckDB does not allow loading extensions, and the example clinical case. Functions are the same as in 0.5.1. The CRAN badge at the top shows the version available there. |
+| **`0.5.1`** | First version published on [CRAN](https://CRAN.R-project.org/package=fhirviews), on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalogue views; the DuckDB engine requires duckdb >= 1.5.5. No version DOI assigned yet. |
 | **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending. |
 | **Archived `0.5.0.9000`** | Earlier source preserved in [Zenodo](https://doi.org/10.5281/zenodo.24238726). Its DOI identifies that specific archive. |
 | **`0.5.0`** | [GitHub release](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), submitted to CRAN on 7 November 2026 and returned to fix the description formatting; superseded by 0.5.1. Does not include SQL → FHIR. |
@@ -628,6 +630,10 @@ time. In offline environments, prepare the extension for the same DuckDB version
 and check `LOAD json` before running the process. The standard vignette build
 avoids that download; its SQL examples are enabled explicitly with
 `FHIRVIEWS_VINETAS_DUCKDB=true`.
+
+On Linux, a `duckdb` built with `libc++` does not allow loading extensions, and
+`vista_ejecutar_duckdb()` stops with an error that explains it. In that case use
+`vista_ejecutar()`, which runs on V8 and does not need the extension.
 
 ### DuckDB versions
 
@@ -1697,8 +1703,7 @@ Proposals and their tracking are in
 ## Stabilising R4
 
 The current priority is to consolidate **FHIR R4 4.0.1** before federation or
-R4/R6 conversion. Current development and the updated pilot candidate are
-`0.5.0.9003`. The kit's historical acceptance control covers six fictitious
+R4/R6 conversion. The updated pilot candidate is `0.5.0.9003`. The kit's historical acceptance control covers six fictitious
 resources across five types; a separate full-level task, required under seven-type scope, runs
 the Specimen and DiagnosticReport laboratory example. Verifying a candidate
 does not publish a release, change its version or issue a DOI.
@@ -1738,7 +1743,7 @@ validation as unevaluated, with HAPI evidence recorded separately.
 
 After addressing the pilot findings, select the stable version and artifact.
 The earlier 0.5.0.9000 archive has a verified DOI and author ORCID;
-the current 0.5.0.9003 development has separate citation metadata. Later work will address
+the 0.5.0.9003 candidate has separate citation metadata. Later work will address
 federation between R4 servers, followed by resource-specific R4/R6 adapters
 and export. Rust has an optional CLI interface and separately built and
 consumer-tested platform ZIPs. Native integration within the R package
@@ -1753,7 +1758,7 @@ evidence. The following work remains:
 | Priority | Task | Completion criterion |
 |---|---|---|
 | 1 | **External R4 pilot** | An independent participant installs the identified candidate, repeats the tasks and records understanding, assistance and findings using the [R4 protocol](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md). CI does not replace this assessment. |
-| 2 | **Stable R4 delivery** | Address findings, select the version and artifact, check that exact archive and verify its citation. The `0.5.0` CRAN submission has separate tracking. |
+| 2 | **Stable R4 delivery** | Address findings, select the version and artifact, check that exact archive and verify its citation. CRAN publication follows its own process. |
 | 3 | **Further Rust evaluation** | The API, R fallback and ZIPs for four platforms have separate tests. Evaluate other loads, machines and memory. Existing API timings used the GNU Linux executable and do not measure the new ZIPs. Native linking within the R package would require separate ABI, toolchain, vendoring and licence work. |
 | 4 | **More R4 constructors** | `Specimen` and `DiagnosticReport` are included. Medication and actor resources follow as needed; each group needs metadata, collections, references and a SQL → FHIR → profiles → tables round trip. |
 | 5 | **Federation across R4 servers** | Preserve origin and provenance, distinguish repeated ids across servers, review references and compare joint queries. |
@@ -1947,14 +1952,14 @@ toBibtex(citation("fhirviews"))
 
 | What you used | How to identify it |
 |---|---|
-| Current development `0.5.0.9003` | Cite the installed version and keep the commit SHA. No version DOI assigned yet. |
+| CRAN version | Cite the installed version, shown by `packageVersion("fhirviews")`. No Zenodo version DOI assigned yet. |
+| GitHub version | Cite the installed version and keep the commit SHA. |
 | Archived `0.5.0.9000` | [DOI 10.5281/zenodo.24238726](https://doi.org/10.5281/zenodo.24238726), for source archived from `565243e`. |
 | The project and its versions | [Concept DOI 10.5281/zenodo.24238725](https://doi.org/10.5281/zenodo.24238725). Also identify the specific version for reproducibility. |
 
-ORCID identifies the author; Zenodo preserves a citable archive. Both can be
-used before CRAN publication: they are not mandatory prior steps or evidence
-of CRAN acceptance. R's citation includes the `0.5.0.9000` DOI only for that
-version. Development `0.5.0.9003` keeps its own version and repository URL.
+ORCID identifies the author; Zenodo preserves a citable archive. Neither is a
+CRAN requirement. R's citation includes the `0.5.0.9000` DOI only for that
+version; the others carry their number and the repository URL.
 Metadata is recorded in
 [CITATION.cff](https://github.com/f-slg/fhirviews/blob/main/CITATION.cff) and
 [.zenodo.json](https://github.com/f-slg/fhirviews/blob/main/.zenodo.json).
