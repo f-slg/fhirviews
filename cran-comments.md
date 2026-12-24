@@ -13,6 +13,9 @@ extension. Those tests were also missing the CRAN skip described below.
 ## Test environments
 
 * Local: Ubuntu Linux, R 4.5.2 (`R CMD check --as-cran`)
+* Local container: R-devel (2026-12-21 r91136), clang 23 with libc++ and
+  duckdb 2.0.1 without extensions (`R CMD check`, no manual or vignettes).
+  It reproduces the two failures with 0.5.1; 0.5.2 passes
 * GitHub Actions: R release on Windows, macOS and Ubuntu; client/V8 on
   R 4.1 and R-devel; DuckDB engine with duckdb 1.5.5 and the current CRAN
   version; isolated HAPI integration on Ubuntu/R release
