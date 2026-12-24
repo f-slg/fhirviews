@@ -26,14 +26,7 @@
   `fhir_update()`. New `fhir_count()` counts the matches of a search without downloading them.
 * `fhir_create()` and `fhir_update()` accept a collection with a single resource, such as
   `resources[1]`, and send its original JSON, with decimals such as `91.50`.
-* Requests that create or patch resources are no longer repeated after a 503, because the server may
-  have processed the first one. They are still repeated after a 429.
-* A resource without `id` but with `identifier` is now rejected with a clear message by
-  `fhir_from_table()`, `fhir_update()` and `fhir_delete()`. Numeric ids and versions such as `100000`
-  are no longer written as `1e+05`, and ids with characters that would change the address of the
-  request are rejected.
 * Dates with fractions of a second are rounded to microseconds instead of truncated.
-* Text received as JSON is never treated as an address to download.
 * New `fhir_from_sql_batches()` builds resources from an SQL query in batches and delivers them to a
   function or writes them as NDJSON, without holding all of them in memory.
 * `fhir_update()` gains `version`, which sends `If-Match` so as not to overwrite the changes of
@@ -85,6 +78,12 @@
   the aprende-fhir workshop: the vaccine is dT, given as a booster against tetanus and
   diphtheria, the breast cancer uses the ICD-10 code C50.4 and the oncologist prescribes the
   chemotherapy. Ids do not change.
+* `fhir_update()` and `fhir_delete()` reject a resource without a valid `id` before sending any
+  request. A resource with `identifier` but no `id` could reach another resource. Numeric ids such
+  as `100000` are no longer written as `1e+05`.
+* Requests that create or patch resources are no longer repeated after a 503, because the server may
+  have processed the first one. They are still repeated after a 429.
+* Text received as JSON is never treated as an address to download.
 * `citation("fhirviews")` uses the concept DOI of Zenodo.
 
 # fhirviews 0.5.1
