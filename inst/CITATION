@@ -14,8 +14,8 @@ bibentry(
   doi = doi_zenodo,
   url = "https://github.com/f-slg/fhirviews",
   textVersion = paste0(
-    "Salas Guerrero, R. F. (2026). fhirviews: FHIR desde R y vistas ",
-    "tabulares con SQL on FHIR. R package version ", meta$Version,
+    "Salas Guerrero, R. F. (2026). fhirviews: HL7 FHIR Client and ",
+    "SQL on FHIR View Engine. R package version ", meta$Version,
     ". https://doi.org/", doi_zenodo
   )
 )

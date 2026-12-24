@@ -24,8 +24,8 @@
   correctly when R does not use UTF-8.
 * The example of `fhir_disponible()` no longer sends a request to a public server.
 * The example clinical case (`inst/extdata/caso_clinico.ndjson`) follows the corrected version of
-  the aprende-fhir workshop: the vaccine is Td (dT in Ecuador), given as a booster against tetanus
-  and diphtheria, the breast cancer uses the ICD-10 code C50.4 and the oncologist prescribes the
+  the aprende-fhir workshop: the vaccine is dT, given as a booster against tetanus and
+  diphtheria, the breast cancer uses the ICD-10 code C50.4 and the oncologist prescribes the
   chemotherapy. Ids do not change.
 * `citation("fhirviews")` uses the concept DOI of Zenodo.
 
