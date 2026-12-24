@@ -5,6 +5,8 @@
 * Files and tables that are not in UTF-8 give a clear error with the line or the row (class
   `fhirviews_error_codificacion` for files). Before, a table with undeclared Latin-1 text could
   build resources with damaged accents.
+* UTF-8 files with a byte order mark, common on Windows, are read in any locale and also by
+  `view_run_batches()` with `strict = TRUE`.
 * Whole numbers of 16 digits are written exactly in decimal fields. Larger numbers that R cannot
   hold exactly give an error instead of being rounded.
 * A contained resource must be used by a real reference; a free text that starts with `#` no longer

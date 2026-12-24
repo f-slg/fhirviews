@@ -28,6 +28,15 @@ test_that("UTF-8 con BOM, comprimido o vacio se sigue leyendo", {
   js <- withr_tempfile(".json")
   writeBin(c(as.raw(c(0xef, 0xbb, 0xbf)), charToRaw(enc2utf8(paciente("a")))), js)
   expect_identical(fhir_recursos(js)[[1]]$name[[1]]$family, "Mu\u00f1oz")
+  nd <- withr_tempfile(".ndjson")
+  file.copy(js, nd)
+  vista <- vista_crear("Patient", c(apellido = "name.family.first()"))
+  expect_identical(vista_ejecutar(nd, vista)$apellido, "Mu\u00f1oz")
+  vista <- vista_leer(list(resource = "Patient", select = list(list(column = list(
+    list(name = "apellido", path = "name.family.first()", type = "string"))))))
+  apellidos <- NULL
+  vista_ejecutar_lotes(nd, vista, function(x, i) apellidos <<- x$apellido, estricto = TRUE)
+  expect_identical(apellidos, "Mu\u00f1oz")
   gz <- withr_tempfile(".ndjson.gz")
   con <- gzfile(gz, "wb")
   writeBin(charToRaw(enc2utf8(paciente("a"))), con)
@@ -40,7 +49,7 @@ test_that("UTF-8 con BOM, comprimido o vacio se sigue leyendo", {
 test_that("una tabla con Latin-1 sin declarar no danha las tildes", {
   mapa <- fhir_mapa("Patient", c(id = "id", "name[0].family" = "f", "name[0].given[]" = "g"))
   mala <- rawToChar(latin1("Mu\u00f1oz"))
-  skip_if(validEnc(mala), "Latin-1 is the native encoding")
+  skip_if(validEnc(mala), "R cannot detect the encoding in this locale")
   tabla <- function(f, g) {
     d <- data.frame(id = c("a", "b"), f = f)
     d$g <- g

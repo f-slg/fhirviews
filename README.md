@@ -1952,6 +1952,7 @@ the external pilot kit includes equivalent English and Spanish guides.
 | [Getting started](https://f-slg.github.io/fhirviews/articles/fhirviews.html) | Client, resources and first views with the clinical case |
 | [ViewDefinition in detail](https://f-slg.github.io/fhirviews/articles/views.html) | Columns, collections, filters, types and SQL |
 | [Servers and large volumes](https://f-slg.github.io/fhirviews/articles/servers-and-volume.html) | SMART, bulk export and DuckDB |
+| [From an SQL table to a FHIR server](https://f-slg.github.io/fhirviews/articles/sql-to-fhir.html) | Vaccinations and laboratory results from a database: review, build and upload |
 | [Rates by canton](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html) | Indicators with FHIR and Ecuador's population |
 | [Architecture](https://f-slg.github.io/fhirviews/articles/arquitectura.html) | Engines, batch evaluation and security |
 | [Function reference](https://f-slg.github.io/fhirviews/reference/) | Signatures, arguments and API examples |

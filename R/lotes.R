@@ -86,6 +86,7 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
                                encoding = "UTF-8"), "lectura")
       if (!length(lineas)) break
       paso(comprobar_utf8(lineas, archivo, leidas), "lectura")
+      if (leidas == 0) lineas[1L] <- quitar_bom(lineas[1L])
       leidas <- leidas + length(lineas)
       lineas <- lineas[nzchar(trimws(lineas))]
       if (!length(lineas)) next

@@ -1976,6 +1976,7 @@ anterior, sin depender de la disponibilidad del sitio web.
 | [Primeros pasos](https://f-slg.github.io/fhirviews/articles/fhirviews.html) | Cliente, recursos y primeras vistas con el caso clínico |
 | [ViewDefinition en detalle](https://f-slg.github.io/fhirviews/articles/views.html) | Columnas, colecciones, filtros, tipos y SQL |
 | [Servidores y grandes volúmenes](https://f-slg.github.io/fhirviews/articles/servers-and-volume.html) | SMART, exportación masiva y DuckDB |
+| [De una tabla SQL a un servidor FHIR](https://f-slg.github.io/fhirviews/articles/de-sql-a-fhir.html) | Vacunas y laboratorio desde una base de datos: revisar, construir y subir |
 | [Tasas por cantón](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html) | Indicadores con FHIR y población de Ecuador |
 | [Arquitectura](https://f-slg.github.io/fhirviews/articles/arquitectura.html) | Motores, evaluación por lotes y seguridad |
 | [Referencia de funciones](https://f-slg.github.io/fhirviews/reference/) | Firmas, argumentos y ejemplos de la API |

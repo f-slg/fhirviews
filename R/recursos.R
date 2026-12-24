@@ -12,7 +12,7 @@ fhir_recursos <- function(x) {
       abortar("{.arg x} no tiene ning\u00fan texto.",
               class = "fhirviews_error")
     }
-    return(recursos_desde_texto(sub("^\ufeff", "", x)))
+    return(recursos_desde_texto(quitar_bom(x)))
   }
   if (inherits(x, "fhir_respuesta")) {
     texto <- attr(x, "texto")
@@ -212,7 +212,20 @@ leer_lineas <- function(ruta) {
       (length(inicio) > 1L && all(inicio[1:2] >= as.raw(0xfe)))) {
     error_codificacion(ruta, 1)
   }
-  comprobar_utf8(readLines(ruta, encoding = "UTF-8", warn = FALSE), ruta)
+  lineas <- comprobar_utf8(readLines(ruta, encoding = "UTF-8", warn = FALSE), ruta)
+  lineas[seq_len(min(1L, length(lineas)))] <- quitar_bom(utils::head(lineas, 1L))
+  lineas
+}
+
+# Marca que algunos programas de Windows ponen al inicio de un archivo UTF-8. Se
+# compara por bytes: con patrones de texto fallaria si R no usa UTF-8.
+quitar_bom <- function(x) {
+  con_bom <- which(grepl("^\xef\xbb\xbf", x, useBytes = TRUE))
+  for (i in con_bom) {
+    x[i] <- rawToChar(charToRaw(x[i])[-(1:3)])
+    Encoding(x[i]) <- "UTF-8"
+  }
+  x
 }
 
 comprobar_utf8 <- function(lineas, ruta, previas = 0) {
