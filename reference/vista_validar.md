@@ -65,8 +65,8 @@ mala <- list(resource = "Patient",
                list(name = "1id", path = "id"),
                list(name = "sexo", path = "gender.(")))))
 try(vista_validar(mala))
-#> Error : El ViewDefinition no es válido.
-#> ✖ El nombre de columna "1id" (select[1].column[1]) no es válido: debe empezar
-#>   con una letra y usar solo letras, números y _.
-#> ✖ La expresión de select[1].column[2].path no es válida: `gender.(`.
+#> Error : The ViewDefinition is not valid.
+#> ✖ Column name "1id" (select[1].column[1]) is not valid: it must start with a
+#>   letter and use only letters, digits and _.
+#> ✖ The expression in select[1].column[2].path is not valid: `gender.(`.
 ```

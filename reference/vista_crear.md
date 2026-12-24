@@ -70,15 +70,15 @@ Una lista de clase `fhir_vista`.
 ``` r
 vista_crear("Patient", c(sexo = "gender", nacimiento = "birthDate"))
 #> <ViewDefinition> 
-#>   Recurso: Patient
-#>   Columnas (3): id, sexo, nacimiento
+#>   Resource: Patient
+#>   Columns (3): id, sexo, nacimiento
 
 # Una fila por cada nombre del paciente
 vista_crear("Patient", c(apellido = "family", nombres = "given.join(' ')"),
             por_cada = "name")
 #> <ViewDefinition> 
-#>   Recurso: Patient
-#>   Columnas (3): id, apellido, nombres
+#>   Resource: Patient
+#>   Columns (3): id, apellido, nombres
 
 # Observaciones de presión arterial de un paciente
 vista_crear(
@@ -89,7 +89,7 @@ vista_crear(
   constantes = list(codigo_pa = "85354-9")
 )
 #> <ViewDefinition> 
-#>   Recurso: Observation
-#>   Columnas (3): id, paciente, valor
-#>   Condiciones: code.coding.where(code = %codigo_pa).exists()
+#>   Resource: Observation
+#>   Columns (3): id, paciente, valor
+#>   Conditions: code.coding.where(code = %codigo_pa).exists()
 ```

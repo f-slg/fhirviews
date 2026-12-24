@@ -58,7 +58,7 @@ con <- fhir_conectar("https://hapi.fhir.org/baseR4")
 uno <- fhir_buscar(con, "Patient", `_count` = 1, max_paginas = 1)
 todo <- fhir_everything(con, "Patient", uno[[1]]$id, max_paginas = 1)
 todo
-#> <fhir_recursos> 20 recursos
+#> <fhir_recursos> 20 resources
 #>   Observation: 19
 #>   Patient: 1
 ```

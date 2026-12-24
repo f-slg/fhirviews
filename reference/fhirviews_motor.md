@@ -27,7 +27,7 @@ incluida en el paquete, sin iniciar V8.
 fhirviews_version_fhirpath()
 #> [1] "5.2.2"
 fhirviews_motor()
-#> Motor de FHIRPath: v8
+#> FHIRPath engine:   v8
 #> fhirpath.js:       5.2.2
 #> V8:                12.4.254.21
 ```

@@ -36,7 +36,7 @@ La ruta de salida, de forma invisible.
 archivo <- tempfile(fileext = ".ndjson")
 fhir_escribir(list(resourceType = "Patient", id = "p1"), archivo)
 fhir_recursos(archivo)
-#> <fhir_recursos> 1 recurso
+#> <fhir_recursos> 1 resource
 #>   Patient: 1
 unlink(archivo)
 ```

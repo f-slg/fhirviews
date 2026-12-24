@@ -37,7 +37,7 @@ usaría la de su guía de implementación):
 dengue <- fhir_recursos(system.file("extdata", "dengue_2025.ndjson.gz",
                                     package = "fhirviews"))
 dengue
-#> <fhir_recursos> 1510 recursos
+#> <fhir_recursos> 1510 resources
 #>   Condition: 755
 #>   Patient: 755
 str(dengue[[1]]$address, max.level = 3)
@@ -320,7 +320,7 @@ data.frame(
   row.names = NULL
 )
 #>     paquete version  commit
-#> 1 fhirviews   0.5.2 f226ddf
+#> 1 fhirviews   0.5.2 04c602b
 #> 2    pobecu   0.5.0 be56f50
 #> 3    geoecu   0.5.0    RSPM
 #> 4        sf   1.1.4    RSPM

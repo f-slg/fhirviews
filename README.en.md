@@ -80,7 +80,7 @@ aggregated columns.
 
 | Version or component | Status and use |
 |----|----|
-| **`0.5.2`** | Fixes the tests and the error message where DuckDB does not allow loading extensions, and the example clinical case. Functions are the same as in 0.5.1. The CRAN badge at the top shows the version available there. |
+| **`0.5.2`** | Shows messages in English, or in Spanish if R runs in Spanish. Fixes the tests and the error message where DuckDB does not allow loading extensions, and the example clinical case. Functions are the same as in 0.5.1. The CRAN badge at the top shows the version available there. |
 | **`0.5.1`** | First version published on [CRAN](https://CRAN.R-project.org/package=fhirviews), on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalogue views; the DuckDB engine requires duckdb \>= 1.5.5. No version DOI assigned yet. |
 | **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending. |
 | **Archived `0.5.0.9000`** | Earlier source preserved in [Zenodo](https://doi.org/10.5281/zenodo.24238726). Its DOI identifies that specific archive. |
@@ -1392,6 +1392,14 @@ options(fhirviews.mostrar_consulta = TRUE) # full query values
 
 # Back to the default behaviour
 options(fhirviews.mostrar_detalles = FALSE, fhirviews.mostrar_consulta = FALSE)
+```
+
+Messages are in Spanish if R runs in Spanish and in English otherwise.
+To choose the language without changing the one R uses:
+
+``` r
+
+options(fhirviews.idioma = "en")  # or "es"
 ```
 
 Structured details remain available in `error$outcome` when you catch an

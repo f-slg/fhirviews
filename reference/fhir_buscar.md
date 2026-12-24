@@ -64,7 +64,7 @@ con <- fhir_conectar("https://hapi.fhir.org/baseR4")
 pacientes <- fhir_buscar(con, "Patient", gender = "female", `_count` = 5,
                          max_paginas = 1)
 pacientes
-#> <fhir_recursos> 5 recursos
+#> <fhir_recursos> 5 resources
 #>   Patient: 5
 vista_ejecutar(pacientes, vista_crear("Patient", c(nacimiento = "birthDate")))
 #>                                     id nacimiento

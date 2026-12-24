@@ -78,11 +78,11 @@ falta internet. Con `descargar = TRUE` se usa la versión más reciente.
 
 ``` r
 vista_conformidad("basic.json")
-#> Banco de pruebas de SQL on FHIR (FHIR/sql-on-fhir.js@6677c20, 2026-07-09) 
+#> SQL on FHIR test suite (FHIR/sql-on-fhir.js@6677c20, 2026-07-09) 
 #> fhirviews 0.5.2 · fhirpath.js 5.2.2
 #> 
-#>   shareable       11 de  11 aprobadas
-#>   total           11 de  11 aprobadas
+#>   shareable       11 of  11 passed
+#>   total           11 of  11 passed
 # \donttest{
 res <- vista_conformidad()
 table(res$perfil, res$aprobada)

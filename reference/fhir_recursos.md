@@ -41,13 +41,13 @@ Una lista de recursos (listas de R) de clase `fhir_recursos`.
 paciente <- '{"resourceType": "Patient", "id": "p1",
               "name": [{"family": "Paredes Cevallos", "given": ["Ana"]}]}'
 fhir_recursos(paciente)
-#> <fhir_recursos> 1 recurso
+#> <fhir_recursos> 1 resource
 #>   Patient: 1
 
 ndjson <- c('{"resourceType": "Patient", "id": "p1"}',
             '{"resourceType": "Observation", "id": "o1", "status": "final"}')
 fhir_recursos(ndjson)
-#> <fhir_recursos> 2 recursos
+#> <fhir_recursos> 2 resources
 #>   Observation: 1
 #>   Patient: 1
 ```

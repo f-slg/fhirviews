@@ -38,7 +38,7 @@ validar o no devuelve un OperationOutcome completo). El atributo
 ``` r
 con <- fhir_conectar("https://hapi.fhir.org/baseR4")
 fhir_validar(con, list(resourceType = "Patient", gender = "mujer"))
-#> No se pudo determinar la validez del recurso.
+#> Could not determine whether the resource is valid.
 #>   severidad codigo     ubicacion
 #> 1 error     processing <NA>     
 #>   mensaje                                                                                                                                                                      

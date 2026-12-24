@@ -46,6 +46,6 @@ vista <- vista_leer('{
 }')
 vista
 #> <ViewDefinition> pacientes 
-#>   Recurso: Patient
-#>   Columnas (2): id, sexo
+#>   Resource: Patient
+#>   Columns (2): id, sexo
 ```
