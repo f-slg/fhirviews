@@ -858,8 +858,8 @@ perfil = "canonical-URL")` to check profiles, invariants and terminologies
 with your selected server.
 
 `fhir_from_sql()` collects the full query result in memory and leaves the
-connection open for its caller to close. Automatic row grouping, bulk upload
-and `StructureMap` translation are outside this first version. An executable
+connection open for its caller to close; `fhir_from_sql_batches()` works in blocks.
+Automatic row grouping and `StructureMap` translation are not included. An executable
 example is installed at `system.file("examples", "sql-to-fhir.R", package =
 "fhirviews")`.
 

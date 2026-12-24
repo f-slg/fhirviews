@@ -842,8 +842,8 @@ invariantes y terminologías se comprueban con `fhir_validar(con, recurso,
 perfil = "URL-canónica")` sobre los recursos y el servidor elegidos.
 
 `fhir_desde_sql()` recoge toda la consulta en memoria y conserva la conexión
-abierta; ciérrala cuando termines. Este módulo no ofrece todavía agrupación
-automática de filas, envío masivo ni traducción de `StructureMap`. El ejemplo
+abierta; ciérrala cuando termines. `fhir_desde_sql_lotes()` trabaja por bloques.
+Este módulo no ofrece todavía agrupación automática de filas ni traducción de `StructureMap`. El ejemplo
 ejecutable se instala en `system.file("examples", "sql-a-fhir.R", package =
 "fhirviews")`.
 
