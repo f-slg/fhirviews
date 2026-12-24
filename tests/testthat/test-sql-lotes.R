@@ -205,3 +205,22 @@ test_that("pasa el componente a cada bloque", {
   expect_equal(total$recursos, 7)
   expect_identical(usado, 3L)
 })
+
+test_that("el archivo conserva sus permisos y un enlace roto se rechaza", {
+  skip_on_os("windows")
+  skip_if_not_installed("RSQLite")
+  db <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+  on.exit(DBI::dbDisconnect(db))
+  mapa <- fhir_mapa("Patient", c(id = "id"))
+  f <- tempfile(fileext = ".ndjson")
+  file.create(f)
+  Sys.chmod(f, "600")
+  fhir_desde_sql_lotes(db, "SELECT 'a' AS id", mapa, archivo = f)
+  expect_identical(format(file.mode(f)), "600")
+  expect_length(readLines(f), 1L)
+  enlace <- tempfile()
+  file.symlink(tempfile(), enlace)
+  expect_error(fhir_desde_sql_lotes(db, "SELECT 'a' AS id", mapa, archivo = enlace),
+               "enlace", class = "fhirviews_error_mapeo")
+  unlink(c(f, enlace))
+})

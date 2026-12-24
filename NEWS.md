@@ -18,7 +18,9 @@
   have processed the first one. They are still repeated after a 429.
 * A resource without `id` but with `identifier` is now rejected with a clear message by
   `fhir_from_table()`, `fhir_update()` and `fhir_delete()`. Numeric ids and versions such as `100000`
-  are no longer written as `1e+05`.
+  are no longer written as `1e+05`, and ids with characters that would change the address of the
+  request are rejected.
+* Dates with fractions of a second are rounded to microseconds instead of truncated.
 * Text received as JSON is never treated as an address to download.
 * New `fhir_from_sql_batches()` builds resources from an SQL query in batches and delivers them to a
   function or writes them as NDJSON, without holding all of them in memory.

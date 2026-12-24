@@ -482,3 +482,38 @@ test_that("un 503 no repite las peticiones que crean o parchan recursos", {
   expect_identical(estados_reintento("PUT"), c(429L, 503L))
   expect_identical(estados_reintento("GET"), c(429L, 503L))
 })
+
+test_that("una escritura sin id valido nunca llega a otro recurso", {
+  p <- simular(function(req, ruta) respuesta_fhir(paciente("p1")))
+  con <- con_simulada()
+  r <- list(resourceType = "Composition", identifier = list(value = "77"))
+  expect_error(fhir_borrar(con, r), "id", class = "fhirviews_error")
+  expect_error(fhir_actualizar(con, r), "id", class = "fhirviews_error")
+  for (id in list("../Group/1", "1?_x=delete", "", "1#a", "..", NA, 1.5e300, "a b")) {
+    r$id <- id
+    expect_error(fhir_actualizar(con, r), class = "fhirviews_error")
+    expect_error(fhir_borrar(con, r), class = "fhirviews_error")
+    expect_error(fhir_borrar(con, "Composition", id), class = "fhirviews_error")
+  }
+  expect_error(fhir_borrar(con, "Patient/1?_x=delete"), class = "fhirviews_error")
+  expect_length(p$lista, 0L)
+})
+
+test_that("la version y la condicion de escritura se comprueban", {
+  p <- simular(function(req, ruta) respuesta_fhir(paciente("p1")))
+  con <- con_simulada()
+  for (v in list(Inf, -1, 1.5)) {
+    expect_error(fhir_actualizar(con, paciente("p1"), version = v),
+                 "version", class = "fhirviews_error")
+  }
+  for (b in list(list("_count" = 1), "_count=1", "a=1#x", "a=%zz")) {
+    expect_error(fhir_crear(con, paciente("p1"), si_no_existe = b),
+                 class = "fhirviews_error")
+  }
+  expect_length(p$lista, 0L)
+  fhir_actualizar(con, c(paciente("p1"), list(meta = list(versionId = 3L))),
+                  version = TRUE)
+  expect_match(p$lista[[1]]$headers[["If-Match"]], "3", fixed = TRUE)
+  fhir_crear(con, paciente("p1"), si_no_existe = "identifier=a%7C1")
+  expect_length(p$lista, 2L)
+})

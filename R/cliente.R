@@ -144,7 +144,7 @@ fhir_leer <- function(con, recurso, id = NULL, version = NULL,
     abortar("{.arg como_recursos} debe ser TRUE o FALSE.", class = "fhirviews_error")
   }
   ruta <- ruta_recurso(recurso, id)
-  if (!is.null(version)) ruta <- paste0(ruta, "/_history/", texto_parametro(version))
+  if (!is.null(version)) ruta <- paste0(ruta, "/_history/", texto_id(version))
   res <- peticion_json(con, "GET", ruta)
   if (como_recursos) return(fhir_recursos(nueva_respuesta(res)))
   res$datos
@@ -214,9 +214,10 @@ fhir_actualizar <- function(con, recurso, version = NULL) {
       "i" = "Para un recurso nuevo usa {.fn fhir_crear}."
     ), class = "fhirviews_error")
   }
+  ruta <- ruta_recurso(datos$tipo, datos$id)
   version <- version_esperada(version, datos$version)
   res <- con_if_match(version, function(cabeceras) {
-    peticion_json(con, "PUT", paste0(datos$tipo, "/", datos$id),
+    peticion_json(con, "PUT", ruta,
                   cuerpo = datos$json, cabeceras = cabeceras)
   })
   representacion(con, res)
@@ -227,6 +228,10 @@ fhir_actualizar <- function(con, recurso, version = NULL) {
 fhir_borrar <- function(con, recurso, id = NULL) {
   comprobar_conexion(con)
   if (is.list(recurso)) {
+    if (is.null(recurso[["id"]])) {
+      abortar("El recurso no tiene {.field id}: no se sabe cu\u00e1l borrar.",
+              class = "fhirviews_error")
+    }
     ruta <- ruta_recurso(recurso$resourceType, recurso[["id"]])
   } else {
     ruta <- ruta_recurso(recurso, id)
@@ -348,7 +353,7 @@ version_esperada <- function(version, del_recurso) {
     return(NULL)
   }
   if (isTRUE(version)) {
-    if (!es_texto(del_recurso)) {
+    if (is.null(del_recurso)) {
       abortar(c(
         "El recurso no tiene {.field meta.versionId}.",
         "i" = "L\u00e9elo con {.fn fhir_leer} o indica la versi\u00f3n en
@@ -359,7 +364,11 @@ version_esperada <- function(version, del_recurso) {
   }
   valida <- (is.character(version) || is.numeric(version)) &&
     length(version) == 1L && !is.na(version)
+  numero <- version
   if (valida) version <- texto_parametro(version)
+  if (valida && is.numeric(numero)) {
+    valida <- is.finite(numero) && numero >= 0 && numero == floor(numero)
+  }
   if (!valida || !grepl("\\A[A-Za-z0-9.-]{1,64}\\z", version, perl = TRUE)) {
     abortar(c(
       "{.arg version} debe ser {.code TRUE} o un {.field versionId}.",
@@ -372,6 +381,13 @@ version_esperada <- function(version, del_recurso) {
 # Consulta de If-None-Exist. Una condición vacía o mal formada crearía el
 # recurso sin comprobar nada, así que se rechaza; el mensaje no repite el
 # valor, que suele ser un documento de identidad.
+parametros_presentacion <- c(
+  "_count", "_sort", "_include", "_revinclude", "_elements", "_summary",
+  "_total", "_format", "_pretty", "_offset", "_contained", "_containedType"
+)
+sin_criterio <- "Ning\u00fan par\u00e1metro identifica al recurso, por ejemplo {.field identifier}."
+
+
 consulta_condicional <- function(x) {
   if (is.null(x)) {
     return(NULL)
@@ -386,24 +402,30 @@ consulta_condicional <- function(x) {
   }
   if (is.list(x)) {
     if (length(x) == 0L) fallo(tr("La lista est\u00e1 vac\u00eda."))
+    if (anyNA(names(x))) fallo(tr("Hay par\u00e1metros sin nombre."))
     p <- parametros_busqueda(x)
     if (!all(vapply(p, function(v) {
       length(v) > 0L && !anyNA(v) && all(nzchar(trimws(v)))
     }, logical(1)))) {
       fallo(tr("Hay par\u00e1metros sin valor."))
     }
+    if (all(names(p) %in% parametros_presentacion)) fallo(tr(sin_criterio))
     return(sub("^\\?", "", agregar_consulta("", p)))
   }
   if (!is.character(x) || length(x) != 1L || is.na(x)) {
     fallo(tr("Debe ser una lista con nombre o un texto."))
   }
   x <- sub("^\\?", "", x)
-  if (!grepl("\\A[!-~]+\\z", x, perl = TRUE)) {
+  if (!grepl("\\A(?:[!$&-~]|%[0-9A-Fa-f]{2})+\\z", x, perl = TRUE)) {
     fallo(tr("El texto debe estar codificado para URL; usa una lista para que se
            codifique solo."))
   }
   if (!all(grepl("^[^=?]+=[^?]+$", strsplit(x, "&", fixed = TRUE)[[1]]))) {
     fallo(tr("Se espera {.code par\u00e1metro=valor}, sin el tipo de recurso."))
+  }
+  if (all(sub("=.*$", "", strsplit(x, "&", fixed = TRUE)[[1]]) %in%
+            parametros_presentacion)) {
+    fallo(tr(sin_criterio))
   }
   x
 }
@@ -763,9 +785,37 @@ ruta_recurso <- function(recurso, id = NULL) {
                {.code fhir_leer(con, \"Patient/123\")}."
       ), class = "fhirviews_error", call = NULL)
     }
-    return(recurso)
+    partes <- strsplit(recurso, "/", fixed = TRUE)[[1]]
+    return(paste(c(partes[1], vapply(partes[-1], texto_id, character(1))),
+                 collapse = "/"))
   }
-  paste0(recurso, "/", texto_simple(texto_parametro(id), "id"))
+  paste0(texto_tipo(recurso), "/", texto_id(id))
+}
+
+# Un id forma parte de la dirección: con otros caracteres, como "/" o "?", la
+# petición podría llegar a otro recurso. El mensaje no repite el valor.
+texto_id <- function(id) {
+  # Por encima de 2^53 un número ya no distingue un id del siguiente
+  if (is.numeric(id) && length(id) == 1L && !is.na(id) && id == floor(id) &&
+      abs(id) < 2^53) {
+    id <- texto_parametro(id)
+  }
+  if (!es_texto(id) || !grepl("\\A[A-Za-z0-9._-]+\\z", id, perl = TRUE) ||
+      grepl("^[.]+$", id)) {
+    abortar(c(
+      "El {.field id} del recurso no es v\u00e1lido.",
+      "i" = "Solo puede tener letras sin tilde, n\u00fameros, guiones y puntos."
+    ), class = "fhirviews_error", call = NULL)
+  }
+  id
+}
+
+texto_tipo <- function(tipo) {
+  if (!es_texto(tipo) || !grepl("\\A[A-Za-z]+\\z", tipo, perl = TRUE)) {
+    abortar("{.field resourceType} debe ser un tipo de recurso, como {.val Patient}.",
+            class = "fhirviews_error", call = NULL)
+  }
+  tipo
 }
 
 # Recurso a enviar: lista, texto JSON o archivo -> tipo, id y JSON

@@ -242,3 +242,16 @@ test_that("un destino dentro de un campo primitivo se rechaza", {
   expect_error(fhir_mapa("Patient", c(id = "id", "gender.nada" = "x")),
                class = "fhirviews_error_mapeo")
 })
+
+test_that("un id repetido o ausente indica su fila", {
+  mapa <- fhir_mapa("Patient", c(id = "id"))
+  e <- expect_error(fhir_desde_tabla(data.frame(id = c("a", "b", "a")), mapa),
+                    class = "fhirviews_error_mapeo")
+  expect_identical(e$fila, 3L)
+})
+
+test_that("las fracciones de segundo se redondean", {
+  t <- as.POSIXct("2025-01-02 10:00:00", tz = "UTC") + c(0, 0.29, 0.999999)
+  expect_identical(texto_instante(t),
+                   paste0("2025-01-02T10:00:", c("00.000000", "00.290000", "00.999999"), "Z"))
+})

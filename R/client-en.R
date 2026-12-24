@@ -232,7 +232,8 @@ fhir_get_everything <- function(con, resource = "Patient", id, params = list(),
 #' With `if_none_exist`, if a matching resource already exists the server does
 #' not create another one and the existing resource is returned; the attribute
 #' `created` of the result says whether it was created (`TRUE`) or already
-#' existed (`FALSE`). If several match, there is an error of class
+#' existed (`FALSE`). In the second case, some servers return only an
+#' `OperationOutcome`. If several match, there is an error of class
 #' `fhirviews_error_condicion` (code 412).
 #'
 #' Both depend on the server: one that ignores the headers writes without any

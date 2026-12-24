@@ -8,7 +8,11 @@ fhir_recursos <- function(x) {
     return(nuevo_fhir_recursos(list()))
   }
   if (is.character(x)) {
-    return(recursos_desde_texto(x))
+    if (all(is.na(x))) {
+      abortar("{.arg x} no tiene ning\u00fan texto.",
+              class = "fhirviews_error")
+    }
+    return(recursos_desde_texto(sub("^\ufeff", "", x)))
   }
   if (inherits(x, "fhir_respuesta")) {
     texto <- attr(x, "texto")

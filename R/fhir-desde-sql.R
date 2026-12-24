@@ -145,7 +145,7 @@ preparar_construccion_mapeo <- function(datos, mapa) {
         } else if (inherits(col, "POSIXct") && tipos[k] %in% c("dateTime", "instant")) {
           ok <- !is.na(col)
           out <- rep(NA_character_, length(col))
-          if (any(ok)) out[ok] <- format(col[ok], "%Y-%m-%dT%H:%M:%OS6Z", tz = "UTC")
+          if (any(ok)) out[ok] <- texto_instante(col[ok])
           col <- out
         }
       }
@@ -264,8 +264,9 @@ desenvolver_decimal_recurso <- function(x) {
 
 finalizar_recursos_mapeados <- function(recursos, textos = NULL, mapa = NULL) {
   ids <- vapply(recursos, function(r) r[["id"]] %||% "", character(1))
-  if (any(!nzchar(ids)) || anyDuplicated(ids)) {
-    error_mapeo("Cada fila debe producir un id no vacio y unico.", campo = "id")
+  malos <- which(!nzchar(ids) | duplicated(ids))
+  if (length(malos)) {
+    error_mapeo("Cada fila debe producir un id no vacio y unico.", malos[1], "id")
   }
   textos <- textos %||% motor_actual()$serializar_recursos(recursos)
   tiene_decimal <- is.null(mapa) ||
@@ -489,7 +490,7 @@ valor_mapeo <- function(x, tipo, fila, campo, referencia = NULL) {
       x <- format(x, "%Y-%m-%d")
     } else if (inherits(x, "POSIXt") && tipo %in% c("dateTime", "instant")) {
       if (is.na(x)) return(NULL)
-      x <- format(x, "%Y-%m-%dT%H:%M:%OS6Z", tz = "UTC")
+      x <- texto_instante(x)
     }
     if (is.object(x)) {
       if (is.atomic(x) && is.na(x)) return(NULL)
@@ -548,6 +549,11 @@ valor_mapeo <- function(x, tipo, fila, campo, referencia = NULL) {
     error_mapeo("Fecha u hora FHIR no valida.", fila, campo)
   }
   x
+}
+
+# format() corta los microsegundos en lugar de redondear: 0,29 daría 0,289999
+texto_instante <- function(x) {
+  format(as.POSIXct(x) + 5e-7, "%Y-%m-%dT%H:%M:%OS6Z", tz = "UTC")
 }
 
 fecha_mapeo <- function(x, tipo) {
@@ -665,7 +671,7 @@ plan_validacion_mapeo <- function(recurso) {
       }
     }
     # ExampleScenario.instance tiene un campo propio llamado resourceType
-    assign(clave, list(grupos = grupos, campos = campos,
+    assign(clave, list(tipo = ctx$tipo, grupos = grupos, campos = campos,
                        tipo_propio = exists("resourceType", campos, inherits = FALSE)),
            envir = registros)
     clave
@@ -716,7 +722,8 @@ validar_nodo_mapeado <- function(r, nodo, plan, fila, prefijo = "", locales = NU
     } else if (def$contenido) {
       for (j in seq_along(valores)) {
         validar_recurso_mapeado(valores[[j]], valores[[j]]$resourceType, fila,
-                                paste0(prefijo, nombre, "[", j - 1L, "]."), locales)
+                                paste0(prefijo, nombre, "[", j - 1L, "]."),
+                                c(locales, stats::setNames(nodo$tipo, "")))
       }
     }
   }
@@ -725,7 +732,7 @@ validar_nodo_mapeado <- function(r, nodo, plan, fila, prefijo = "", locales = NU
 validar_recurso_mapeado <- function(r, tipo, fila, prefijo = "", locales = NULL) {
   plan <- plan_validacion_mapeo(tipo)
   if (length(r$contained)) {
-    locales <- c(validar_contenidos_mapeo(r, fila), stats::setNames(tipo, ""))
+    locales <- validar_contenidos_mapeo(r, fila)
   }
   validar_nodo_mapeado(r, plan[[paste0(tipo, "|")]], plan, fila, prefijo, locales)
 }

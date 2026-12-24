@@ -17,11 +17,17 @@ fhir_desde_sql_lotes <- function(con_db, sql, mapa, procesar = NULL,
     error_mapeo("{.arg tamano_lote} debe ser un entero positivo.")
   }
   if (!is.null(componente)) comprobar_componente_rust(componente)
-  rlang::check_installed("DBI", reason = "para leer la consulta SQL.")
+  rlang::check_installed("DBI", reason = tr("para leer la consulta SQL."))
 
   if (!is.null(archivo)) {
     destino <- destino_ndjson(archivo)
     temporal <- tempfile(".fhirviews-", tmpdir = dirname(destino))
+    # Los datos pueden ser de pacientes: el temporal solo lo lee su dueño y el
+    # archivo final conserva los permisos que ya tenía
+    permisos <- if (file.exists(destino)) file.mode(destino) else
+      as.octmode("666") & !Sys.umask(NA)
+    file.create(temporal)
+    Sys.chmod(temporal, "600")
     salida <- file(temporal, open = "wb")
     on.exit({
       if (!is.null(salida)) close(salida)
@@ -38,6 +44,7 @@ fhir_desde_sql_lotes <- function(con_db, sql, mapa, procesar = NULL,
   if (!is.null(archivo)) {
     close(salida)
     salida <- NULL
+    Sys.chmod(temporal, permisos, use_umask = FALSE)
     if (!isTRUE(file.rename(temporal, destino))) {
       error_mapeo("No se pudo guardar el archivo {.file {destino}}.")
     }
@@ -53,6 +60,9 @@ destino_ndjson <- function(archivo) {
   if (!dir.exists(carpeta)) error_mapeo("No existe la carpeta {.file {carpeta}}.")
   if (dir.exists(archivo)) error_mapeo("{.arg archivo} es una carpeta.")
   if (file.exists(archivo)) return(normalizePath(archivo, winslash = "/"))
+  if (isTRUE(nzchar(Sys.readlink(archivo), keepNA = TRUE))) {
+    error_mapeo("{.arg archivo} es un enlace a un archivo que no existe.")
+  }
   file.path(normalizePath(carpeta, winslash = "/"), basename(archivo))
 }
 

@@ -61,7 +61,8 @@ it was read, and there is an error of class \code{fhirviews_error_version} (code
 With \code{if_none_exist}, if a matching resource already exists the server does
 not create another one and the existing resource is returned; the attribute
 \code{created} of the result says whether it was created (\code{TRUE}) or already
-existed (\code{FALSE}). If several match, there is an error of class
+existed (\code{FALSE}). In the second case, some servers return only an
+\code{OperationOutcome}. If several match, there is an error of class
 \code{fhirviews_error_condicion} (code 412).
 
 Both depend on the server: one that ignores the headers writes without any

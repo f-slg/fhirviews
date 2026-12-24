@@ -944,5 +944,21 @@ mensajes_en <- matrix(c(
   "Se esperaba un Bundle con el resultado de cada recurso.",
     "Expected a Bundle with the result of each resource.",
   "Es posible que algunos recursos se hayan guardado.",
-    "Some resources may have been saved."
+    "Some resources may have been saved.",
+  "El {.field id} del recurso no es v\u00e1lido.",
+    "The {.field id} of the resource is not valid.",
+  "Solo puede tener letras sin tilde, n\u00fameros, guiones y puntos.",
+    "It can only have unaccented letters, numbers, hyphens and dots.",
+  "{.field resourceType} debe ser un tipo de recurso, como {.val Patient}.",
+    "{.field resourceType} must be a resource type, such as {.val Patient}.",
+  "El recurso no tiene {.field id}: no se sabe cu\u00e1l borrar.",
+    "The resource has no {.field id}: it is not clear which one to delete.",
+  "Hay par\u00e1metros sin nombre.",
+    "Some parameters have no name.",
+  "Ning\u00fan par\u00e1metro identifica al recurso, por ejemplo {.field identifier}.",
+    "No parameter identifies the resource, for example {.field identifier}.",
+  "{.arg archivo} es un enlace a un archivo que no existe.",
+    "{.arg archivo} is a link to a file that does not exist.",
+  "{.arg x} no tiene ning\u00fan texto.",
+    "{.arg x} has no text."
 ), ncol = 2L, byrow = TRUE)

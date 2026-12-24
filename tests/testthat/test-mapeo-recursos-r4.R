@@ -151,3 +151,13 @@ test_that("el componente Rust acepta los mismos ejemplos oficiales", {
     expect_identical(readLines(archivo, encoding = "UTF-8"), e$json, info = e$archivo)
   }
 })
+
+test_that("'#' solo designa al recurso principal desde un contained", {
+  base <- list(status = "final", code.text = "x",
+               "contained[0].resourceType" = "Patient", "contained[0].id" = "p",
+               "subject.reference" = "#p")
+  mapa <- fhir_mapa("Observation", c(id = "i"),
+                    constantes = c(base, list("focus[0].reference" = "#")))
+  expect_error(fhir_desde_tabla(data.frame(i = "a"), mapa), "contained",
+               class = "fhirviews_error_mapeo")
+})
