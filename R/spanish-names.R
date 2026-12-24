@@ -20,6 +20,7 @@
 #' | `fhir_conexion_activa()` | [fhir_active_connection()] |
 #' | `fhir_contar()` | [fhir_count()] |
 #' | `fhir_crear()` | [fhir_create()] |
+#' | `fhir_crear_bundle()` | [fhir_bundle()] |
 #' | `fhir_desconectar()` | [fhir_disconnect()] |
 #' | `fhir_desde_sql()` | [fhir_from_sql()] |
 #' | `fhir_desde_tabla()` | [fhir_from_table()] |
@@ -41,6 +42,7 @@
 #' | `fhir_peticion()` | [fhir_send_request()] |
 #' | `fhir_recursos()` | [fhir_resources()] |
 #' | `fhir_smart_configuracion()` | [fhir_smart_configuration()] |
+#' | `fhir_subir()` | [fhir_upload()] |
 #' | `fhir_tabla()` | [fhir_table()] |
 #' | `fhir_validar()` | [fhir_validate()] |
 #' | `fhir_vista()` | [fhir_view()] |

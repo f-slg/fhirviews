@@ -34,8 +34,9 @@ fhir_recursos <- function(x) {
 # conserva el texto de cada recurso (ver fuente_por_recurso()).
 #
 # `alineada` indica que cada texto de `fuente` es exactamente un recurso, en
-# el mismo orden (no un Bundle ni un arreglo), y que se puede escribir tal cual
-# como una línea de NDJSON.
+# el mismo orden (no un Bundle ni un arreglo por separar), y que se puede
+# escribir tal cual como una línea de NDJSON. El Bundle de fhir_crear_bundle()
+# cuenta como un solo recurso.
 #
 # Con Bundles o arreglos, `fuente_textos` es un entorno donde se guarda el texto
 # de cada recurso la primera vez que hace falta. Al ser un entorno, lo comparten

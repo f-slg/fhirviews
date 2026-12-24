@@ -10,7 +10,8 @@ comprobar_integracion <- function(tabla) {
     "Immunization desde SQL, perfil R4, dosis y referencias",
     "Specimen y DiagnosticReport desde SQL, perfiles R4 y retorno a tablas",
     "Candidato R4 con cinco recursos y perfiles base",
-    "historial, parche JSON, conteo y lectura de una version"
+    "historial, parche JSON, conteo y lectura de una version",
+    "carga por lotes con fhir_subir y Bundles de fhir_crear_bundle"
   )
   if (!all(requeridas %in% tabla$test) || anyDuplicated(tabla$test)) {
     stop("Faltan grupos obligatorios o hay resultados duplicados.")

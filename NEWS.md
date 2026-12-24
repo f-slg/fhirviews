@@ -1,5 +1,25 @@
 # fhirviews (development version)
 
+* New functions to prepare a mapping. `fhir_mapping_fields()` lists the targets of a resource type
+  with their type, cardinality, references and value set. `fhir_mapping_codes()` lists the codes of
+  a field with a required binding. `fhir_mapping_check()` reviews a table and returns the rows with
+  problems instead of stopping at the first one.
+* New `fhir_upload()` sends resources, or an NDJSON file, to a server in batches or transactions and
+  returns one row per resource with its status, location and message. Referenced resources go first.
+* New `fhir_bundle()` builds a transaction, batch or collection Bundle. With `method = "POST"`,
+  references between its resources become temporary `urn:uuid` addresses that the server resolves.
+* New `fhir_history()` lists the versions of a resource, a type or the whole server, including
+  deletions. The resources can be passed to `view_run()`.
+* New `fhir_patch()` changes part of a resource with JSON Patch, with the same `version` check as
+  `fhir_update()`. New `fhir_count()` counts the matches of a search without downloading them.
+* `fhir_create()` and `fhir_update()` accept a collection with a single resource, such as
+  `resources[1]`, and send its original JSON, with decimals such as `91.50`.
+* Requests that create or patch resources are no longer repeated after a 503, because the server may
+  have processed the first one. They are still repeated after a 429.
+* A resource without `id` but with `identifier` is now rejected with a clear message by
+  `fhir_from_table()`, `fhir_update()` and `fhir_delete()`. Numeric ids and versions such as `100000`
+  are no longer written as `1e+05`.
+* Text received as JSON is never treated as an address to download.
 * New `fhir_from_sql_batches()` builds resources from an SQL query in batches and delivers them to a
   function or writes them as NDJSON, without holding all of them in memory.
 * `fhir_update()` gains `version`, which sends `If-Match` so as not to overwrite the changes of

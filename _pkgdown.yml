@@ -64,6 +64,8 @@ reference:
   - fhir_export
   - fhir_create
   - fhir_patch
+  - fhir_upload
+  - fhir_bundle
   - fhir_validate
   - fhir_capabilities
   - fhir_send_request

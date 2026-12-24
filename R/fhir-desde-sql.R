@@ -295,7 +295,9 @@ fhir_escribir <- function(recursos, archivo, formato = c("ndjson", "json")) {
   recursos <- fhir_recursos(recursos)
   fuente <- attr(recursos, "fuente")
   textos <- if (!length(recursos)) character() else if (!is.null(fuente)) {
-    motor_actual()$recursos_json(fuente)
+    # Con la fuente alineada cada texto es un recurso, aunque sea un Bundle
+    motor_actual()$recursos_json(
+      fuente, enteros = !is.null(fuente_alineada(recursos)))
   } else motor_actual()$serializar_recursos(unclass(sin_fuente(recursos)))
   if (formato == "json") textos <- paste0("[", paste(textos, collapse = ","), "]")
   con <- file(archivo, open = "wb")

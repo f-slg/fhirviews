@@ -666,6 +666,73 @@ test_that("transaccion, vistas con V8 y DuckDB y fhir_tabla con datos reales", {
   expect_identical(dx, vista_ejecutar(todo, vista_plantilla("diagnosticos")))
 })
 
+test_that("carga por lotes con fhir_subir y Bundles de fhir_crear_bundle", {
+  con <- fhir_conectar(servidor_escritura(), panel = FALSE)
+  marca <- marca_prueba()
+  id <- function(x) paste0(marca, "-", x)
+  paciente_c <- function(x) list(
+    resourceType = "Patient", id = id(x), gender = "female",
+    identifier = list(list(system = sis_prueba, value = id(x))))
+  observacion <- function(x, de) sprintf(paste0(
+    '{"resourceType":"Observation","id":"%s","status":"final",',
+    '"code":{"text":"Peso"},"subject":{"reference":"Patient/%s"},',
+    '"valueQuantity":{"value":91.50,"unit":"kg"}}'), id(x), id(de))
+  borrar <- character()
+  on.exit(for (r in rev(borrar)) try(fhir_borrar(con, r), silent = TRUE), add = TRUE)
+
+  # Las observaciones van primero en la entrada y una apunta a un paciente que
+  # no existe: HAPI rechaza solo esa
+  recursos <- fhir_recursos(c(
+    observacion("o1", "p1"), observacion("o2", "nadie"), observacion("o3", "p2"),
+    vapply(c("p1", "p2"), function(x) {
+      as.character(jsonlite::toJSON(paciente_c(x), auto_unbox = TRUE))
+    }, "")))
+  borrar <- paste0(rep(c("Patient/", "Observation/"), c(2, 3)),
+                   id(c("p1", "p2", "o1", "o2", "o3")))
+  expect_warning(res <- fhir_subir(con, recursos, tamano_lote = 2, progreso = FALSE),
+                 "1 de 5")
+  expect_identical(res$id, id(c("o1", "o2", "o3", "p1", "p2")))
+  expect_identical(res$ok, c(TRUE, FALSE, TRUE, TRUE, TRUE))
+  expect_identical(res$estado[-2], rep(201L, 4))
+  expect_gte(res$estado[[2]], 400L)
+  expect_match(res$mensaje[[2]], id("nadie"), fixed = TRUE)
+  expect_match(res$ubicacion[[4]], paste0("Patient/", id("p1")), fixed = TRUE)
+  leida <- fhir_leer(con, "Observation", id("o1"), como_recursos = TRUE)
+  expect_match(attr(leida, "fuente"), "91.50", fixed = TRUE)
+
+  # Repetir la carga no duplica; la transaccion con la referencia mala no
+  # guarda nada
+  res <- fhir_subir(con, recursos[-2], progreso = FALSE)
+  expect_true(all(res$ok))
+  expect_identical(res$estado, rep(200L, 4))
+  expect_warning(res <- fhir_subir(con, c(recursos[2], fhir_recursos(paciente_c("p3"))),
+                                   tipo = "transaction", progreso = FALSE), "2 de 2")
+  expect_false(any(res$ok))
+  expect_error(fhir_leer(con, "Patient", id("p3")), class = "fhirviews_error_http")
+
+  # Dos pacientes que se referencian entre si
+  a <- paciente_c("c1")
+  b <- paciente_c("c2")
+  a$link <- list(list(other = list(reference = paste0("Patient/", b$id)), type = "seealso"))
+  b$link <- list(list(other = list(reference = paste0("Patient/", a$id)), type = "seealso"))
+  res <- fhir_subir(con, list(a, b), tipo = "transaction", progreso = FALSE)
+  expect_true(all(res$ok))
+
+  # Con POST el servidor asigna los ids y resuelve las referencias
+  res <- fhir_subir(con, recursos[c(1, 4)], tipo = "transaction", metodo = "POST",
+                    progreso = FALSE)
+  rutas <- sub("/_history/.*$", "", res$ubicacion)
+  borrar <- c(borrar, rutas[2:1])
+  expect_true(all(res$ok))
+  expect_false(any(endsWith(rutas, res$id)))
+  expect_identical(fhir_leer(con, rutas[[1]])$subject$reference, rutas[[2]])
+
+  bundle <- fhir_crear_bundle(recursos[-2])
+  r <- fhir_crear(con, bundle)
+  expect_identical(r$type, "transaction-response")
+  expect_length(r$entry, 4L)
+})
+
 test_that("terminologia del servidor: $expand y $validate-code en lote", {
   con <- fhir_conectar(servidor_escritura(), panel = FALSE)
   vs <- "http://hl7.org/fhir/ValueSet/administrative-gender"

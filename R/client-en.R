@@ -1,9 +1,11 @@
 #' Connect to a FHIR server
 #'
 #' Creates a connection to an HL7 FHIR R4 server, used by the other `fhir_*`
-#' functions. Requests ask for and send `application/fhir+json`, are retried
-#' when the server is overloaded (status 429 and 503), and errors show the
-#' `OperationOutcome` returned by the server.
+#' functions. Requests ask for and send `application/fhir+json`, and errors show
+#' the `OperationOutcome` returned by the server. Requests are retried when the
+#' server is overloaded (status 429 and 503). Those that create or patch
+#' resources are only retried with 429, because after a 503 the server may have
+#' processed them and a second attempt could duplicate the data.
 #'
 #' @param url Base URL of the server, for example
 #'   `"https://hapi.fhir.org/baseR4"` or `"http://localhost:8080/fhir"`.

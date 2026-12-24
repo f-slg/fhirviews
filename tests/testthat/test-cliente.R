@@ -475,3 +475,10 @@ test_that("un texto que es una URL no se descarga como si fuera JSON", {
                "JSON", class = "fhirviews_error")
   expect_length(p$lista, 0L)
 })
+
+test_that("un 503 no repite las peticiones que crean o parchan recursos", {
+  expect_identical(estados_reintento("POST"), 429L)
+  expect_identical(estados_reintento("PATCH"), 429L)
+  expect_identical(estados_reintento("PUT"), c(429L, 503L))
+  expect_identical(estados_reintento("GET"), c(429L, 503L))
+})
