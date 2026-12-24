@@ -6,6 +6,11 @@ withr_tempfile <- function(fileext = "", envir = parent.frame()) {
   archivo
 }
 
+# Ejecuta un guion de ejemplo sin mostrar su salida en el registro
+ejecutar_callado <- function(guion) {
+  utils::capture.output(source(guion))
+}
+
 # El motor SQL necesita la extension json de DuckDB. Se descarga la primera
 # vez, y duckdb compilado con libc++ en Linux no permite cargarla.
 skip_sin_json_duckdb <- function() {
@@ -17,5 +22,5 @@ skip_sin_json_duckdb <- function() {
     on.exit(DBI::dbDisconnect(con), add = TRUE)
     cargar_json_duckdb(con)
   }, error = function(e) FALSE)
-  skip_if_not(disponible, "la extensi\u00f3n json de DuckDB no est\u00e1 disponible")
+  skip_if_not(disponible, "the DuckDB json extension is not available")
 }

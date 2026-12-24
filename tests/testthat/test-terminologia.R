@@ -335,7 +335,7 @@ test_that("vista_con_valueset funciona con el motor DuckDB", {
     DBI::dbDisconnect(con)
     TRUE
   }, error = function(e) FALSE)
-  skip_if_not(json_disponible, "la extensi\u00f3n json de DuckDB no est\u00e1 disponible")
+  skip_if_not(json_disponible, "the DuckDB json extension is not available")
   vista <- vista_crear("Condition", c(codigo = "code.coding.first().code"))
   archivo <- withr_tempfile(".ndjson")
   writeLines(vapply(condiciones_prueba(), function(x) {

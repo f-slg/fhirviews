@@ -57,6 +57,6 @@ test_that("descarga el banco desde GitHub", {
   skip_if_offline("api.github.com")
   descargado <- tryCatch(vista_conformidad("basic.json", descargar = TRUE),
                          fhirviews_error = function(e) NULL)
-  skip_if(is.null(descargado), "GitHub no respondi\u00f3 (l\u00edmite de la API)")
+  skip_if(is.null(descargado), "GitHub did not respond (API limit)")
   expect_true(all(descargado$aprobada))
 })

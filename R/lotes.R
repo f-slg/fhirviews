@@ -131,12 +131,15 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
   }
   leer_archivo <- function(archivo) {
     con <- paso(if (grepl("\\.gz$", archivo, ignore.case = TRUE)) {
-      gzfile(archivo, open = "rt", encoding = "UTF-8")
-    } else file(archivo, open = "rt", encoding = "UTF-8"), "lectura")
+      gzfile(archivo, open = "rt")
+    } else file(archivo, open = "rt"), "lectura")
     on.exit(paso(close(con), "lectura"))
     repeat {
       bloque <<- totales$bloques + 1
-      lineas <- paso(readLines(con, n = tamano_lote, warn = FALSE), "lectura")
+      # Marcar como UTF-8 en lugar de convertir en la conexión: la conversión
+      # pierde las tildes si R no usa UTF-8
+      lineas <- paso(readLines(con, n = tamano_lote, warn = FALSE,
+                               encoding = "UTF-8"), "lectura")
       if (!length(lineas)) break
       lineas <- lineas[nzchar(trimws(lineas))]
       if (!length(lineas)) next

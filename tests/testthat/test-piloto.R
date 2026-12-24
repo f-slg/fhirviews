@@ -32,14 +32,14 @@ test_that("el piloto basico distingue aprobacion tecnica y validacion de usuario
     expect_identical(resultado$controles[[5]]$estado, "aprobado")
     expect_identical(resultado$hallazgos$r4$validacion_perfiles, "no_evaluada_sin_servidor")
     expect_true(file.exists(file.path(carpeta, "r4", "recursos-r4.ndjson")))
-    expect_error(source(script), "ya existe")
+    expect_error(ejecutar_callado(script), "ya existe")
   })
 })
 
 test_that("un fallo del piloto deja evidencia y no puede declararse aprobado", {
   con_piloto(function(carpeta, script) {
     local_mocked_bindings(vista_ejecutar_lotes = function(..., estricto = FALSE) stop("detalle privado"))
-    expect_error(source(script), "contrato_estricto")
+    expect_error(ejecutar_callado(script), "contrato_estricto")
     resultado <- jsonlite::read_json(file.path(carpeta, "aceptacion.json"))
     expect_identical(resultado$resultado_tecnico, "no_aprobado")
     expect_identical(resultado$controles[[3]]$estado, "fallo")
@@ -67,7 +67,7 @@ test_that("las advertencias requieren revision sin exponer sus mensajes", {
       warning("mensaje privado que no debe registrarse", call. = FALSE)
       original(...)
     })
-    expect_error(source(script), "requiere revision")
+    expect_error(ejecutar_callado(script), "requiere revision")
     texto <- paste(readLines(file.path(carpeta, "aceptacion.json")), collapse = "")
     r <- jsonlite::fromJSON(texto, simplifyVector = FALSE)
     expect_identical(r$resultado_tecnico, "requiere_revision")
@@ -87,7 +87,7 @@ test_that("la aceptacion R4 detecta la perdida de escala y conserva el entorno",
       if (mapa$recurso == "Immunization") datos$dosis[1L] <- "0.5"
       original(datos, mapa)
     })
-    expect_error(source(script), "r4_cinco_recursos")
+    expect_error(ejecutar_callado(script), "r4_cinco_recursos")
     r <- jsonlite::read_json(file.path(carpeta, "aceptacion.json"))
     expect_identical(r$resultado_tecnico, "no_aprobado")
     expect_identical(r$controles[[5]]$estado, "fallo")
@@ -101,7 +101,7 @@ test_that("el control R4 no acepta un constructor incompleto", {
     local_mocked_bindings(fhir_desde_tabla = function(datos, mapa) {
       stop("detalle privado de origen", call. = FALSE)
     })
-    expect_error(source(script), "r4_cinco_recursos")
+    expect_error(ejecutar_callado(script), "r4_cinco_recursos")
     texto <- paste(readLines(file.path(carpeta, "aceptacion.json")), collapse = "")
     expect_false(grepl("detalle privado", texto, fixed = TRUE))
     expect_identical(jsonlite::fromJSON(texto)$resultado_tecnico, "no_aprobado")
@@ -129,7 +129,7 @@ test_that("detecta errores de asignacion aunque se conserven los totales", {
         }
         x
       }, .package = "utils")
-      expect_error(source(script), "vigilancia")
+      expect_error(ejecutar_callado(script), "vigilancia")
       r <- jsonlite::read_json(file.path(carpeta, "aceptacion.json"))
       expect_identical(r$resultado_tecnico, "no_aprobado")
       expect_identical(r$diagnosticos$vigilancia$codigo, unname(escenarios[[modo]]))
@@ -155,7 +155,7 @@ test_that("un total incorrecto conserva un diagnostico numerico seguro", {
       if (basename(file) == "casos_confirmados.csv") x <- x[-1L, , drop = FALSE]
       x
     }, .package = "utils")
-    expect_error(source(script), "vigilancia")
+    expect_error(ejecutar_callado(script), "vigilancia")
     r <- jsonlite::read_json(file.path(carpeta, "aceptacion.json"))
     expect_identical(r$diagnosticos$vigilancia$codigo, "total_eventos_incorrecto")
     expect_equal(r$diagnosticos$vigilancia$esperado, 661)

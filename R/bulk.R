@@ -493,7 +493,7 @@ descargar_archivo <- function(con, url, archivo, con_token,
 
 # Lee también gzip por su cabecera, sin depender del nombre temporal.
 validar_archivo_exportacion <- function(archivo, tipo = NULL, conteo = NULL) {
-  entrada <- gzfile(archivo, open = "rt", encoding = "UTF-8")
+  entrada <- gzfile(archivo, open = "rt")
   on.exit(close(entrada), add = TRUE)
   n <- 0
   fallo <- function() abortar(
@@ -501,7 +501,8 @@ validar_archivo_exportacion <- function(archivo, tipo = NULL, conteo = NULL) {
     class = "fhirviews_error_exportacion", call = NULL)
   tryCatch({
     repeat {
-      lineas <- readLines(entrada, n = 1000L, warn = FALSE)
+      lineas <- readLines(entrada, n = 1000L, warn = FALSE,
+                          encoding = "UTF-8")
       if (!length(lineas)) break
       for (linea in lineas) {
         recurso <- tryCatch(jsonlite::fromJSON(linea, simplifyVector = FALSE),

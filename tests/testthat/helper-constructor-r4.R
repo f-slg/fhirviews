@@ -40,7 +40,7 @@ casos_constructor_r4 <- function(n = 3L) {
 
 componente_rust_pruebas <- function() {
   binario <- Sys.getenv("FHIRVIEWS_RUST_BIN")
-  skip_if(!nzchar(binario), "FHIRVIEWS_RUST_BIN no esta definido")
+  skip_if(!nzchar(binario), "FHIRVIEWS_RUST_BIN is not set")
   fhir_componente_rust(binario, fallback = FALSE)
 }
 

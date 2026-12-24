@@ -107,7 +107,7 @@ test_that("sin la opcion se usa el idioma de R", {
     regional <- suppressWarnings(Sys.setlocale("LC_MESSAGES", l))
     if (nzchar(regional)) break
   }
-  skip_if(!nzchar(regional), "no hay otra configuracion regional")
+  skip_if(!nzchar(regional), "no other locale is available")
   expect_identical(con_idioma(NULL, idioma_mensajes()), "es")
   Sys.setenv(LANGUAGE = "en")
   expect_identical(con_idioma(NULL, idioma_mensajes()), "en")

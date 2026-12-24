@@ -20,6 +20,9 @@
   la CIE-10 y el oncologo prescribe la quimioterapia. Las vacunas se
   aplican el 28 de marzo de 2025, dentro de la campana. Los ids no cambian.
 
+* `vista_ejecutar_lotes()` y la comprobacion de los archivos de
+  `fhir_exportar()` leen bien las tildes cuando R no usa UTF-8.
+
 # fhirviews 0.5.1
 
 * Reenvio a CRAN. `Title` y `Description` solo usan comillas simples para
