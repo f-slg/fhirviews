@@ -1,3 +1,15 @@
+# fhirviews (development version)
+
+* `fhir_mapping()` builds 143 resource types of FHIR R4 instead of seven: all except `Bundle`,
+  `Parameters` and `Binary`. The new `fhir_mapping_resources()` (`fhir_mapa_recursos()`) lists them
+  and tells how much each one has been tested.
+* Mappings support contained resources, for example a prescription with its medication
+  inside: `"contained[0].resourceType" = "Medication"` in the constants and `"#id"` in the
+  reference.
+* New SQL examples for medications, allergies, procedures, service requests, practitioners,
+  organizations and locations, checked against the base profiles on a HAPI FHIR server.
+* The tests rebuild official HL7 examples of 135 resource types and compare the JSON exactly.
+
 # fhirviews 0.6.0
 
 * Every function now has an English name, with English arguments, results and

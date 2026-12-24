@@ -94,9 +94,10 @@ reference:
   - view_json
   - view_duckdb
 - title: From SQL to FHIR
-  desc: Build seven R4 resource types from R or DBI, checked in R or by an optional Rust component.
+  desc: Build FHIR R4 resources from R or DBI, checked in R or by an optional Rust component.
   contents:
   - fhir_mapping
+  - fhir_mapping_resources
   - fhir_write
   - fhir_rust_component
 - title: Catalog of views

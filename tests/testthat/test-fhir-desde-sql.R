@@ -31,7 +31,7 @@ test_that("los mapeos rechazan destinos inexistentes o ambiguos", {
   malo("Patient", c(id = "id", "name.family" = "a"))
   malo("Patient", c(id = "id", "gender[0]" = "s"))
   malo("Patient", c(id = "id", "name[0]" = "n"))
-  malo("Patient", c(id = "id", "contained[0].id" = "n"))
+  malo("Patient", c(id = "id", "contained[0].id" = "n")) # sin tipo declarado
   malo("Patient", c(id = "id", "name[].family" = "n"))
   malo("Patient", c(id = "id", "name[0].given[]" = "a", "name[0].given[0]" = "b"))
   malo("Patient", c(id = "id", "name[0].given[0]" = "a", "name[00].given[00]" = "b"))

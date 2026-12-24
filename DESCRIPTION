@@ -1,7 +1,7 @@
 Package: fhirviews
 Type: Package
 Title: HL7 FHIR Client and SQL on FHIR View Engine
-Version: 0.6.0
+Version: 0.6.0.9000
 Authors@R:
     c(
       person("Ronald Fabricio", "Salas Guerrero",

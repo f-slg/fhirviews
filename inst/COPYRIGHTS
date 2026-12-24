@@ -27,7 +27,7 @@ Update script: data-raw/lossless_json.R
 
 FHIR R4 4.0.1 mapping metadata
 Source: https://hl7.org/fhir/R4/definitions.json.zip
-File: inst/schema/mapeo-r4.json
+File: inst/schema/mapeo-r4.json, tests/testthat/ejemplos-r4.ndjson.gz
 Derived from base StructureDefinition snapshots, the SimpleQuantity profile,
 and complete CodeSystems in
 the R4 distribution. Retains element names, types, cardinalities, content
@@ -36,7 +36,7 @@ External terminologies, filters and imported ValueSets are not expanded.
 Copyright (c) 2011+ Health Level Seven International.
 License: CC0, https://hl7.org/fhir/R4/license.html
 https://creativecommons.org/publicdomain/zero/1.0/
-Generation script: data-raw/mapeo_r4.py
+Generation scripts: data-raw/mapeo_r4.py, data-raw/ejemplos_r4.py
 HL7 and FHIR are registered trademarks of Health Level Seven International.
 Their use does not constitute endorsement by HL7.
 

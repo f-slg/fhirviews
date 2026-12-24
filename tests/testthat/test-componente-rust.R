@@ -46,7 +46,7 @@ test_that("el contrato rechaza respuestas incompletas, esquemas y conteos distin
   capacidad <- list(contrato = "fhirviews-r4-validator/1", version_fhir = "4.0.1",
     componente = "fhirviews-rust-validator", alcance = "recursos-construidos-y-tipados-por-r")
   respuesta <- list(contrato = capacidad$contrato, version_fhir = "4.0.1",
-    esquema_id = plan_componente_rust()$esquema_id,
+    esquema_id = plan_componente_rust("Patient")$esquema_id,
     resultado = list(valido = TRUE, recursos = 1L, error = NULL))
   mala <- respuesta
   testthat::local_mocked_bindings(proceso_componente_rust = function(componente, argumentos, carpeta) {

@@ -29,6 +29,7 @@
 \alias{vista_conformidad}
 \alias{vista_duckdb}
 \alias{fhir_mapa}
+\alias{fhir_mapa_recursos}
 \alias{fhir_desde_tabla}
 \alias{fhir_desde_sql}
 \alias{fhir_escribir}
@@ -186,6 +187,8 @@ fhir_mapa(
   constantes = list(),
   referencias = character()
 )
+
+fhir_mapa_recursos()
 
 fhir_desde_tabla(datos, mapa, componente = NULL)
 
@@ -501,6 +504,7 @@ function, which has the full documentation:
    \code{fhir_exportar_estado()} \tab \code{\link[=fhir_export_status]{fhir_export_status()}} \cr
    \code{fhir_leer()} \tab \code{\link[=fhir_read]{fhir_read()}} \cr
    \code{fhir_mapa()} \tab \code{\link[=fhir_mapping]{fhir_mapping()}} \cr
+   \code{fhir_mapa_recursos()} \tab \code{\link[=fhir_mapping_resources]{fhir_mapping_resources()}} \cr
    \code{fhir_peticion()} \tab \code{\link[=fhir_send_request]{fhir_send_request()}} \cr
    \code{fhir_recursos()} \tab \code{\link[=fhir_resources]{fhir_resources()}} \cr
    \code{fhir_smart_configuracion()} \tab \code{\link[=fhir_smart_configuration]{fhir_smart_configuration()}} \cr

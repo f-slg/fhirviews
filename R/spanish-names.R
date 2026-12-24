@@ -31,6 +31,7 @@
 #' | `fhir_exportar_estado()` | [fhir_export_status()] |
 #' | `fhir_leer()` | [fhir_read()] |
 #' | `fhir_mapa()` | [fhir_mapping()] |
+#' | `fhir_mapa_recursos()` | [fhir_mapping_resources()] |
 #' | `fhir_peticion()` | [fhir_send_request()] |
 #' | `fhir_recursos()` | [fhir_resources()] |
 #' | `fhir_smart_configuracion()` | [fhir_smart_configuration()] |

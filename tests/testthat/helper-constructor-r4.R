@@ -49,3 +49,13 @@ firma_error_mapeo <- function(f) {
   expect_s3_class(e, "fhirviews_error_mapeo")
   list(clase = class(e), fila = e$fila, campo = e$campo, mensaje = conditionMessage(e))
 }
+
+# Ejemplos SQL instalados; cada uno deja sus recursos en `resources`
+ejemplos_sql_r4 <- c("organizations-sql.R", "allergies-procedures-sql.R",
+                     "medications-sql.R")
+
+ejecutar_ejemplo_sql <- function(archivo) {
+  entorno <- new.env(parent = globalenv())
+  source(system.file("examples", archivo, package = "fhirviews"), local = entorno)
+  entorno$resources
+}

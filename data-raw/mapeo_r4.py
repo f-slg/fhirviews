@@ -13,8 +13,15 @@ import zipfile
 from pathlib import Path
 
 url = 'https://hl7.org/fhir/R4/definitions.json.zip'
-recursos = ['Patient', 'Observation', 'Encounter', 'Condition', 'Immunization',
-            'Specimen', 'DiagnosticReport']
+# Verificados: ejemplo SQL y validacion en HAPI. Los demas se comprueban con los
+# ejemplos oficiales de HL7 (data-raw/ejemplos_r4.py).
+verificados = ['Patient', 'Observation', 'Encounter', 'Condition', 'Immunization',
+               'Specimen', 'DiagnosticReport', 'Medication', 'MedicationRequest',
+               'MedicationDispense', 'MedicationAdministration', 'MedicationStatement',
+               'AllergyIntolerance', 'Procedure', 'ServiceRequest', 'Practitioner',
+               'PractitionerRole', 'Organization', 'Location']
+# Contenedores de otros recursos o de datos binarios: no son una fila por recurso.
+excluidos = {'Resource', 'DomainResource', 'Bundle', 'Parameters', 'Binary'}
 archivo = Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/fhirviews-r4-definitions.zip')
 if not archivo.exists():
     urllib.request.urlretrieve(url, archivo)
@@ -71,6 +78,11 @@ with zipfile.ZipFile(archivo) as z:
             elif (sd.get('resourceType') == 'StructureDefinition' and 'snapshot' in sd
                   and sd.get('url') in perfiles_tipo and sd.get('derivation') == 'constraint'):
                 defs[perfiles_tipo[sd['url']]] = sd
+    recursos = sorted(n for n, sd in defs.items()
+                      if sd.get('kind') == 'resource' and n not in excluidos)
+    if not set(verificados) <= set(recursos):
+        raise ValueError('Falta un recurso verificado en las definiciones.')
+    conjuntos_usados = {}
     pendientes = list(recursos)
     esquemas = {}
     while pendientes:
@@ -117,7 +129,8 @@ with zipfile.ZipFile(archivo) as z:
                 if b['strength'] == 'required' and b.get('valueSet'):
                     codigos = codigos_binding(b['valueSet'])
                     if codigos is not None:
-                        vinculo['codigos'] = codigos
+                        # Una sola copia por ValueSet; R la asocia al leer el archivo.
+                        conjuntos_usados[b['valueSet']] = codigos
                 elementos[ruta]['vinculo'] = vinculo
             if 'contentReference' in e:
                 elementos[ruta]['ref'] = e['contentReference'].lstrip('#')
@@ -125,9 +138,11 @@ with zipfile.ZipFile(archivo) as z:
         esquemas[nombre] = elementos
     salida = dict(version='4.0.1', fuente=url,
                   sha256=hashlib.sha256(archivo.read_bytes()).hexdigest(), recursos=recursos,
+                  verificados=verificados,
                   # Resource es abstracto y su SD no declara kind=resource,
                   # pero forma parte del contrato de referencias del modelo R4.
                   recursos_r4=sorted({n for n, sd in defs.items() if sd.get('kind') == 'resource'} | {'Resource'}),
+                  conjuntos=dict(sorted(conjuntos_usados.items())),
                   esquemas=dict(sorted(esquemas.items())))
     destino = Path(__file__).resolve().parents[1] / 'inst/schema/mapeo-r4.json'
     destino.parent.mkdir(parents=True, exist_ok=True)

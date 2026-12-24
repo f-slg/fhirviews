@@ -1,9 +1,9 @@
 #' Build FHIR R4 resources from tables or SQL queries
 #'
 #' Defines an explicit mapping from columns to FHIR targets and builds one resource per
-#' row. Supports `Patient`, `Observation`, `Encounter`, `Condition`, `Immunization`,
-#' `Specimen` and `DiagnosticReport`. It does not try to invert a `ViewDefinition`, which
-#' may have lost data.
+#' row. Supports the resource types of FHIR R4 except `Bundle`, `Parameters` and `Binary`; see
+#' [fhir_mapping_resources()] for the list and how much each one has been tested. It does not try
+#' to invert a `ViewDefinition`, which may have lost data.
 #'
 #' Targets use the JSON names of FHIR, dots and zero-based indices: `name[0].family`,
 #' `code.coding[0].code`, `valueQuantity.value`. A target ending in `[]`, such as
@@ -34,6 +34,14 @@
 #' `code`, supports multiple `result` references to `Observation` and `specimen` references to
 #' `Specimen`, and requires `link` in each `media`.
 #'
+#' A contained resource is declared with its type in `constants`, for example
+#' `"contained[0].resourceType" = "Medication"`. Its fields are then mapped as
+#' `"contained[0].id"` or `"contained[0].code.text"`, and a reference such as
+#' `medicationReference.reference` points to it with `"#"` and its id. Each contained resource
+#' needs an id, unique in the row, and a reference that uses it. A contained resource without
+#' values in a row is dropped. Rows with contained resources are always checked in R, also when
+#' `component` is given.
+#'
 #' Decimal targets accept numbers or JSON numeric text. Text keeps the scale (`"1.00"` is
 #' written as the JSON number `1.00`). To keep a `DECIMAL(p,s)` of SQL, extract it as text in
 #' the query; once it is converted to an R number its zeros cannot be recovered. `Date` is
@@ -41,8 +49,8 @@
 #' converted to UTC. Identifiers also accept safe integers, converted to text; for BIGINT use a
 #' CAST to text in SQL. Other text targets do not accept implicit conversions.
 #'
-#' @param resource FHIR type: `"Patient"`, `"Observation"`, `"Encounter"`, `"Condition"`,
-#'   `"Immunization"`, `"Specimen"` or `"DiagnosticReport"`.
+#' @param resource FHIR R4 resource type, for example `"Patient"` or `"MedicationRequest"`.
+#'   [fhir_mapping_resources()] lists all of them.
 #' @param fields Character vector with FHIR targets as names and source columns as values.
 #' @param constants Named list of fixed values, with FHIR targets as names. They are applied to
 #'   every row.
@@ -75,6 +83,17 @@
 #'                    family = "Paredes", given = "Ana")
 #' resources <- fhir_from_table(data, mapping)
 #' view_fhirpath(resources, "name.given")
+#'
+#' # A prescription with the medication inside (contained)
+#' prescription <- fhir_mapping("MedicationRequest", c(
+#'   id = "id", "subject.reference" = "patient",
+#'   "contained[0].id" = "drug_id", "contained[0].code.text" = "drug",
+#'   "medicationReference.reference" = "drug_ref"),
+#'   constants = list(status = "active", intent = "order",
+#'                    "contained[0].resourceType" = "Medication"),
+#'   references = c("subject.reference" = "Patient"))
+#' fhir_from_table(data.frame(id = "r1", patient = "p1", drug_id = "med1",
+#'                            drug = "Amoxicillin 500 mg", drug_ref = "#med1"), prescription)
 fhir_mapping <- function(resource, fields = character(), constants = list(),
                          references = character()) {
   api_en(fhir_mapa(resource, campos = fields, constantes = constants,
@@ -93,6 +112,30 @@ fhir_from_sql <- function(con_db, sql, mapping, params = NULL,
                           component = NULL) {
   api_en(fhir_desde_sql(con_db, sql, mapping, parametros = params,
                         componente = component))
+}
+
+#' FHIR R4 resources that can be built from tables
+#'
+#' Lists the resource types supported by [fhir_mapping()]. All of them use the same checks, taken
+#' from the definitions of FHIR R4 4.0.1. The level tells how much each type has been tested:
+#'
+#' - `verified`: the package includes an SQL example, and its result is validated on a HAPI FHIR
+#'   server.
+#' - `general`: checked by rebuilding official HL7 examples, when there is a usable one.
+#'
+#' `Bundle`, `Parameters` and `Binary` are not supported, because they hold other resources or
+#' binary data instead of one record per row.
+#'
+#' @return A `data.frame` with columns `resource` and `level`.
+#' @export
+#' @examples
+#' types <- fhir_mapping_resources()
+#' table(types$level)
+#' types$resource[types$level == "verified"]
+fhir_mapping_resources <- function() {
+  x <- rename_columns(fhir_mapa_recursos(), c(recurso = "resource", nivel = "level"))
+  x$level[x$level == "verificado"] <- "verified"
+  x
 }
 
 #' Write FHIR resources as JSON or NDJSON

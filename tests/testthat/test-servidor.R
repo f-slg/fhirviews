@@ -378,6 +378,34 @@ test_that("Specimen y DiagnosticReport desde SQL, perfiles R4 y retorno a tablas
   }
 })
 
+test_that("los doce recursos nuevos desde SQL cumplen los perfiles R4", {
+  con <- fhir_conectar(servidor_escritura(), panel = FALSE)
+  skip_if_not_installed("DBI")
+  skip_if_not_installed("RSQLite")
+  creados <- list()
+  on.exit(for (r in rev(creados)) try(fhir_borrar(con, r), silent = TRUE), add = TRUE)
+  for (ejemplo in ejemplos_sql_r4) {
+    recursos <- ejecutar_ejemplo_sql(ejemplo)
+    archivo <- withr_tempfile(".ndjson")
+    fhir_escribir(recursos, archivo)
+    textos <- readLines(archivo, encoding = "UTF-8")
+    for (i in seq_along(textos)) {
+      tipo <- recursos[[i]]$resourceType
+      v <- fhir_validar(con, textos[i],
+        perfil = paste0("http://hl7.org/fhir/StructureDefinition/", tipo))
+      expect_true(attr(v, "valido"),
+        info = paste(tipo, paste(v$severidad, v$mensaje, collapse = " | ")))
+      creado <- fhir_actualizar(con, textos[i])
+      creados <- c(creados, list(creado))
+      expect_identical(creado$id, recursos[[i]]$id)
+    }
+  }
+  # Control negativo: el servidor aplica las reglas del perfil
+  invalido <- recursos[[3]]
+  invalido$intent <- "inventado"
+  expect_false(isTRUE(attr(fhir_validar(con, invalido), "valido")))
+})
+
 test_that("ciclo completo de escritura en un servidor de pruebas", {
   con <- fhir_conectar(servidor_escritura(), panel = FALSE)
   marca <- marca_prueba()

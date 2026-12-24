@@ -73,6 +73,7 @@ necesitan decisiones propias.
 
 | Versión o componente | Estado y uso |
 |---|---|
+| **`0.6.0.9000`** | Versión en desarrollo. SQL → FHIR para 143 tipos de recursos R4, con recursos incluidos dentro de otro (`contained`). No está en CRAN. |
 | **`0.6.0`** | Funciones, argumentos, ayuda y viñetas en inglés; los nombres en español siguen funcionando (`?spanish_names`). Muestra los mensajes en inglés, o en español si R está en español. Corrige las pruebas y el mensaje de error donde DuckDB no permite cargar extensiones, y el caso clínico de ejemplo. La insignia de CRAN, al inicio, muestra la versión disponible allí. |
 | **`0.5.1`** | Primera versión publicada en [CRAN](https://CRAN.R-project.org/package=fhirviews), el 23 de diciembre de 2026. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb >= 1.5.5 para el motor DuckDB. DOI de versión: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
 | **Candidato de piloto `0.5.0.9003`** | El kit actualizado incluye los siete constructores R4 y evaluación bilingüe por alcance; siete tipos exige la tarea Specimen → Observation → DiagnosticReport. No requiere Rust. |
@@ -83,7 +84,7 @@ necesitan decisiones propias.
 
 La prioridad es cerrar R4 con el candidato instalado y un piloto externo.
 La lectura y las vistas pueden trabajar con otros recursos R4; la construcción
-desde SQL admite los siete tipos indicados; los perfiles propios necesitan validación adicional.
+desde SQL admite 143 tipos R4, que lista `fhir_mapa_recursos()`; los perfiles propios necesitan validación adicional.
 Publicar en GitHub o Zenodo y ser aceptado por CRAN son procesos independientes.
 
 ## Contenido
@@ -107,7 +108,7 @@ Publicar en GitHub o Zenodo y ser aceptado por CRAN son procesos independientes.
 | Recorrer NDJSON y gzip sin reunir toda la salida en memoria | `vista_ejecutar_lotes()` |
 | Ejecutar una vista traducible a SQL sobre NDJSON o Parquet | `vista_ejecutar_duckdb()` — experimental |
 | Consultar varias tablas con SQL | `vista_duckdb()` — vistas evaluadas con V8 y guardadas en una transacción |
-| Construir siete tipos de recursos R4 desde tablas o consultas SQL | `fhir_mapa()`, `fhir_desde_tabla()`, `fhir_desde_sql()` |
+| Construir 143 tipos de recursos R4 desde tablas o consultas SQL | `fhir_mapa()`, `fhir_desde_tabla()`, `fhir_desde_sql()` |
 | Seleccionar el validador estructural Rust externo opcional | `fhir_componente_rust()` y argumento `componente` |
 | Guardar recursos conservando decimales del JSON original | `fhir_escribir()` — JSON o NDJSON |
 | Partir de vistas para salud pública | `vista_catalogo()`, `vista_plantilla()` |
@@ -838,7 +839,7 @@ perfil = "URL-canónica")` sobre los recursos y el servidor elegidos.
 
 `fhir_desde_sql()` recoge toda la consulta en memoria y conserva la conexión
 abierta; ciérrala cuando termines. Este módulo no ofrece todavía agrupación
-automática de filas, recursos `contained`, envío masivo ni traducción de `StructureMap`. El ejemplo
+automática de filas, envío masivo ni traducción de `StructureMap`. El ejemplo
 ejecutable se instala en `system.file("examples", "sql-a-fhir.R", package =
 "fhirviews")`.
 
@@ -1738,12 +1739,12 @@ Preparar el candidato no publica un lanzamiento ni emite otro DOI.
 | Componente | Alcance del cierre R4 |
 |---|---|
 | Cliente y vistas V8 | Recursos R4, paginación, autenticación y operaciones según las capacidades del servidor. |
-| Construcción desde tablas o DBI | Siete tipos: `Patient`, `Observation`, `Encounter`, `Condition`, `Immunization`, `Specimen` y `DiagnosticReport`; una fila por recurso y mapeos explícitos. |
+| Construcción desde tablas o DBI | 143 tipos R4, 19 de ellos verificados con ejemplos SQL y perfiles base (`fhir_mapa_recursos()`); una fila por recurso y mapeos explícitos. |
 | Validación local | Tipos, cardinalidades, elecciones, fechas, destinos y bindings requeridos enumerables. Los controles léxicos de `code` y URI siguen las [reglas de primitivos R4](https://hl7.org/fhir/R4/datatypes.html#primitive). |
 | Perfiles y terminología | HAPI comprueba perfiles base; perfiles del proyecto, invariantes y terminología externa se contrastan con su entorno acordado. |
 | Motor DuckDB | Conserva la etiqueta experimental y el subconjunto FHIRPath documentado; se compara con V8. |
 | Componente Rust | API opcional mediante CLI externa, con respaldo R explícito. Ejecutable y distribución nativa independientes del paquete R. |
-| Otros recursos desde SQL | Medicamentos y actores se incorporarán por grupos. La lectura y las vistas pueden trabajar con otros recursos R4. |
+| Recursos no admitidos desde SQL | `Bundle`, `Parameters` y `Binary`. |
 | Federación y otras versiones | Consultas conjuntas entre servidores y conversión R4/R6 pendientes; no hay una API multiversión habilitada. |
 
 El cierre técnico exige que el **mismo archivo fuente** se instale y apruebe
@@ -1793,13 +1794,13 @@ evidencia. Las siguientes tareas requieren trabajo adicional:
 | 1 | **Piloto externo R4** | Una persona ajena al desarrollo instala el candidato identificado, repite las tareas y registra comprensión, ayuda y hallazgos con el [protocolo R4](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.md). La CI no sustituye esa evaluación. |
 | 2 | **Entrega estable del alcance R4** | Resolver los hallazgos, elegir versión y artefacto, comprobar ese mismo archivo y verificar su cita. La publicación en CRAN sigue su propio proceso. |
 | 3 | **Evaluación adicional de Rust** | La API, el respaldo R y los ZIP para cuatro plataformas disponen de pruebas separadas. Falta evaluar otras cargas, equipos y memoria. Las mediciones existentes usaron el binario GNU Linux; no acreditan el rendimiento de los nuevos ZIP. Un enlace nativo dentro del paquete exigiría revisar ABI, toolchains, vendoring y licencias para CRAN. |
-| 4 | **Más constructores R4** | `Specimen` y `DiagnosticReport` ya están incorporados. Siguen medicamentos y actores según las fuentes; cada grupo necesita metadatos, colecciones, referencias y retorno SQL → FHIR → perfiles → tablas. |
+| 4 | **Más constructores R4 verificados** | Se construyen 143 tipos y 19 están verificados con ejemplos SQL y perfiles base. Los demás pasan a ese nivel según se necesiten, con el recorrido SQL → FHIR → perfiles → tablas. |
 | 5 | **Federación entre servidores R4** | Conservar origen y procedencia, distinguir ids repetidos entre servidores, revisar referencias y contrastar las consultas conjuntas. |
 | 6 | **Adaptadores R4/R6** | Elegir recursos y reglas por versión, conservar el original y documentar pérdidas o campos sin equivalencia antes de exportar. |
 
 La nueva vista `alergias` amplía la extracción de **AllergyIntolerance**; la
-construcción SQL → FHIR admite siete tipos. La lectura de alergias
-no acredita un nuevo conversor ni sustituye la validación de perfiles.
+construcción SQL → FHIR también admite este tipo. Ninguna de las dos sustituye la
+validación de perfiles.
 
 ## Piloto y documentación local
 

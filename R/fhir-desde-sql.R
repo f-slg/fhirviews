@@ -4,7 +4,7 @@ fhir_mapa <- function(recurso, campos = character(), constantes = list(),
                        referencias = character()) {
   esquema <- esquema_mapeo()
   if (!es_texto(recurso) || !recurso %in% esquema$recursos) {
-    error_mapeo("{.arg recurso} debe ser uno de {.val {unlist(esquema$recursos)}}.")
+    error_mapeo("{.arg recurso} debe ser un recurso R4 admitido; consulta fhir_mapa_recursos().")
   }
   comprobar_vector_mapeo(campos, "campos")
   comprobar_vector_mapeo(referencias, "referencias")
@@ -17,7 +17,9 @@ fhir_mapa <- function(recurso, campos = character(), constantes = list(),
   if (anyDuplicated(destinos) || !"id" %in% destinos) {
     error_mapeo("El mapeo debe incluir id y no repetir destinos.")
   }
-  rutas <- stats::setNames(lapply(destinos, ruta_mapeo, recurso = recurso), destinos)
+  contenidos <- contenidos_mapeo(constantes, esquema$recursos)
+  rutas <- stats::setNames(lapply(destinos, ruta_mapeo, recurso = recurso,
+                                  contenidos = contenidos), destinos)
   for (i in seq_along(rutas)) {
     prefijo <- rutas[[i]]$coleccion_referencia
     if (is.null(prefijo)) next
@@ -49,7 +51,34 @@ fhir_mapa <- function(recurso, campos = character(), constantes = list(),
                                campo = destino)
   }
   structure(list(recurso = recurso, campos = campos, constantes = constantes,
-                 referencias = referencias, rutas = rutas), class = "fhir_mapa")
+                 referencias = referencias, rutas = rutas,
+                 contenidos = contenidos), class = "fhir_mapa")
+}
+
+#' @rdname spanish_names
+#' @export
+fhir_mapa_recursos <- function() {
+  esquema <- esquema_mapeo()
+  recursos <- unlist(esquema$recursos)
+  verificado <- recursos %in% unlist(esquema$verificados)
+  data.frame(recurso = recursos,
+             nivel = ifelse(verificado, "verificado", "general"))
+}
+
+# Tipo de cada recurso contained, declarado en las constantes del mapa:
+# "contained[0].resourceType" = "Medication"
+contenidos_mapeo <- function(constantes, admitidos) {
+  patron <- "^contained\\[([0-9]+)\\]\\.resourceType$"
+  destinos <- grep(patron, names(constantes), value = TRUE)
+  tipos <- vapply(destinos, function(d) {
+    tipo <- constantes[[d]]
+    if (!es_texto(tipo) || !tipo %in% admitidos) {
+      error_mapeo("Un recurso contained necesita un tipo R4 admitido; consulta fhir_mapa_recursos().",
+                  campo = d)
+    }
+    tipo
+  }, character(1))
+  stats::setNames(tipos, as.character(as.numeric(sub(patron, "\\1", destinos))))
 }
 
 #' @rdname spanish_names
@@ -65,6 +94,9 @@ fhir_desde_tabla <- function(datos, mapa, componente = NULL) {
   }
   if (!is.null(componente)) comprobar_componente_rust(componente)
   if (!nrow(datos)) return(fhir_recursos(NULL))
+  # El componente Rust no revisa recursos contained ni el campo resourceType de
+  # ExampleScenario.instance: esos mapas se validan en R.
+  if (length(mapa$contenidos) || mapa$recurso == "ExampleScenario") componente <- NULL
   if (!is.null(componente)) return(construir_con_componente(datos, mapa, componente))
   recursos <- lapply(seq_len(nrow(datos)), function(i) {
     r <- construir_fila_mapeada(datos, mapa, i)
@@ -91,7 +123,16 @@ construir_fila_mapeada <- function(datos, mapa, i) {
     } else valor <- convertir(valor)
     if (!is.null(valor)) r <- asignar_mapeo(r, ruta$pasos, valor)
   }
-  compactar_mapeo(r)
+  r <- compactar_mapeo(r)
+  if (length(r$contained)) {
+    # Un contained que solo tiene su tipo equivale a un dato ausente
+    vacio <- vapply(r$contained, function(x) identical(names(x), "resourceType"), logical(1))
+    r$contained <- lapply(r$contained[!vacio], function(x) {
+      x[c("resourceType", setdiff(names(x), "resourceType"))]
+    })
+    if (!length(r$contained)) r$contained <- NULL
+  }
+  r
 }
 
 finalizar_recursos_mapeados <- function(recursos, textos = NULL) {
@@ -158,6 +199,16 @@ esquema_mapeo <- function() {
     .fhirviews$esquema_mapeo <- jsonlite::fromJSON(system.file(
       "schema", "mapeo-r4.json", package = "fhirviews", mustWork = TRUE),
       simplifyVector = FALSE)
+    # El archivo guarda una sola copia de los codigos de cada ValueSet
+    esquema <- .fhirviews$esquema_mapeo
+    esquema$esquemas <- lapply(esquema$esquemas, lapply, function(e) {
+      vs <- e$vinculo$valueSet
+      if (!is.null(vs) && identical(e$vinculo$fuerza, "required")) {
+        e$vinculo$codigos <- esquema$conjuntos[[vs]]
+      }
+      e
+    })
+    .fhirviews$esquema_mapeo <- esquema
   }
   .fhirviews$esquema_mapeo
 }
@@ -193,7 +244,7 @@ elemento_mapeo <- function(ctx, nombre) {
   c(e, list(tipo = tipo, ruta = ruta, siguiente = siguiente))
 }
 
-ruta_mapeo <- function(campo, recurso) {
+ruta_mapeo <- function(campo, recurso, contenidos = character()) {
   if (!es_texto(campo) || endsWith(campo, ".")) {
     error_mapeo("Destino mal escrito.", campo = campo)
   }
@@ -204,17 +255,25 @@ ruta_mapeo <- function(campo, recurso) {
   destinos <- NULL
   coleccion <- FALSE
   coleccion_referencia <- NULL
+  contenido <- startsWith(campo, "contained[")
   for (i in seq_along(partes)) {
     m <- regmatches(partes[i], regexec(
       "^([A-Za-z][A-Za-z0-9]*)(\\[([0-9]*)\\])?$", partes[i]))[[1]]
     if (!length(m)) error_mapeo("Destino mal escrito.", campo = campo)
-    e <- elemento_mapeo(ctx, m[2])
+    e <- if (contenido && i == 2L && partes[i] == "resourceType") {
+      list(max = "1", tipo = "code")
+    } else elemento_mapeo(ctx, m[2])
     if (is.null(e)) error_mapeo("El destino no existe en FHIR R4.", campo = campo)
     if (identical(e$max, "0")) {
       error_mapeo("El destino esta prohibido por el perfil de tipo FHIR.", campo = campo)
     }
     if (identical(e$tipo, "Resource")) {
-      error_mapeo("No se admite construir recursos contained; construye recursos separados.", campo = campo)
+      tipo <- if (i == 1L && nzchar(m[4])) contenidos[as.character(as.numeric(m[4]))] else NA
+      if (is.na(tipo)) {
+        error_mapeo(c("Un recurso contained necesita indice y su tipo en las constantes.",
+          "i" = "Por ejemplo: \"contained[0].resourceType\" = \"Medication\"."), campo = campo)
+      }
+      e$siguiente <- list(tipo = unname(tipo), prefijo = "")
     }
     arreglo <- nzchar(m[3])
     repetido <- e$max == "*" || as.numeric(e$max) > 1
@@ -375,11 +434,17 @@ fecha_mapeo <- function(x, tipo) {
   TRUE
 }
 
-validar_recurso_mapeado <- function(r, ctx, fila, prefijo = "") {
+# `locales`: tipos de los recursos contained, con su id como nombre. Dentro de un
+# contained incluye "", el recurso que lo contiene (referencia "#").
+validar_recurso_mapeado <- function(r, ctx, fila, prefijo = "", locales = NULL) {
+  if (!nzchar(prefijo) && length(r$contained)) {
+    locales <- validar_contenidos_mapeo(r, ctx$tipo, fila)
+  }
   esquema <- esquema_mapeo()$esquemas[[ctx$tipo]]
   inicio <- if (nzchar(ctx$prefijo)) paste0(ctx$prefijo, ".") else ""
   hijos <- names(esquema)[startsWith(names(esquema), inicio)]
   hijos <- hijos[!grepl(".", substring(hijos, nchar(inicio) + 1L), fixed = TRUE)]
+  hijos_directos <- substring(hijos, nchar(inicio) + 1L)
   for (h in hijos) {
     nombre <- substring(h, nchar(inicio) + 1L)
     e <- esquema[[h]]
@@ -391,7 +456,9 @@ validar_recurso_mapeado <- function(r, ctx, fila, prefijo = "") {
                   fila, paste0(prefijo, nombre))
     }
   }
-  for (nombre in setdiff(names(r), "resourceType")) {
+  # ExampleScenario.instance tiene un campo propio llamado resourceType
+  propios <- if ("resourceType" %in% hijos_directos) names(r) else setdiff(names(r), "resourceType")
+  for (nombre in propios) {
     e <- elemento_mapeo(ctx, nombre)
     if (is.null(e)) error_mapeo("Campo FHIR desconocido.", fila, paste0(prefijo, nombre))
     valores <- if (e$max == "*" || as.numeric(e$max) > 1) r[[nombre]] else list(r[[nombre]])
@@ -401,13 +468,42 @@ validar_recurso_mapeado <- function(r, ctx, fila, prefijo = "") {
     for (v in valores) {
       validar_vinculo_mapeo(v, e, fila, paste0(prefijo, nombre))
       if (identical(e$tipo, "Reference")) {
-        validar_referencia_mapeo(v, e$destinos, fila, paste0(prefijo, nombre))
+        validar_referencia_mapeo(v, e$destinos, fila, paste0(prefijo, nombre), locales)
       }
     }
     if (!is.null(e$tipo) && grepl("^[A-Z]", e$tipo) || !is.null(e$ref)) {
-      for (v in valores) validar_recurso_mapeado(v, e$siguiente, fila, paste0(prefijo, nombre, "."))
+      for (j in seq_along(valores)) {
+        v <- valores[[j]]
+        contenido <- identical(e$tipo, "Resource")
+        siguiente <- if (contenido) list(tipo = v$resourceType, prefijo = "") else e$siguiente
+        validar_recurso_mapeado(v, siguiente, fila,
+          paste0(prefijo, nombre, if (contenido) paste0("[", j - 1L, "]"), "."),
+          if (contenido) c(locales, stats::setNames(ctx$tipo, "")) else locales)
+      }
     }
   }
+}
+
+# Reglas de FHIR para contained: id propio, sin repetir, y al menos una referencia
+# que lo una al recurso (invariante dom-3). Devuelve los tipos por id.
+validar_contenidos_mapeo <- function(r, tipo, fila) {
+  ids <- vapply(r$contained, function(x) x$id %||% "", character(1))
+  if (any(!nzchar(ids)) || anyDuplicated(ids)) {
+    error_mapeo("Cada recurso contained necesita un id unico dentro de la fila.", fila, "contained")
+  }
+  # El enlace puede ser una Reference o un canonical, uri o url
+  referencias <- function(x) {
+    textos <- unlist(x, use.names = FALSE)
+    textos[startsWith(as.character(textos), "#")]
+  }
+  usadas <- referencias(r)
+  for (x in r$contained) {
+    if (!paste0("#", x$id) %in% usadas && !"#" %in% referencias(x)) {
+      error_mapeo("El recurso contained {.val {x$id}} no tiene ninguna referencia que lo use.",
+                  fila, "contained")
+    }
+  }
+  stats::setNames(vapply(r$contained, function(x) x$resourceType, character(1)), ids)
 }
 
 validar_vinculo_mapeo <- function(valor, elemento, fila, campo) {
@@ -448,7 +544,8 @@ validar_destino_referencia <- function(tipo, destinos, fila = NULL, campo) {
   invisible(NULL)
 }
 
-validar_referencia_mapeo <- function(referencia, destinos, fila, campo) {
+validar_referencia_mapeo <- function(referencia, destinos, fila, campo,
+                                     locales = NULL) {
   if (is.null(referencia$reference) && is.null(referencia$identifier) && is.null(referencia$display)) {
     error_mapeo("Una referencia requiere reference, identifier o display; type solo no identifica un destino.", fila, campo)
   }
@@ -461,11 +558,15 @@ validar_referencia_mapeo <- function(referencia, destinos, fila, campo) {
   tipo <- NULL
   if (!is.null(literal)) {
     if (startsWith(literal, "#")) {
-      error_mapeo("No se construyen referencias a recursos contained.", fila, paste0(campo, ".reference"))
+      tipo <- unname(locales[match(substring(literal, 2L), names(locales))])
+      if (!length(tipo) || is.na(tipo)) {
+        error_mapeo("La referencia {.val {literal}} no corresponde a un recurso contained de la fila.",
+                    fila, paste0(campo, ".reference"))
+      }
     }
     patron <- "([A-Z][A-Za-z0-9]+)/[A-Za-z0-9.-]{1,64}(/_history/[A-Za-z0-9.-]{1,64})?$"
     absoluto <- grepl("^https?://", literal)
-    relativo <- !grepl("^[A-Za-z][A-Za-z0-9+.-]*:", literal)
+    relativo <- !startsWith(literal, "#") && !grepl("^[A-Za-z][A-Za-z0-9+.-]*:", literal)
     if (absoluto || relativo) {
       m <- regmatches(literal, regexec(paste0(if (absoluto) "^https?://.+/" else "^", patron), literal))[[1]]
       if (length(m)) tipo <- m[2] else if (relativo) {

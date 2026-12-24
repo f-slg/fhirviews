@@ -38,8 +38,6 @@ test_that("alergias permite elegir sistemas de estado y conserva una salida vaci
   expect_identical(nrow(vacia), 0L)
   expect_identical(names(vacia), names(x))
   expect_type(vacia$categoria, "list")
-  # Es una vista de lectura; no habilita un nuevo constructor SQL a FHIR.
-  expect_error(fhir_mapa("AllergyIntolerance", c(id = "id")), class = "fhirviews_error_mapeo")
 })
 
 test_that("alergias conserva todos los datos con V8 y DuckDB", {
