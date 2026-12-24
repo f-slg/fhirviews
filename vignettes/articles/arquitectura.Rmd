@@ -13,7 +13,7 @@ options(fhirviews.idioma = "es")
 Este artículo describe el diseño interno de fhirviews para quien quiera
 entender sus resultados, evaluar si sirve para un proyecto o contribuir al
 código. Para empezar a usarlo, mejor la viñeta
-[*Primeros pasos*](../fhirviews.html).
+[*Primeros pasos*](fhirviews.html).
 
 ```{r}
 library(fhirviews)

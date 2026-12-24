@@ -97,6 +97,7 @@ reference:
   desc: Build FHIR R4 resources from R or DBI, checked in R or by an optional Rust component.
   contents:
   - fhir_mapping
+  - fhir_from_sql_batches
   - fhir_mapping_resources
   - fhir_write
   - fhir_rust_component

@@ -10,9 +10,15 @@ vista_duckdb <- function(recursos, vistas, con_db = NULL, sobrescribir = TRUE) {
     on.exit(if (!completa) DBI::dbDisconnect(con_db), add = TRUE)
   }
   recursos <- fhir_recursos(recursos)
+  # Una sola carga en el motor para todas las vistas
+  m <- motor_actual()
+  inicio <- m$tamano()
+  on.exit(m$liberar(inicio), add = TRUE)
+  cargados <- cargar_recursos_vista(
+    recursos, vapply(vistas, function(v) v$resource, character(1)), m)
   DBI::dbWithTransaction(con_db, {
     for (nombre in names(vistas)) {
-      df <- vista_ejecutar(recursos, vistas[[nombre]])
+      df <- ejecutar_vista(NULL, vistas[[nombre]], cargados = cargados)
       df <- preparar_tabla_sql(df)
       DBI::dbWriteTable(con_db, nombre, df, overwrite = sobrescribir,
                         append = !sobrescribir)

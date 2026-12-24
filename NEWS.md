@@ -1,5 +1,17 @@
 # fhirviews (development version)
 
+* New `fhir_from_sql_batches()` builds resources from an SQL query in batches and delivers them to a
+  function or writes them as NDJSON, without holding all of them in memory.
+* `fhir_update()` gains `version`, which sends `If-Match` so as not to overwrite the changes of
+  others (error class `fhirviews_error_version`). `fhir_create()` gains `if_none_exist` for
+  conditional creates.
+* `fhir_from_table()` is faster: the mapping and the validation rules are prepared once per call.
+  `view_run()` with files or JSON text and `view_run_batches()` read the resources only once.
+* A subset such as `resources[1:10]` keeps the original decimals (`91.50`), also with Bundles, JSON
+  arrays and `fhir_search()`.
+* `view_run_duckdb()` closes its connection and deletes its temporary file when the query fails.
+* Bulk Data downloads renew the SMART on FHIR token once if the server answers 401. Status requests
+  send the token to addresses outside the base path, only within the same scheme, host and port.
 * `fhir_mapping()` builds 143 resource types of FHIR R4 instead of seven: all except `Bundle`,
   `Parameters` and `Binary`. The new `fhir_mapping_resources()` (`fhir_mapa_recursos()`) lists them
   and tells how much each one has been tested.

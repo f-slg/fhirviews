@@ -114,6 +114,66 @@ fhir_from_sql <- function(con_db, sql, mapping, params = NULL,
                         componente = component))
 }
 
+#' Build FHIR resources from an SQL query in batches
+#'
+#' Like [fhir_from_sql()], but reads the query in batches of rows and delivers or writes the
+#' resources of each batch before reading the next one. It is meant for queries whose result, once
+#' converted to resources, does not fit comfortably in memory.
+#'
+#' Each batch follows the same rules as [fhir_from_table()] and keeps the order of the query. The
+#' `id` must be unique in the whole query, not only in its batch, so the ids already seen are kept in
+#' memory. Mapping errors (class `fhirviews_error_mapeo`) give the position in the whole query in
+#' `fila` and the batch in `bloque`.
+#'
+#' With `file`, resources are written to a temporary file in the same folder, which replaces the
+#' target only if the whole query ends well. If something fails, there is no partial output and the
+#' previous file does not change.
+#'
+#' With `callback`, the effects of the batches before an error remain: use a transaction or a
+#' temporary target if you need all or nothing. The query stays open while `callback` runs, so do not
+#' use `con_db` inside that function; open another connection to write.
+#'
+#' The memory saved also depends on the driver. RSQLite reads the rows as they are requested; duckdb
+#' first brings the full table of the query to R, so with DuckDB only the memory of the resources is
+#' saved.
+#'
+#' SQLite allows values of different types in a column. RSQLite chooses the type from the rows it
+#' reads and warns if it converts others, so the result may depend on the batch: set the type with
+#' `CAST` in the query.
+#'
+#' @inheritParams fhir_mapping
+#' @param callback Function that receives the resources of a batch ([fhir_resources()]) and its number
+#'   (`function(resources, batch)`). Its result is discarded.
+#' @param file Path of an output NDJSON file. Give `callback` or `file`, not both.
+#' @param batch_size Maximum number of rows per batch.
+#'
+#' @return Invisibly, a list with the totals `batches` and `resources`. If the query has no rows, both
+#'   are 0, `callback` is not called and `file` is empty.
+#' @seealso [fhir_from_sql()], and [view_run_batches()] for the opposite direction.
+#' @export
+#' @examplesIf requireNamespace("RSQLite", quietly = TRUE)
+#' db <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+#' DBI::dbWriteTable(db, "patients", data.frame(
+#'   key = c("p1", "p2", "p3"), sex = c("female", "male", "female")))
+#' mapping <- fhir_mapping("Patient", c(id = "key", gender = "sex"))
+#'
+#' file <- tempfile(fileext = ".ndjson")
+#' total <- fhir_from_sql_batches(
+#'   db, "SELECT key, sex FROM patients ORDER BY key", mapping,
+#'   file = file, batch_size = 2)
+#' total$resources
+#' readLines(file)
+#'
+#' unlink(file)
+#' DBI::dbDisconnect(db)
+fhir_from_sql_batches <- function(con_db, sql, mapping, callback = NULL, file = NULL,
+                                  batch_size = 10000L, params = NULL, component = NULL) {
+  totals <- api_en(fhir_desde_sql_lotes(con_db, sql, mapping, procesar = callback,
+                                        archivo = file, tamano_lote = batch_size,
+                                        parametros = params, componente = component))
+  invisible(rename_columns(totals, c(bloques = "batches", recursos = "resources")))
+}
+
 #' FHIR R4 resources that can be built from tables
 #'
 #' Lists the resource types supported by [fhir_mapping()]. All of them use the same checks, taken

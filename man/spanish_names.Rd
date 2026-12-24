@@ -2,8 +2,8 @@
 % Please edit documentation in R/autenticacion.R, R/bulk.R, R/catalogo.R,
 %   R/cliente.R, R/componente-rust.R, R/conformidad.R, R/duckdb.R,
 %   R/fhir-desde-sql.R, R/fhirpath.R, R/lotes.R, R/recursos.R, R/rstudio.R,
-%   R/spanish-names.R, R/sql.R, R/tabla.R, R/terminologia.R, R/validar.R,
-%   R/vista-objeto.R, R/vista.R
+%   R/spanish-names.R, R/sql-lotes.R, R/sql.R, R/tabla.R, R/terminologia.R,
+%   R/validar.R, R/vista-objeto.R, R/vista.R
 \name{fhir_auth_cliente}
 \alias{fhir_auth_cliente}
 \alias{fhir_auth_backend}
@@ -45,6 +45,7 @@
 \alias{addin_peticion}
 \alias{addin_vista}
 \alias{spanish_names}
+\alias{fhir_desde_sql_lotes}
 \alias{vista_sql}
 \alias{vista_ejecutar_duckdb}
 \alias{fhir_tabla}
@@ -158,9 +159,9 @@ fhir_everything(
   progreso = interactive()
 )
 
-fhir_crear(con, recurso)
+fhir_crear(con, recurso, si_no_existe = NULL)
 
-fhir_actualizar(con, recurso)
+fhir_actualizar(con, recurso, version = NULL)
 
 fhir_borrar(con, recurso, id = NULL)
 
@@ -230,6 +231,17 @@ fhir_ejecutar_texto(texto, con = fhir_conexion_activa())
 addin_peticion()
 
 addin_vista()
+
+fhir_desde_sql_lotes(
+  con_db,
+  sql,
+  mapa,
+  procesar = NULL,
+  archivo = NULL,
+  tamano_lote = 10000L,
+  parametros = NULL,
+  componente = NULL
+)
 
 vista_sql(vista, desde = "recursos")
 

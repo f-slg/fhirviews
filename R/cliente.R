@@ -161,23 +161,51 @@ fhir_everything <- function(con, recurso = "Patient", id, parametros = list(),
 
 #' @rdname spanish_names
 #' @export
-fhir_crear <- function(con, recurso) {
+fhir_crear <- function(con, recurso, si_no_existe = NULL) {
   comprobar_conexion(con)
+  condicion <- consulta_condicional(si_no_existe)
   datos <- leer_recurso(recurso)
   if (identical(datos$tipo, "Bundle") &&
       isTRUE(datos$tipo_bundle %in% c("transaction", "batch"))) {
     # Las transacciones se procesan en la base, no en [base]/Bundle (que
     # guardaría el Bundle como un recurso más)
+    if (!is.null(condicion)) {
+      abortar(c(
+        "{.arg si_no_existe} no se admite con un Bundle {.val {datos$tipo_bundle}}.",
+        "i" = "Pon la condici\u00f3n de cada entrada en
+               {.field entry[].request.ifNoneExist}."
+      ), class = "fhirviews_error")
+    }
     return(peticion_json(con, "POST", "", cuerpo = datos$json)$datos)
   }
-  res <- peticion_json(con, "POST", datos$tipo, cuerpo = datos$json,
-                       cabeceras = list(Prefer = "return=representation"))
-  representacion(con, res)
+  cabeceras <- list(Prefer = "return=representation")
+  if (is.null(condicion)) {
+    res <- peticion_json(con, "POST", datos$tipo, cuerpo = datos$json,
+                         cabeceras = cabeceras)
+    return(representacion(con, res))
+  }
+  cabeceras[["If-None-Exist"]] <- condicion
+  res <- tryCatch(
+    peticion_json(con, "POST", datos$tipo, cuerpo = datos$json,
+                  cabeceras = cabeceras),
+    fhirviews_error_http_412 = function(e) {
+      error_escritura(e, "fhirviews_error_condicion", tr(c(
+        "No se cre\u00f3 el recurso: la condici\u00f3n de {.arg si_no_existe} no
+         identifica uno solo.",
+        "i" = "Varios recursos del servidor coinciden con la b\u00fasqueda. Usa una
+               m\u00e1s precisa, por ejemplo por {.field identifier}."
+      )))
+    }
+  )
+  creado <- representacion(con, res)
+  # 201: creado; 200: ya había uno que coincide y el servidor no hizo nada
+  if (is.list(creado)) attr(creado, "creado") <- res$estado == 201L
+  creado
 }
 
 #' @rdname spanish_names
 #' @export
-fhir_actualizar <- function(con, recurso) {
+fhir_actualizar <- function(con, recurso, version = NULL) {
   comprobar_conexion(con)
   datos <- leer_recurso(recurso)
   if (is.null(datos$id)) {
@@ -186,9 +214,27 @@ fhir_actualizar <- function(con, recurso) {
       "i" = "Para un recurso nuevo usa {.fn fhir_crear}."
     ), class = "fhirviews_error")
   }
-  res <- peticion_json(con, "PUT", paste0(datos$tipo, "/", datos$id),
-                       cuerpo = datos$json,
-                       cabeceras = list(Prefer = "return=representation"))
+  version <- version_esperada(version, datos$version)
+  cabeceras <- list(Prefer = "return=representation")
+  if (!is.null(version)) {
+    cabeceras[["If-Match"]] <- paste0("W/\"", version, "\"")
+  }
+  enviar <- function() {
+    peticion_json(con, "PUT", paste0(datos$tipo, "/", datos$id),
+                  cuerpo = datos$json, cabeceras = cabeceras)
+  }
+  conflicto <- function(e) {
+    error_escritura(e, "fhirviews_error_version", tr(c(
+      "No se actualiz\u00f3 el recurso: el servidor inform\u00f3 un conflicto al
+       esperar la versi\u00f3n {.val {version}}.",
+      "i" = "Lo m\u00e1s probable es que otra persona o sistema lo cambiara desde que
+             lo le\u00edste. Vuelve a leerlo con {.fn fhir_leer}, aplica tus cambios y env\u00edalo de nuevo."
+    )))
+  }
+  res <- if (is.null(version)) enviar() else {
+    tryCatch(enviar(), fhirviews_error_http_409 = conflicto,
+             fhirviews_error_http_412 = conflicto)
+  }
   representacion(con, res)
 }
 
@@ -281,6 +327,82 @@ fhir_capacidades <- function(con) {
 
 # --- Internas ----------------------------------------------------------------
 
+# Vuelve a lanzar un error HTTP con una explicación y una clase propias, sin
+# perder las clases, el estado ni el OperationOutcome originales
+error_escritura <- function(e, clase, mensaje) {
+  abortar(
+    mensaje, parent = e, estado = e$estado, outcome = e$outcome, call = NULL,
+    class = c(clase, setdiff(class(e), c("rlang_error", "error", "condition"))),
+    .envir = parent.frame()
+  )
+}
+
+# Versión para If-Match: NULL (no comprobar), TRUE (la del recurso) o un valor
+version_esperada <- function(version, del_recurso) {
+  if (is.null(version)) {
+    return(NULL)
+  }
+  if (isTRUE(version)) {
+    if (!es_texto(del_recurso)) {
+      abortar(c(
+        "El recurso no tiene {.field meta.versionId}.",
+        "i" = "L\u00e9elo con {.fn fhir_leer} o indica la versi\u00f3n en
+               {.arg version}."
+      ), class = "fhirviews_error", call = rlang::caller_env())
+    }
+    version <- del_recurso
+  }
+  valida <- (is.character(version) || is.numeric(version)) &&
+    length(version) == 1L && !is.na(version)
+  if (valida) version <- texto_parametro(version)
+  if (!valida || !grepl("\\A[A-Za-z0-9.-]{1,64}\\z", version, perl = TRUE)) {
+    abortar(c(
+      "{.arg version} debe ser {.code TRUE} o un {.field versionId}.",
+      "i" = "Por ejemplo {.code \"3\"}, sin {.code W/} ni comillas."
+    ), class = "fhirviews_error", call = rlang::caller_env())
+  }
+  version
+}
+
+# Consulta de If-None-Exist. Una condición vacía o mal formada crearía el
+# recurso sin comprobar nada, así que se rechaza; el mensaje no repite el
+# valor, que suele ser un documento de identidad.
+consulta_condicional <- function(x) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  fallo <- function(detalle) {
+    abortar(c(
+      "{.arg si_no_existe} no es una b\u00fasqueda v\u00e1lida.",
+      "x" = detalle,
+      "i" = "Por ejemplo:
+             {.code list(identifier = \"http://ejemplo.org/cedula|123\")}."
+    ), class = "fhirviews_error", call = NULL)
+  }
+  if (is.list(x)) {
+    if (length(x) == 0L) fallo(tr("La lista est\u00e1 vac\u00eda."))
+    p <- parametros_busqueda(x)
+    if (!all(vapply(p, function(v) {
+      length(v) > 0L && !anyNA(v) && all(nzchar(trimws(v)))
+    }, logical(1)))) {
+      fallo(tr("Hay par\u00e1metros sin valor."))
+    }
+    return(sub("^\\?", "", agregar_consulta("", p)))
+  }
+  if (!is.character(x) || length(x) != 1L || is.na(x)) {
+    fallo(tr("Debe ser una lista con nombre o un texto."))
+  }
+  x <- sub("^\\?", "", x)
+  if (!grepl("\\A[!-~]+\\z", x, perl = TRUE)) {
+    fallo(tr("El texto debe estar codificado para URL; usa una lista para que se
+           codifique solo."))
+  }
+  if (!all(grepl("^[^=?]+=[^?]+$", strsplit(x, "&", fixed = TRUE)[[1]]))) {
+    fallo(tr("Se espera {.code par\u00e1metro=valor}, sin el tipo de recurso."))
+  }
+  x
+}
+
 comprobar_conexion <- function(con) {
   if (!inherits(con, "fhir_conexion")) {
     abortar(c(
@@ -307,7 +429,12 @@ url_completa <- function(con, ruta) {
 }
 
 # El token solo se envía a la base del servidor o a rutas bajo ella
-mismo_servidor <- function(con, url) {
+# (o, con `por_origen`, a cualquier ruta del mismo esquema, host y puerto: la
+# dirección de estado de $export puede estar fuera de la base)
+mismo_servidor <- function(con, url, por_origen = FALSE) {
+  if (por_origen && identical(origen_url(url), origen_url(con$url))) {
+    return(TRUE)
+  }
   identical(url, con$url) || startsWith(url, paste0(con$url, "/")) ||
     startsWith(url, paste0(con$url, "?"))
 }
@@ -322,17 +449,19 @@ agente <- function() {
 # un error con el OperationOutcome.
 peticion_json <- function(con, metodo, ruta, cuerpo = NULL,
                           parametros = list(), cabeceras = list(),
-                          permitir = integer()) {
+                          permitir = integer(), por_origen = FALSE) {
   url <- url_completa(con, ruta)
   # El token solo se envía al servidor de la conexión, no a otras URL
-  oauth <- !is.null(con$auth) && is.null(con$token) && mismo_servidor(con, url)
+  oauth <- !is.null(con$auth) && is.null(con$token) &&
+    mismo_servidor(con, url, por_origen)
   resp <- enviar_peticion(con, metodo, url, cuerpo, parametros, cabeceras,
-                          oauth = oauth)
+                          oauth = oauth, por_origen = por_origen)
   # Token rechazado (revocado o caducado antes de tiempo): se pide otro y se
   # reintenta una vez
   if (oauth && httr2::resp_status(resp) == 401L) {
     resp <- enviar_peticion(con, metodo, url, cuerpo, parametros, cabeceras,
-                            oauth = oauth, renovar = TRUE)
+                            oauth = oauth, renovar = TRUE,
+                            por_origen = por_origen)
   }
 
   estado <- httr2::resp_status(resp)
@@ -385,19 +514,22 @@ codificar <- function(x) {
 }
 
 enviar_peticion <- function(con, metodo, url, cuerpo, parametros, cabeceras,
-                            oauth = FALSE, renovar = FALSE) {
+                            oauth = FALSE, renovar = FALSE,
+                            por_origen = FALSE) {
   if (length(parametros) > 0L) {
     url <- agregar_consulta(url, parametros)
   }
   req <- httr2::request(url)
   req <- httr2::req_method(req, metodo)
   req <- httr2::req_user_agent(req, agente())
-  cabeceras_con <- if (mismo_servidor(con, url)) con$cabeceras else list()
+  cabeceras_con <- if (mismo_servidor(con, url, por_origen)) con$cabeceras else
+    list()
   req <- httr2::req_headers(req, Accept = "application/fhir+json",
                             !!!cabeceras_con, !!!cabeceras)
   if (oauth) {
     req <- httr2::req_auth_bearer_token(req, token_acceso(con, renovar))
-  } else if (!is.null(con$token) && mismo_servidor(con, url)) {
+  } else if (!is.null(con$token) &&
+             mismo_servidor(con, url, por_origen)) {
     req <- httr2::req_auth_bearer_token(req, con$token)
   }
   if (!is.null(cuerpo)) {
@@ -633,6 +765,7 @@ leer_recurso <- function(recurso) {
   tipo_bundle <- datos$type
   list(tipo = datos$resourceType, id = datos$id,
        tipo_bundle = if (is.character(tipo_bundle)) tipo_bundle,
+       version = if (is.list(datos$meta)) datos$meta$versionId,
        json = json)
 }
 
