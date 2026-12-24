@@ -57,8 +57,10 @@ local({
   csv(territorial, "resumen_canton.csv")
   csv(mensual, "resumen_mensual.csv")
   csv(controles, "controles.csv")
-  writeLines(vista_json(vista_casos), file.path(carpeta, "vista_notificacion.json"))
-  writeLines(vista_json(vista_pacientes), file.path(carpeta, "vista_pacientes.json"))
+  writeLines(enc2utf8(vista_json(vista_casos)), file.path(carpeta, "vista_notificacion.json"),
+             useBytes = TRUE)
+  writeLines(enc2utf8(vista_json(vista_pacientes)), file.path(carpeta, "vista_pacientes.json"),
+             useBytes = TRUE)
   writeLines(capture.output(utils::sessionInfo()), file.path(carpeta, "sessionInfo.txt"))
   jsonlite::write_json(list(
     datos = "FICTICIOS: dengue_2025.ndjson.gz incluido en fhirviews",
