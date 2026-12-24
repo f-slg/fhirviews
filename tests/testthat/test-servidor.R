@@ -503,6 +503,76 @@ test_that("escritura condicional con If-Match e If-None-Exist", {
                class = "fhirviews_error_condicion")
 })
 
+test_that("historial, parche JSON, conteo y lectura de una version", {
+  con <- fhir_conectar(servidor_escritura(), panel = FALSE)
+  marca <- marca_prueba()
+  nuevo <- sprintf(paste0(
+    '{"resourceType":"Patient","gender":"unknown",',
+    '"identifier":[{"system":"%s","value":"%s"}],',
+    '"name":[{"family":"%s","given":["Ana"]}],"extension":[',
+    '{"url":"http://example.org/peso","valueDecimal":72.50}]}'),
+    sis_prueba, marca, marca)
+  uno <- fhir_crear(con, nuevo)
+  otro <- fhir_crear(con, nuevo)
+  on.exit(for (p in list(uno, otro)) try(fhir_borrar(con, p), silent = TRUE),
+          add = TRUE)
+  condicion <- list(identifier = paste0(sis_prueba, "|", marca))
+  expect_equal(fhir_contar(con, "Patient", parametros = condicion), 2)
+  expect_equal(fhir_contar(con, "Patient", family = marca, gender = "male",
+                           `_count` = 1, `_sort` = "family"), 0)
+
+  dos <- fhir_parchar(con, uno, parche = list(
+    list(op = "test", path = "/gender", value = "unknown"),
+    list(op = "replace", path = "/gender", value = "female"),
+    list(op = "add", path = "/name/0/given/-", value = "Eva"),
+    list(op = "add", path = "/telecom",
+         value = list(list(system = "phone", value = "0991234567")))
+  ), version = TRUE)
+  expect_identical(dos$gender, "female")
+  expect_identical(dos$name[[1]]$given, list("Ana", "Eva"))
+  expect_identical(dos$telecom[[1]]$value, "0991234567")
+  # `uno` sigue en la versión 1
+  expect_error(fhir_parchar(con, uno, version = TRUE, parche = list(
+    list(op = "remove", path = "/gender"))), class = "fhirviews_error_version")
+  tres <- fhir_parchar(con, "Patient", uno$id, parche = paste0(
+    '[{"op":"remove","path":"/telecom"},',
+    '{"op":"replace","path":"/extension/0/valueDecimal","value":80.25}]'))
+  expect_null(tres$telecom)
+  expect_identical(tres$extension[[1]]$valueDecimal, 80.25)
+  fhir_borrar(con, uno)
+
+  # Una entrada por página obliga a seguir los enlaces next
+  h <- fhir_historial(con, "Patient", uno$id, parametros = list(`_count` = 1),
+                      progreso = FALSE)
+  expect_identical(h$version, c("4", "3", "2", "1"))
+  expect_identical(h$borrado, c(TRUE, FALSE, FALSE, FALSE))
+  expect_identical(h$metodo[c(1, 4)], c("DELETE", "POST"))
+  expect_identical(unique(h$tipo), "Patient")
+  expect_identical(unique(h$id), uno$id)
+  expect_false(anyNA(h$estado))
+  # HAPI no informa la fecha de los borrados
+  expect_false(anyNA(h$actualizado[-1]))
+  expect_null(h$recurso[[1]])
+  expect_identical(h$recurso[[4]]$gender, "unknown")
+  expect_length(attr(h, "recursos"), 3L)
+  archivo <- withr_tempfile(".ndjson")
+  fhir_escribir(attr(h, "recursos"), archivo)
+  expect_match(readLines(archivo)[3], "72.50", fixed = TRUE)
+
+  # Tipo y servidor completo, desde que se creó el primero
+  for (tipo in list("Patient", NULL)) {
+    todo <- fhir_historial(con, tipo, desde = uno$meta$lastUpdated,
+                           progreso = FALSE)
+    expect_true(all(c(uno$id, otro$id) %in% todo$id))
+    expect_identical(sum(todo$id == uno$id), 4L)
+  }
+  expect_identical(nrow(fhir_historial(con, "Patient", progreso = FALSE,
+                                       desde = Sys.time() + 3600)), 0L)
+
+  expect_identical(fhir_leer(con, "Patient", uno$id, version = 2)$gender,
+                   "female")
+})
+
 test_that("transaccion, vistas con V8 y DuckDB y fhir_tabla con datos reales", {
   con <- fhir_conectar(servidor_escritura(), panel = FALSE)
   marca <- marca_prueba()

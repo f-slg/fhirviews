@@ -18,6 +18,7 @@
 #' | `fhir_componente_rust()` | [fhir_rust_component()] |
 #' | `fhir_conectar()` | [fhir_connect()] |
 #' | `fhir_conexion_activa()` | [fhir_active_connection()] |
+#' | `fhir_contar()` | [fhir_count()] |
 #' | `fhir_crear()` | [fhir_create()] |
 #' | `fhir_desconectar()` | [fhir_disconnect()] |
 #' | `fhir_desde_sql()` | [fhir_from_sql()] |
@@ -29,9 +30,11 @@
 #' | `fhir_exportar()` | [fhir_export()] |
 #' | `fhir_exportar_cancelar()` | [fhir_export_cancel()] |
 #' | `fhir_exportar_estado()` | [fhir_export_status()] |
+#' | `fhir_historial()` | [fhir_history()] |
 #' | `fhir_leer()` | [fhir_read()] |
 #' | `fhir_mapa()` | [fhir_mapping()] |
 #' | `fhir_mapa_recursos()` | [fhir_mapping_resources()] |
+#' | `fhir_parchar()` | [fhir_patch()] |
 #' | `fhir_peticion()` | [fhir_send_request()] |
 #' | `fhir_recursos()` | [fhir_resources()] |
 #' | `fhir_smart_configuracion()` | [fhir_smart_configuration()] |
@@ -102,7 +105,7 @@
 #' @param nivel Same as `level` in the English function.
 #' @param grupo Same as `group` in the English function.
 #' @param tipos Same as `types` in the English function.
-#' @param desde Same as `since` in [fhir_export()] and `from` in [view_sql()].
+#' @param desde Same as `since` in [fhir_export()] and [fhir_history()], and `from` in [view_sql()].
 #' @param filtros Same as `type_filters` in the English function.
 #' @param carpeta Same as `dir` in the English function.
 #' @param esperar Same as `wait` in the English function.
@@ -120,6 +123,7 @@
 #' @param cuerpo Same as `body` in the English function.
 #' @param tipo Same as `type` in the English function.
 #' @param max_caracteres Same as `max_chars` in the English function.
+#' @param parche Same as `patch` in the English function.
 #' @param perfil Same as `profile` in the English function.
 #' @param vista Same as `view` in the English function.
 #' @param sistema Same as `system` in the English function.

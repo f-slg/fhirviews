@@ -57,10 +57,13 @@ reference:
   contents:
   - fhir_connect
   - fhir_search
+  - fhir_count
   - fhir_read
+  - fhir_history
   - fhir_get_everything
   - fhir_export
   - fhir_create
+  - fhir_patch
   - fhir_validate
   - fhir_capabilities
   - fhir_send_request
