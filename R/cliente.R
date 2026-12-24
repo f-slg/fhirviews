@@ -124,7 +124,11 @@ print.fhir_conexion <- function(x, ...) {
 #' @return `TRUE` si el servidor responde con éxito; `FALSE` si no.
 #' @export
 #' @examples
-#' fhir_disponible("https://hapi.fhir.org/baseR4")
+#' # Nada responde en esta dirección local
+#' fhir_disponible("http://localhost:9/fhir", tiempo = 1)
+#' if (interactive()) {
+#'   fhir_disponible("https://hapi.fhir.org/baseR4")
+#' }
 fhir_disponible <- function(url, tiempo = 5) {
   req <- httr2::request(paste0(sub("/+$", "", url), "/metadata"))
   req <- httr2::req_headers(req, Accept = "application/fhir+json")

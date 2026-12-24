@@ -19,5 +19,9 @@ Hace una petición rápida a \verb{[base]/metadata}. Útil para omitir ejemplos 
 pruebas cuando no hay conexión.
 }
 \examples{
-fhir_disponible("https://hapi.fhir.org/baseR4")
+# Nada responde en esta dirección local
+fhir_disponible("http://localhost:9/fhir", tiempo = 1)
+if (interactive()) {
+  fhir_disponible("https://hapi.fhir.org/baseR4")
+}
 }
