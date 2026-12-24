@@ -39,9 +39,8 @@ fhir_disconnect(con)
 ## Examples
 
 ``` r
-if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://hapi.fhir.org/baseR4")
 con <- fhir_connect("https://hapi.fhir.org/baseR4", pane = FALSE)
 identical(fhir_active_connection()$url, con$url)
+#> [1] TRUE
 fhir_disconnect(con)
-}
 ```

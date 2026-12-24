@@ -65,5 +65,5 @@ con <- fhir_connect("https://hapi.fhir.org/baseR4")
 r <- fhir_send_request(con, "GET", "Patient",
                        params = list(`_count` = 1, `_summary` = "count"))
 r$total
-#> [1] 45616
+#> [1] 45623
 ```
