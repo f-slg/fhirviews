@@ -144,7 +144,7 @@ fhir_leer <- function(con, recurso, id = NULL, version = NULL,
     abortar("{.arg como_recursos} debe ser TRUE o FALSE.", class = "fhirviews_error")
   }
   ruta <- ruta_recurso(recurso, id)
-  if (!is.null(version)) ruta <- paste0(ruta, "/_history/", version)
+  if (!is.null(version)) ruta <- paste0(ruta, "/_history/", texto_parametro(version))
   res <- peticion_json(con, "GET", ruta)
   if (como_recursos) return(fhir_recursos(nueva_respuesta(res)))
   res$datos
@@ -215,26 +215,10 @@ fhir_actualizar <- function(con, recurso, version = NULL) {
     ), class = "fhirviews_error")
   }
   version <- version_esperada(version, datos$version)
-  cabeceras <- list(Prefer = "return=representation")
-  if (!is.null(version)) {
-    cabeceras[["If-Match"]] <- paste0("W/\"", version, "\"")
-  }
-  enviar <- function() {
+  res <- con_if_match(version, function(cabeceras) {
     peticion_json(con, "PUT", paste0(datos$tipo, "/", datos$id),
                   cuerpo = datos$json, cabeceras = cabeceras)
-  }
-  conflicto <- function(e) {
-    error_escritura(e, "fhirviews_error_version", tr(c(
-      "No se actualiz\u00f3 el recurso: el servidor inform\u00f3 un conflicto al
-       esperar la versi\u00f3n {.val {version}}.",
-      "i" = "Lo m\u00e1s probable es que otra persona o sistema lo cambiara desde que
-             lo le\u00edste. Vuelve a leerlo con {.fn fhir_leer}, aplica tus cambios y env\u00edalo de nuevo."
-    )))
-  }
-  res <- if (is.null(version)) enviar() else {
-    tryCatch(enviar(), fhirviews_error_http_409 = conflicto,
-             fhirviews_error_http_412 = conflicto)
-  }
+  })
   representacion(con, res)
 }
 
@@ -335,6 +319,26 @@ error_escritura <- function(e, clase, mensaje) {
     class = c(clase, setdiff(class(e), c("rlang_error", "error", "condition"))),
     .envir = parent.frame()
   )
+}
+
+# Envía una escritura pidiendo la representación y, si hay `version`, con
+# If-Match; un conflicto se convierte en fhirviews_error_version
+con_if_match <- function(version, enviar) {
+  cabeceras <- list(Prefer = "return=representation")
+  if (is.null(version)) {
+    return(enviar(cabeceras))
+  }
+  cabeceras[["If-Match"]] <- paste0("W/\"", version, "\"")
+  conflicto <- function(e) {
+    error_escritura(e, "fhirviews_error_version", tr(c(
+      "No se actualiz\u00f3 el recurso: el servidor inform\u00f3 un conflicto al
+       esperar la versi\u00f3n {.val {version}}.",
+      "i" = "Lo m\u00e1s probable es que otra persona o sistema lo cambiara desde que
+             lo le\u00edste. Vuelve a leerlo con {.fn fhir_leer}, aplica tus cambios y env\u00edalo de nuevo."
+    )))
+  }
+  tryCatch(enviar(cabeceras), fhirviews_error_http_409 = conflicto,
+           fhirviews_error_http_412 = conflicto)
 }
 
 # Versión para If-Match: NULL (no comprobar), TRUE (la del recurso) o un valor
@@ -449,19 +453,22 @@ agente <- function() {
 # un error con el OperationOutcome.
 peticion_json <- function(con, metodo, ruta, cuerpo = NULL,
                           parametros = list(), cabeceras = list(),
-                          permitir = integer(), por_origen = FALSE) {
+                          permitir = integer(), por_origen = FALSE,
+                          tipo_cuerpo = "application/fhir+json; charset=utf-8") {
   url <- url_completa(con, ruta)
   # El token solo se envía al servidor de la conexión, no a otras URL
   oauth <- !is.null(con$auth) && is.null(con$token) &&
     mismo_servidor(con, url, por_origen)
   resp <- enviar_peticion(con, metodo, url, cuerpo, parametros, cabeceras,
-                          oauth = oauth, por_origen = por_origen)
+                          oauth = oauth, por_origen = por_origen,
+                          tipo_cuerpo = tipo_cuerpo)
   # Token rechazado (revocado o caducado antes de tiempo): se pide otro y se
   # reintenta una vez
   if (oauth && httr2::resp_status(resp) == 401L) {
     resp <- enviar_peticion(con, metodo, url, cuerpo, parametros, cabeceras,
                             oauth = oauth, renovar = TRUE,
-                            por_origen = por_origen)
+                            por_origen = por_origen,
+                            tipo_cuerpo = tipo_cuerpo)
   }
 
   estado <- httr2::resp_status(resp)
@@ -472,7 +479,7 @@ peticion_json <- function(con, metodo, ruta, cuerpo = NULL,
   }
   datos <- NULL
   if (nzchar(trimws(texto))) {
-    datos <- tryCatch(jsonlite::fromJSON(texto, simplifyVector = FALSE),
+    datos <- tryCatch(jsonlite::parse_json(texto, simplifyVector = FALSE),
                       error = function(e) NULL)
   }
   if (estado >= 400L && !estado %in% permitir) {
@@ -515,7 +522,8 @@ codificar <- function(x) {
 
 enviar_peticion <- function(con, metodo, url, cuerpo, parametros, cabeceras,
                             oauth = FALSE, renovar = FALSE,
-                            por_origen = FALSE) {
+                            por_origen = FALSE,
+                            tipo_cuerpo = "application/fhir+json; charset=utf-8") {
   if (length(parametros) > 0L) {
     url <- agregar_consulta(url, parametros)
   }
@@ -534,7 +542,7 @@ enviar_peticion <- function(con, metodo, url, cuerpo, parametros, cabeceras,
   }
   if (!is.null(cuerpo)) {
     req <- httr2::req_body_raw(req, enc2utf8(cuerpo),
-                               type = "application/fhir+json; charset=utf-8")
+                               type = tipo_cuerpo)
   }
   req <- httr2::req_timeout(req, con$tiempo)
   req <- httr2::req_retry(req, max_tries = 3L, is_transient = function(resp) {
@@ -660,11 +668,15 @@ texto_parametro <- function(v) {
   as.character(v)
 }
 
-paginar <- function(con, ruta, parametros, max_paginas, progreso) {
+# Con `con_entradas`, el atributo `entradas` guarda las entradas completas de
+# los Bundles, incluidas las que no traen recurso (borrados del historial)
+paginar <- function(con, ruta, parametros, max_paginas, progreso,
+                    con_entradas = FALSE) {
   # Páginas en listas que se unen al final: con c() en cada vuelta el costo
   # crece con el cuadrado del número de páginas
   textos <- list()
   paginas <- list()
+  entradas <- list()
   n_recursos <- 0L
   total <- NULL
   siguiente <- NULL
@@ -693,6 +705,7 @@ paginar <- function(con, ruta, parametros, max_paginas, progreso) {
     if (pagina == 1L) total <- bundle$total
     textos[[pagina]] <- res$texto
     paginas[[pagina]] <- recursos_desde_lista(bundle)
+    if (con_entradas) entradas[[pagina]] <- bundle$entry %||% list()
     n_recursos <- n_recursos + length(paginas[[pagina]])
     if (progreso) cli::cli_progress_update()
     if (!is.null(siguiente)) assign(siguiente, TRUE, envir = visitadas)
@@ -713,6 +726,9 @@ paginar <- function(con, ruta, parametros, max_paginas, progreso) {
   r <- nuevo_fhir_recursos(unlist(paginas, recursive = FALSE),
                            fuente = unlist(textos))
   attr(r, "total") <- total
+  if (con_entradas) {
+    attr(r, "entradas") <- unlist(entradas, recursive = FALSE)
+  }
   r
 }
 
@@ -737,7 +753,7 @@ ruta_recurso <- function(recurso, id = NULL) {
     }
     return(recurso)
   }
-  paste0(recurso, "/", texto_simple(as.character(id), "id"))
+  paste0(recurso, "/", texto_simple(texto_parametro(id), "id"))
 }
 
 # Recurso a enviar: lista, texto JSON o archivo -> tipo, id y JSON

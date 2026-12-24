@@ -28,7 +28,7 @@ test_that("every Spanish function has an English one with the same arguments", {
     expected <- names(es)
     known <- expected %in% names(argument_names)
     expected[known] <- argument_names[expected[known]]
-    if (spanish == "fhir_exportar") expected[names(es) == "desde"] <- "since"
+    if (spanish %in% c("fhir_exportar", "fhir_historial")) expected[names(es) == "desde"] <- "since"
     expect_identical(as.character(names(en)), as.character(expected),
                      info = spanish)
     # Same defaults, except for the values that are translated

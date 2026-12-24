@@ -393,7 +393,7 @@ descargar_archivo <- function(con, url, archivo, con_token,
       ""
     }
     unlink(archivo)
-    datos <- tryCatch(jsonlite::fromJSON(texto, simplifyVector = FALSE),
+    datos <- tryCatch(jsonlite::parse_json(texto, simplifyVector = FALSE),
                       error = function(e) NULL)
     error_http("GET", url, estado, httr2::resp_status_desc(resp), datos, texto)
   }
@@ -418,7 +418,7 @@ validar_archivo_exportacion <- function(archivo, tipo = NULL, conteo = NULL) {
                           encoding = "UTF-8")
       if (!length(lineas)) break
       for (linea in lineas) {
-        recurso <- tryCatch(jsonlite::fromJSON(linea, simplifyVector = FALSE),
+        recurso <- tryCatch(jsonlite::parse_json(linea, simplifyVector = FALSE),
                             error = function(e) NULL)
         if (!is.list(recurso) || !es_texto(recurso$resourceType) ||
             !nzchar(recurso$resourceType) ||

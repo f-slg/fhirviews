@@ -11,6 +11,7 @@ nombres <- c(
   "Immunization desde SQL, perfil R4, dosis y referencias",
   "Specimen y DiagnosticReport desde SQL, perfiles R4 y retorno a tablas",
   "Candidato R4 con cinco recursos y perfiles base",
+  "historial, parche JSON, conteo y lectura de una version",
   "terminologia con ValueSet en linea"
 )
 n_obligatorias <- length(nombres) - 1L

@@ -460,3 +460,18 @@ test_that("si_no_existe rechaza condiciones invalidas sin repetir su valor", {
   e <- expect_error(fhir_crear(con, nuevo), class = "fhirviews_error_http_412")
   expect_false(inherits(e, "fhirviews_error_condicion"))
 })
+
+test_that("los id y versiones numericos grandes no usan notacion cientifica", {
+  p <- simular(function(req, ruta) respuesta_fhir(paciente("100000")))
+  fhir_leer(con_simulada(), "Patient", 100000, version = 200000)
+  expect_match(p$lista[[1]]$url, "/Patient/100000/_history/200000$")
+})
+
+test_that("un texto que es una URL no se descarga como si fuera JSON", {
+  p <- simular(function(req, ruta) respuesta_fhir(paciente("p1")))
+  testthat::local_mocked_bindings(fromJSON = function(...) stop("descarga"),
+                                  .package = "jsonlite")
+  expect_error(fhir_actualizar(con_simulada(), "http://127.0.0.1:9/x.json"),
+               "JSON", class = "fhirviews_error")
+  expect_length(p$lista, 0L)
+})
