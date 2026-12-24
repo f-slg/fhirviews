@@ -283,7 +283,7 @@ fhir_desde_sql <- function(con_db, sql, mapa, parametros = NULL, componente = NU
   comprobar_mapa(mapa)
   if (!es_texto(sql)) error_mapeo("{.arg sql} debe ser una consulta de texto.")
   rlang::check_installed("DBI", reason = tr("para leer la consulta SQL."))
-  datos <- if (is.null(parametros)) DBI::dbGetQuery(con_db, sql) else
+  datos <- if (!length(parametros)) DBI::dbGetQuery(con_db, sql) else
     DBI::dbGetQuery(con_db, sql, params = parametros)
   fhir_desde_tabla(datos, mapa, componente = componente)
 }
@@ -501,6 +501,12 @@ valor_mapeo <- function(x, tipo, fila, campo, referencia = NULL) {
   }
   if (is.numeric(x) && is.nan(x)) error_mapeo("Un valor NaN no es un primitivo FHIR.", fila, campo)
   if (is.na(x)) return(NULL)
+  # Una base de datos puede entregar Latin-1 sin declararlo: se perderian las tildes
+  if (is.character(x) && !validEnc(x)) {
+    error_mapeo(c("El texto no est\u00e1 en UTF-8.",
+                  "i" = "Convierte la columna con {.fn iconv} o indica la codificaci\u00f3n al conectar con la base de datos."),
+                fila, campo)
+  }
   if (is.character(x) && !nzchar(x)) return(NULL)
   if (!is.null(names(x))) x <- unname(x)
   if ((tipo == "id" || !is.null(referencia)) && is.numeric(x) &&
@@ -527,7 +533,7 @@ valor_mapeo <- function(x, tipo, fila, campo, referencia = NULL) {
   }
   if (tipo == "decimal") {
     if (is.numeric(x) && is.finite(x)) {
-      x <- as.character(jsonlite::toJSON(x, auto_unbox = TRUE, digits = NA))
+      x <- texto_decimal(x, fila, campo)
     }
     if (!is.character(x) || !grepl(
         "\\A-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?\\z", x, perl = TRUE)) {
@@ -549,6 +555,17 @@ valor_mapeo <- function(x, tipo, fila, campo, referencia = NULL) {
     error_mapeo("Fecha u hora FHIR no valida.", fila, campo)
   }
   x
+}
+
+# toJSON() escribe 15 cifras, que evitan ruido como 0.30000000000000004. Un entero
+# grande las necesita todas; por encima de 2^53 R ya no lo guarda exacto.
+texto_decimal <- function(x, fila, campo) {
+  texto <- as.character(jsonlite::toJSON(x, auto_unbox = TRUE, digits = NA))
+  if (x != trunc(x) || as.numeric(texto) == x) return(texto)
+  if (abs(x) > 9007199254740991) {
+    error_mapeo("Un numero tan grande no es exacto en R; pasalo como texto.", fila, campo)
+  }
+  format(x, scientific = FALSE, trim = TRUE, digits = 16)
 }
 
 # format() corta los microsegundos en lugar de redondear: 0,29 daría 0,289999
@@ -751,15 +768,30 @@ validar_contenidos_mapeo <- function(r, fila) {
   stats::setNames(vapply(r$contained, function(x) x$resourceType, character(1)), ids)
 }
 
-# El enlace puede ser una Reference o un canonical, uri o url
+# Solo enlazan Reference.reference y los valores canonical, uri o url: un texto
+# libre que empieza por "#" no es un enlace.
 contenidos_sin_uso <- function(r, ids) {
-  enlaces <- function(x) {
-    textos <- as.character(unlist(x, use.names = FALSE))
-    textos[startsWith(textos, "#")]
-  }
-  usadas <- enlaces(r)
-  propio <- vapply(r$contained, function(x) "#" %in% enlaces(x), logical(1))
+  usadas <- enlaces_recurso(r)
+  propio <- vapply(r$contained, function(x) "#" %in% enlaces_recurso(x), logical(1))
   ids[!paste0("#", ids) %in% usadas & !propio]
+}
+
+enlaces_recurso <- function(r) {
+  plan <- plan_validacion_mapeo(r$resourceType)
+  enlaces_nodo(r, plan[[paste0(r$resourceType, "|")]], plan)
+}
+
+enlaces_nodo <- function(r, nodo, plan) {
+  unlist(lapply(names(r), function(nombre) {
+    def <- get0(nombre, envir = nodo$campos, inherits = FALSE)
+    if (is.null(def)) return(NULL)
+    valores <- if (def$repetido) r[[nombre]] else list(r[[nombre]])
+    if (def$contenido) return(lapply(valores, enlaces_recurso))
+    if (isTRUE(def$tipo %in% c("canonical", "uri", "url"))) return(valores)
+    if (is.null(def$siguiente)) return(NULL)
+    c(if (def$es_referencia) lapply(valores, `[[`, "reference"),
+      lapply(valores, enlaces_nodo, plan[[def$siguiente]], plan))
+  }), use.names = FALSE)
 }
 
 validar_vinculo_plan <- function(valor, vinculo, fila, campo) {

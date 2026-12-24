@@ -170,7 +170,7 @@ textos_json <- function(x) {
     return(NULL)
   }
   partes <- lapply(x, function(ruta) {
-    lineas <- readLines(ruta, encoding = "UTF-8", warn = FALSE)
+    lineas <- leer_lineas(ruta)
     lineas <- lineas[nzchar(trimws(lineas))]
     if (!length(lineas) ||
         grepl("\\.ndjson(\\.gz)?$", ruta, ignore.case = TRUE)) {
@@ -192,7 +192,7 @@ recursos_ndjson <- function(lineas) {
 }
 
 recursos_desde_archivo <- function(ruta) {
-  lineas <- readLines(ruta, encoding = "UTF-8", warn = FALSE)
+  lineas <- leer_lineas(ruta)
   if (!any(nzchar(trimws(lineas)))) {
     return(nuevo_fhir_recursos(list(), fuente = character(), alineada = TRUE))
   }
@@ -200,6 +200,34 @@ recursos_desde_archivo <- function(ruta) {
     return(recursos_ndjson(lineas))
   }
   recursos_desde_texto(paste(lineas, collapse = "\n"))
+}
+
+# FHIR exige UTF-8. Otra codificacion da aqui un error claro, con su linea, y no
+# uno del motor o textos con las tildes cambiadas.
+leer_lineas <- function(ruta) {
+  con <- gzfile(ruta, open = "rb")
+  inicio <- tryCatch(readBin(con, "raw", 4L), finally = close(con))
+  # Un texto UTF-16 o UTF-32 empieza por FF FE, FE FF o tiene bytes nulos
+  if (any(inicio == as.raw(0L)) ||
+      (length(inicio) > 1L && all(inicio[1:2] >= as.raw(0xfe)))) {
+    error_codificacion(ruta, 1)
+  }
+  comprobar_utf8(readLines(ruta, encoding = "UTF-8", warn = FALSE), ruta)
+}
+
+comprobar_utf8 <- function(lineas, ruta, previas = 0) {
+  malas <- which(!validUTF8(lineas))
+  if (length(malas)) error_codificacion(ruta, previas + malas[1L])
+  lineas
+}
+
+error_codificacion <- function(ruta, linea) {
+  linea <- format(linea, scientific = FALSE)
+  abortar(c(
+    "El archivo {.file {ruta}} no est\u00e1 en UTF-8, la codificaci\u00f3n que exige FHIR.",
+    "x" = "Primer problema: l\u00ednea {linea}.",
+    "i" = "Convi\u00e9rtelo antes, por ejemplo con {.fn iconv}, desde su codificaci\u00f3n original."
+  ), class = c("fhirviews_error_codificacion", "fhirviews_error"), call = NULL)
 }
 
 # parse_json() y no fromJSON(), que descarga el texto si es una URL

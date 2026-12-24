@@ -44,7 +44,9 @@
 #'
 #' Decimal targets accept numbers or JSON numeric text. Text keeps the scale (`"1.00"` is
 #' written as the JSON number `1.00`). To keep a `DECIMAL(p,s)` of SQL, extract it as text in
-#' the query; once it is converted to an R number its zeros cannot be recovered. `Date` is
+#' the query; once it is converted to an R number its zeros cannot be recovered. R
+#' numbers are written with 15 significant digits; whole numbers are exact up to 2^53 and larger
+#' ones that are not exact give an error, so pass them as text too. `Date` is
 #' accepted as `date` or `dateTime`, keeping the date precision; `POSIXct`/`POSIXlt` are
 #' converted to UTC. Identifiers also accept safe integers, converted to text; for BIGINT use a
 #' CAST to text in SQL. Other text targets do not accept implicit conversions.

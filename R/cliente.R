@@ -834,7 +834,7 @@ leer_recurso <- function(recurso) {
     datos <- recurso[[1L]]
   } else if (is.character(recurso) && length(recurso) == 1L) {
     if (!grepl("^\\s*[[{]", recurso) && file.exists(recurso)) {
-      recurso <- paste(readLines(recurso, encoding = "UTF-8", warn = FALSE),
+      recurso <- paste(leer_lineas(recurso),
                        collapse = "\n")
     }
     json <- recurso
@@ -865,7 +865,7 @@ cuerpo_json <- function(cuerpo) {
   }
   if (is.character(cuerpo) && length(cuerpo) == 1L) {
     if (!grepl("^\\s*[[{]", cuerpo) && file.exists(cuerpo)) {
-      return(paste(readLines(cuerpo, encoding = "UTF-8", warn = FALSE),
+      return(paste(leer_lineas(cuerpo),
                    collapse = "\n"))
     }
     return(cuerpo)

@@ -45,7 +45,11 @@ navbar:
         href: articles/views.html
       - text: Real servers and large volumes
         href: articles/servers-and-volume.html
+      - text: From an SQL table to a FHIR server
+        href: articles/sql-to-fhir.html
       - text: -------
+      - text: "From an SQL table to a FHIR server (in Spanish)"
+        href: articles/de-sql-a-fhir.html
       - text: "From FHIR to a map of rates (in Spanish)"
         href: articles/tasas-pobecu.html
       - text: How it works inside (in Spanish)

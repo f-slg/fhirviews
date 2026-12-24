@@ -70,7 +70,7 @@ recorrer_consulta <- function(con_db, sql, mapa, procesar, tamano_lote,
                               parametros, componente) {
   consulta <- DBI::dbSendQuery(con_db, sql)
   on.exit(DBI::dbClearResult(consulta), add = TRUE)
-  if (!is.null(parametros)) DBI::dbBind(consulta, parametros)
+  if (length(parametros)) DBI::dbBind(consulta, parametros)
   # Tabla hash de los id ya vistos: comprobar un bloque no recorre los previos
   vistos <- new.env(hash = TRUE, parent = emptyenv())
   bloques <- 0

@@ -960,5 +960,17 @@ mensajes_en <- matrix(c(
   "{.arg archivo} es un enlace a un archivo que no existe.",
     "{.arg archivo} is a link to a file that does not exist.",
   "{.arg x} no tiene ning\u00fan texto.",
-    "{.arg x} has no text."
+    "{.arg x} has no text.",
+  "El archivo {.file {ruta}} no est\u00e1 en UTF-8, la codificaci\u00f3n que exige FHIR.",
+    "The file {.file {ruta}} is not in UTF-8, the encoding that FHIR requires.",
+  "Primer problema: l\u00ednea {linea}.",
+    "First problem: line {linea}.",
+  "Convi\u00e9rtelo antes, por ejemplo con {.fn iconv}, desde su codificaci\u00f3n original.",
+    "Convert it first, for example with {.fn iconv}, from its original encoding.",
+  "El texto no est\u00e1 en UTF-8.",
+    "The text is not in UTF-8.",
+  "Convierte la columna con {.fn iconv} o indica la codificaci\u00f3n al conectar con la base de datos.",
+    "Convert the column with {.fn iconv} or set the encoding when connecting to the database.",
+  "Un numero tan grande no es exacto en R; pasalo como texto.",
+    "Such a large number is not exact in R; pass it as text."
 ), ncol = 2L, byrow = TRUE)

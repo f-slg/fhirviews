@@ -77,6 +77,7 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
       gzfile(archivo, open = "rt")
     } else file(archivo, open = "rt"), "lectura")
     on.exit(paso(close(con), "lectura"))
+    leidas <- 0
     repeat {
       bloque <<- totales$bloques + 1
       # Marcar como UTF-8 en lugar de convertir en la conexión: la conversión
@@ -84,6 +85,8 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
       lineas <- paso(readLines(con, n = tamano_lote, warn = FALSE,
                                encoding = "UTF-8"), "lectura")
       if (!length(lineas)) break
+      paso(comprobar_utf8(lineas, archivo, leidas), "lectura")
+      leidas <- leidas + length(lineas)
       lineas <- lineas[nzchar(trimws(lineas))]
       if (!length(lineas)) next
       # Lectura directa en el motor; si no es posible (errores, numeros no

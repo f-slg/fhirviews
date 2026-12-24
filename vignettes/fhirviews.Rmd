@@ -18,10 +18,10 @@ fhirviews has three parts that can be combined:
    would with Postman;
 2. a **view engine** (`view_*`) that converts FHIR resources into tables with the
    [SQL on FHIR](https://sql-on-fhir.org/) standard (`ViewDefinition`);
-3. a **resource builder** that converts R tables or SQL queries into Patient,
-   Observation, Encounter, Condition, Immunization, Specimen and DiagnosticReport
-   resources with `fhir_mapping()`, `fhir_from_table()` and `fhir_from_sql()`, and
-   writes them as JSON or NDJSON with `fhir_write()`.
+3. a **resource builder** that converts R tables or SQL queries into 143 types of
+   FHIR R4 resources with `fhir_mapping()`, `fhir_from_table()` and `fhir_from_sql()`,
+   writes them as JSON or NDJSON with `fhir_write()` and sends them to a server with
+   `fhir_upload()`. See `vignette("sql-to-fhir")` for a complete case.
 
 This vignette goes through the client and the views with the fictitious clinical
 case of the [aprende-fhir](https://github.com/f-slg/aprende-fhir) workshop: Luis

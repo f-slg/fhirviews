@@ -1,5 +1,15 @@
 # fhirviews (development version)
 
+* New vignette `vignette("sql-to-fhir")`, a complete case from the tables of a database to a FHIR
+  server, also in Spanish on the website.
+* Files and tables that are not in UTF-8 give a clear error with the line or the row (class
+  `fhirviews_error_codificacion` for files). Before, a table with undeclared Latin-1 text could
+  build resources with damaged accents.
+* Whole numbers of 16 digits are written exactly in decimal fields. Larger numbers that R cannot
+  hold exactly give an error instead of being rounded.
+* A contained resource must be used by a real reference; a free text that starts with `#` no longer
+  counts as one.
+* `fhir_from_sql_batches()` accepts an empty list in `params`.
 * New functions to prepare a mapping. `fhir_mapping_fields()` lists the targets of a resource type
   with their type, cardinality, references and value set. `fhir_mapping_codes()` lists the codes of
   a field with a required binding. `fhir_mapping_check()` reviews a table and returns the rows with

@@ -100,7 +100,9 @@ values in a row is dropped. Rows with contained resources are always checked in 
 
 Decimal targets accept numbers or JSON numeric text. Text keeps the scale (\code{"1.00"} is
 written as the JSON number \code{1.00}). To keep a \code{DECIMAL(p,s)} of SQL, extract it as text in
-the query; once it is converted to an R number its zeros cannot be recovered. \code{Date} is
+the query; once it is converted to an R number its zeros cannot be recovered. R
+numbers are written with 15 significant digits; whole numbers are exact up to 2^53 and larger
+ones that are not exact give an error, so pass them as text too. \code{Date} is
 accepted as \code{date} or \code{dateTime}, keeping the date precision; \code{POSIXct}/\code{POSIXlt} are
 converted to UTC. Identifiers also accept safe integers, converted to text; for BIGINT use a
 CAST to text in SQL. Other text targets do not accept implicit conversions.
