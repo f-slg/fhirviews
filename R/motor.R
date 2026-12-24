@@ -37,7 +37,7 @@ motores_disponibles <- function() {
 # Devuelve el motor elegido con options(fhirviews.motor = ...), creándolo la
 # primera vez.
 motor_actual <- function() {
-  nombre <- getOption("fhirviews.motor", "v8")
+  nombre <- package_option("engine", "motor", "v8")
   if (!is.character(nombre) || length(nombre) != 1L ||
       !nombre %in% motores_disponibles()) {
     abortar(c(

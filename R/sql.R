@@ -1,73 +1,5 @@
-#' Traducir un ViewDefinition a SQL de DuckDB (experimental)
-#'
-#' **Experimental**, como [vista_ejecutar_duckdb()]. Traduce un `ViewDefinition` a una consulta SQL de
-#' [DuckDB](https://duckdb.org/) que lee los recursos FHIR como JSON y
-#' devuelve la tabla de la vista. Es el motor que usa
-#' [vista_ejecutar_duckdb()]; esta función solo genera el texto, para
-#' revisarlo o ejecutarlo en otra herramienta (por ejemplo la línea de
-#' comandos de DuckDB).
-#'
-#' El traductor cubre la estructura completa del `ViewDefinition` (`select`
-#' anidados, `column`, `forEach`, `forEachOrNull`, `repeat`, `unionAll`,
-#' `where`, `constant` y `%rowIndex`) y buena parte de FHIRPath:
-#' navegación por campos (los elementos de elección como `value` o
-#' `effective` buscan sus variantes `valueQuantity`, `valueString`...),
-#' índices (`name[0]`), `where()`, `select()`, `exists()`, `empty()`,
-#' `all()`, `allTrue()` y afines, `count()`, `first()`, `last()`, `tail()`,
-#' `skip()`, `take()`, `single()`, `distinct()`, `isDistinct()`,
-#' `union()`/`|`, `combine()`, `intersect()`, `exclude()`, `subsetOf()`,
-#' `supersetOf()`, `in`, `contains`, `not()`, `iif()`, `trace()`, `is`,
-#' `as`, `ofType()`, `extension(url)`, `getResourceKey()`,
-#' `getReferenceKey()`, funciones de texto (`join()`, `startsWith()`,
-#' `endsWith()`, `contains()`, `indexOf()`, `substring()`, `upper()`,
-#' `lower()`, `trim()`, `length()`, `replace()`, `matches()`,
-#' `replaceMatches()`, `split()`, `toChars()`), conversiones (`toString()`,
-#' `toInteger()`, `toDecimal()`, `toBoolean()` y sus `convertsTo...()`),
-#' aritmética, `abs()`, `ceiling()`, `floor()`, `round()`, `truncate()`,
-#' `sqrt()`, `power()` exacta, comparaciones de fechas y horas con su
-#' precisión y `lowBoundary()`/`highBoundary()` de fechas, horas y decimales.
-#' Los limites decimales conservan el literal JSON mediante sus tokens y
-#' las rutas de `json_tree()`. Admiten literales numericos sin signo o rutas desde el
-#' recurso con indices explicitos (por ejemplo
-#' `component[0].value.ofType(Quantity).value.lowBoundary()`), escalas de
-#' -18 a 8 y valores representables en `DECIMAL(38,18)`. No se infiere la
-#' escala despues de operaciones, filtros o iteraciones; esas expresiones
-#' se rechazan. No se admite el argumento opcional de precision en SQL.
-#' Con Parquet o tablas previamente normalizadas, la precision disponible
-#' es la de su JSON actual; no se recupera la representacion FHIR original.
-#'
-#' La traducción reproduce el resultado de `fhirpath.js`
-#' ([vista_ejecutar()]). Si una expresión usa algo que no se puede traducir
-#' con certeza, se produce un error de clase `fhirviews_error_sql` que
-#' sugiere usar [vista_ejecutar()]; lo que solo se puede decidir con los
-#' datos (por ejemplo, comparar una fecha sin hora con una fecha y hora, que
-#' depende de la zona horaria del equipo, o textos con caracteres que DuckDB
-#' y JavaScript pasan a mayúsculas de forma distinta) da un error al
-#' ejecutar la consulta, nunca un resultado distinto.
-#'
-#' Los elementos `repeat` se traducen hasta una profundidad fija (por
-#' defecto 12 niveles; la opción `fhirviews.sql_profundidad` la cambia); si
-#' los datos tienen más niveles, la consulta produce un error en lugar de
-#' omitir filas.
-#'
-#' Los tipos de las columnas salen del `type` de cada columna, del tipo
-#' de la expresión o, si no, del modelo FHIR R4. Las columnas cuyo tipo no
-#' se puede deducir quedan como `JSON`; [vista_ejecutar_duckdb()] las
-#' convierte después según los valores.
-#'
-#' @param vista Un `ViewDefinition` en cualquier forma que acepte
-#'   [vista_leer()].
-#' @param desde Origen de los recursos: rutas de archivos NDJSON (también
-#'   comprimidos con gzip) o Parquet, o el nombre de una tabla o vista de
-#'   DuckDB con una columna `json` (un recurso FHIR por fila).
-#'
-#' @return El texto de la consulta (clase `fhir_sql`).
-#' @seealso [vista_ejecutar_duckdb()] para ejecutarla.
+#' @rdname spanish_names
 #' @export
-#' @examples
-#' vista <- vista_crear("Patient", c(sexo = "gender",
-#'                                   apellido = "name.first().family"))
-#' vista_sql(vista, "pacientes.ndjson")
 vista_sql <- function(vista, desde = "recursos") {
   vista <- vista_leer(vista)
   traducir_vista(vista, origen_sql(desde))$sql
@@ -79,72 +11,8 @@ print.fhir_sql <- function(x, ...) {
   invisible(x)
 }
 
-#' Ejecutar un ViewDefinition con DuckDB (experimental)
-#'
-#' **Experimental.** Este motor es un prototipo: su interfaz y el
-#' subconjunto de FHIRPath que admite pueden cambiar. Para resultados de
-#' referencia usa [vista_ejecutar()].
-#'
-#' Traduce el `ViewDefinition` a SQL con [vista_sql()] y lo ejecuta en
-#' [DuckDB](https://duckdb.org/) directamente sobre archivos NDJSON o
-#' Parquet, sin cargar los recursos en R ni en el motor de FHIRPath. DuckDB
-#' lee los archivos en paralelo y por partes, de modo que se pueden
-#' procesar millones de recursos con poca memoria.
-#'
-#' Es un motor alternativo a [vista_ejecutar()], que evalúa FHIRPath
-#' completo con `fhirpath.js`. Este motor admite un subconjunto de FHIRPath
-#' (ver [vista_sql()]); si la vista usa algo que no se puede traducir, el
-#' error lo indica y sugiere usar [vista_ejecutar()].
-#'
-#' Requiere los paquetes DBI y duckdb (versión 1.5.5 o posterior) y la
-#' extensión `json` de DuckDB, que el paquete duckdb no trae incorporada:
-#' DuckDB la descarga la primera vez que se usa en cada sesión de R (hace
-#' falta conexión a internet). La conexión que crea esta función guarda las
-#' extensiones en la carpeta temporal de la sesión, no en `~/.duckdb`.
-#'
-#' @param archivos Rutas de archivos `.ndjson`, `.ndjson.gz` o `.parquet`
-#'   (se pueden usar comodines como `"datos/*.ndjson"`), el nombre de una
-#'   tabla de `con_db` con una columna `json`, o recursos en cualquier forma
-#'   que acepte [fhir_recursos()], incluidos texto JSON y archivos `.json`
-#'   con un recurso o un Bundle (que se escriben antes en un archivo NDJSON
-#'   temporal).
-#' @param vista Un `ViewDefinition` en cualquier forma que acepte
-#'   [vista_leer()].
-#' @param con_db Conexión DBI a DuckDB. Si es `NULL` (por defecto), se usa
-#'   una base en memoria.
-#' @param tabla Nombre opcional de una tabla de `con_db` donde guardar el
-#'   resultado en lugar de traerlo a R; útil con resultados muy grandes.
-#' @param diferido Si es `TRUE`, no ejecuta la vista: devuelve una tabla
-#'   diferida de dplyr (`tbl_dbi` de dbplyr) sobre la consulta, para filtrar,
-#'   agrupar y resumir con dplyr dentro de DuckDB y traer a R solo el
-#'   resultado con [dplyr::collect()]. Requiere los paquetes dplyr y dbplyr.
-#'   Cada vez que se usa la tabla, DuckDB vuelve a leer los archivos.
-#'
-#' @details
-#' Con `diferido = TRUE` la tabla queda unida a la conexión: si `con_db` es
-#' `NULL` se crea una que sigue abierta mientras exista la tabla (ciérrala
-#' con `DBI::dbDisconnect(dbplyr::remote_con(tabla))` al terminar), y si
-#' `archivos` son recursos de R, el archivo temporal se borra al cerrar la
-#' sesión de R. Las columnas sin tipo deducible se convierten según los
-#' valores, lo que obliga a recorrer los datos una vez al crear la tabla.
-#' Al traer los datos con [dplyr::collect()], los elementos complejos (como
-#' `name.first()`) llegan como texto JSON y las colecciones como listas de
-#' DuckDB, no como las listas de R de [vista_ejecutar()].
-#'
-#' @return Un `data.frame` como el de [vista_ejecutar()]; si se indica
-#'   `tabla`, la conexión DBI de forma invisible; con `diferido = TRUE`, una
-#'   tabla diferida de dbplyr.
+#' @rdname spanish_names
 #' @export
-#' @examplesIf requireNamespace("duckdb", quietly = TRUE) && interactive()
-#' archivo <- system.file("extdata", "caso_clinico.ndjson",
-#'                        package = "fhirviews")
-#' vista <- vista_crear("Patient", c(sexo = "gender", nacimiento = "birthDate"))
-#' vista_ejecutar_duckdb(archivo, vista)
-#' @examplesIf requireNamespace("duckdb", quietly = TRUE) && requireNamespace("dbplyr", quietly = TRUE) && interactive()
-#' # Resultado diferido: el resumen se calcula en DuckDB
-#' pacientes <- vista_ejecutar_duckdb(archivo, vista, diferido = TRUE)
-#' dplyr::count(pacientes, sexo) |> dplyr::collect()
-#' DBI::dbDisconnect(dbplyr::remote_con(pacientes))
 vista_ejecutar_duckdb <- function(archivos, vista, con_db = NULL,
                                   tabla = NULL, diferido = FALSE) {
   rlang::check_installed(c("DBI", "duckdb"),
@@ -936,7 +804,7 @@ info_repeat <- function(rutas, ctx) {
 # las posiciones (ruta, hijo) desde el foco; ordenar por esa clave da el
 # preorden. La profundidad es fija: si los datos tienen más niveles, error.
 descendientes_sql <- function(rutas, ctx) {
-  limite <- getOption("fhirviews.sql_profundidad", 12L)
+  limite <- package_option("sql_depth", "sql_profundidad", 12L)
   arboles <- lapply(rutas, fp_analizar)
   info_nodos <- info_repeat(rutas, ctx)
   hijos <- function(nivel, info = info_nodos) {

@@ -1,0 +1,148 @@
+{
+  "resourceType": "ViewDefinition",
+  "name": "allergies",
+  "title": "Allergies and intolerances by manifestation",
+  "description": "AllergyIntolerance R4: one row per manifestation of each reaction, keeping one row when there are no reactions. Includes patient, substance, statuses, criticality and category. Status codes are chosen by their canonical system; code, system and display of a substance or manifestation come from the same first Coding. category keeps all the values as a collection. To count allergies, count distinct id keys.",
+  "status": "active",
+  "resource": "AllergyIntolerance",
+  "constant": [
+    {
+      "name": "clinical_status_system",
+      "valueString": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical"
+    },
+    {
+      "name": "verification_system",
+      "valueString": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification"
+    }
+  ],
+  "select": [
+    {
+      "column": [
+        {
+          "name": "id",
+          "path": "getResourceKey()",
+          "type": "string",
+          "description": "Key of the allergy; it may be repeated by manifestation"
+        },
+        {
+          "name": "patient",
+          "path": "patient.getReferenceKey(Patient)",
+          "type": "string",
+          "description": "Key of the patient"
+        },
+        {
+          "name": "encounter",
+          "path": "encounter.getReferenceKey(Encounter)",
+          "type": "string",
+          "description": "Key of the encounter"
+        },
+        {
+          "name": "substance_code",
+          "path": "code.coding.first().code",
+          "type": "code",
+          "description": "Code of the first Coding of the substance"
+        },
+        {
+          "name": "substance_system",
+          "path": "code.coding.first().system",
+          "type": "uri",
+          "description": "System of the same Coding"
+        },
+        {
+          "name": "substance_display",
+          "path": "code.coding.first().display",
+          "type": "string",
+          "description": "Display of the same Coding"
+        },
+        {
+          "name": "substance",
+          "path": "code.text",
+          "type": "string",
+          "description": "Text of the substance, when given"
+        },
+        {
+          "name": "clinical_status",
+          "path": "clinicalStatus.coding.where(system = %clinical_status_system).code.first()",
+          "type": "code"
+        },
+        {
+          "name": "verification_status",
+          "path": "verificationStatus.coding.where(system = %verification_system).code.first()",
+          "type": "code"
+        },
+        {
+          "name": "type",
+          "path": "type",
+          "type": "code",
+          "description": "allergy or intolerance, if known"
+        },
+        {
+          "name": "criticality",
+          "path": "criticality",
+          "type": "code",
+          "description": "Recorded risk; it is not inferred from the severity"
+        },
+        {
+          "name": "category",
+          "path": "category",
+          "type": "code",
+          "collection": true,
+          "description": "All the recorded categories"
+        },
+        {
+          "name": "recorded_date",
+          "path": "recordedDate",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "forEachOrNull": "reaction",
+      "column": [
+        {
+          "name": "reaction_severity",
+          "path": "severity",
+          "type": "code",
+          "description": "Severity of the event, different from criticality"
+        },
+        {
+          "name": "reaction_onset",
+          "path": "onset",
+          "type": "dateTime"
+        },
+        {
+          "name": "reaction_description",
+          "path": "description",
+          "type": "string"
+        }
+      ],
+      "select": [
+        {
+          "forEachOrNull": "manifestation",
+          "column": [
+            {
+              "name": "reaction_code",
+              "path": "coding.first().code",
+              "type": "code"
+            },
+            {
+              "name": "reaction_system",
+              "path": "coding.first().system",
+              "type": "uri"
+            },
+            {
+              "name": "reaction_display",
+              "path": "coding.first().display",
+              "type": "string"
+            },
+            {
+              "name": "reaction",
+              "path": "text",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

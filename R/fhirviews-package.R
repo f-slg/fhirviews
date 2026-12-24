@@ -1,58 +1,59 @@
-#' fhirviews: FHIR desde R y vistas tabulares con SQL on FHIR
+#' fhirviews: HL7 FHIR client and SQL on FHIR view engine
 #'
-#' Cliente para servidores HL7 FHIR R4 y motor que convierte recursos FHIR en
-#' tablas siguiendo la especificación SQL on FHIR (`ViewDefinition`).
+#' Client for HL7 FHIR R4 servers and engine that converts FHIR resources into tables following
+#' the SQL on FHIR specification (`ViewDefinition`).
 #'
-#' ## Partes del paquete
+#' ## Parts of the package
 #'
-#' * **Cliente FHIR** (funciones `fhir_*`): conectarse a un servidor, buscar
-#'   con paginación automática, leer, crear, actualizar, borrar y ejecutar
-#'   las operaciones `$everything`, `$validate` y `$export` (Bulk Data).
-#' * **Terminología** (funciones `tx_*`): `$expand`, `$lookup` y
-#'   `$validate-code`.
-#' * **Vistas** (funciones `vista_*`): ejecutar un `ViewDefinition` sobre una
-#'   lista de recursos, un Bundle o un archivo NDJSON y obtener un
-#'   `data.frame`, con fhirpath.js o con DuckDB.
-#' * **SQL a FHIR**: `fhir_mapa()`, `fhir_desde_tabla()` y
-#'   `fhir_desde_sql()` construyen Patient, Observation, Encounter, Condition
-#'   Immunization, Specimen y DiagnosticReport con mapeos
-#'   explicitos. `fhir_escribir()` guarda JSON o NDJSON.
+#' * **FHIR client** (`fhir_*` functions): connect to a server, search with automatic paging,
+#'   read, create, update, delete and run the `$everything`, `$validate` and `$export` (Bulk
+#'   Data) operations.
+#' * **Terminology** (`tx_*` functions): `$expand`, `$lookup` and `$validate-code`.
+#' * **Views** (`view_*` functions): run a `ViewDefinition` on a list of resources, a Bundle or
+#'   an NDJSON file and get a `data.frame`, with fhirpath.js or with DuckDB.
+#' * **SQL to FHIR**: [fhir_mapping()], [fhir_from_table()] and [fhir_from_sql()] build Patient,
+#'   Observation, Encounter, Condition, Immunization, Specimen and DiagnosticReport resources
+#'   with explicit mappings. [fhir_write()] saves JSON or NDJSON.
 #'
-#' Las expresiones FHIRPath se evalúan con la biblioteca `fhirpath.js` a
-#' través del paquete V8.
+#' FHIRPath expressions are evaluated with the `fhirpath.js` library through the 'V8' package.
 #'
-#' ## Opciones
+#' Every function also has a Spanish name; see [spanish_names].
 #'
-#' * `fhirviews.idioma`: idioma de los mensajes, `"es"` o `"en"`. Sin esta
-#'   opción se usa español si R está en español e inglés en los demás casos.
-#'   Los nombres de funciones, argumentos y columnas no cambian.
-#' * `fhirviews.mostrar_consulta`: los mensajes de error muestran la URL de
-#'   la petición sin los valores de la consulta (`identifier=***`), que
-#'   pueden ser datos de pacientes o credenciales y terminar en registros o
-#'   capturas de pantalla; solo se ven los parámetros de control como
-#'   `_count`. Con `TRUE` se muestra la URL completa, útil para depurar.
-#' * `fhirviews.mostrar_detalles`: con `TRUE`, incluye el contenido del servidor
-#'   en los errores HTTP y respuestas no JSON. Por defecto se omite porque puede
-#'   contener datos de pacientes. El OperationOutcome sigue disponible en el
-#'   campo `outcome` de la condición de error.
-#' * `fhirviews.motor`: motor de FHIRPath (hoy solo `"v8"`).
-#' * `fhirviews.sql_profundidad`: niveles que recorre `repeat` en el motor
-#'   DuckDB (12 por defecto).
-#' * `fhirviews.addin_paginas`: páginas que descarga el complemento de
-#'   RStudio (5 por defecto).
+#' ## Options
 #'
-#' ## Limitaciones conocidas
+#' * `fhirviews.language`: language of the messages, `"en"` or `"es"`. Without this option,
+#'   messages are in Spanish if R runs in Spanish and in English otherwise.
+#' * `fhirviews.show_query`: error messages show the URL of the request without the values of the
+#'   query (`identifier=***`), which may be patient data or credentials and end up in logs or
+#'   screenshots; only control parameters such as `_count` are shown. With `TRUE` the full URL is
+#'   shown, which is useful for debugging.
+#' * `fhirviews.show_details`: with `TRUE`, HTTP errors and non-JSON responses include the content
+#'   sent by the server. By default it is left out because it may contain patient data. The
+#'   OperationOutcome is still available in the `outcome` field of the error condition.
+#' * `fhirviews.engine`: FHIRPath engine (for now only `"v8"`).
+#' * `fhirviews.sql_depth`: levels that `repeat` goes through in the DuckDB engine (12 by default).
+#' * `fhirviews.addin_pages`: pages downloaded by the RStudio addin (5 by default).
 #'
-#' * La evaluacion y escritura JSON conservan los literales decimales de la
-#'   fuente. Los numeros ordinarios de R no conservan escala; modificar las
-#'   listas descarta el JSON original. Los limites decimales SQL admiten
-#'   rutas estaticas con indices explicitos y escalas de -18 a 8, sin
-#'   inferir precision despues de operaciones o iteraciones.
-#' * SQL a FHIR admite Patient, Observation, Encounter, Condition, Immunization,
-#'   Specimen y DiagnosticReport,
-#'   una fila por recurso, sin
-#'   agrupacion automatica ni recursos contained. Las comprobaciones locales
-#'   no sustituyen la validacion de perfiles con `fhir_validar()`.
+#' The previous Spanish names of these options (`fhirviews.idioma`, `fhirviews.mostrar_consulta`,
+#' `fhirviews.mostrar_detalles`, `fhirviews.motor`, `fhirviews.sql_profundidad` and
+#' `fhirviews.addin_paginas`) still work.
+#'
+#' ## Classes
+#'
+#' Classes of objects and errors keep their original names, some of them in Spanish, so that
+#' existing code that checks them does not break: for example `fhir_conexion`, `fhir_recursos`,
+#' `fhir_vista`, `fhirviews_error_http` or `fhirviews_error_vista`. All the errors raised by the
+#' package have the class `fhirviews_error`.
+#'
+#' ## Known limitations
+#'
+#' * JSON evaluation and writing keep the decimal literals of the source. Ordinary R numbers do not
+#'   keep the scale; modifying the lists discards the original JSON. SQL decimal boundaries support
+#'   static paths with explicit indices and scales from -18 to 8, without inferring the precision
+#'   after operations or iterations.
+#' * SQL to FHIR supports Patient, Observation, Encounter, Condition, Immunization, Specimen and
+#'   DiagnosticReport, one row per resource, without automatic grouping or contained resources. The
+#'   local checks do not replace the validation of profiles with [fhir_validate()].
 #'
 #' @keywords internal
 "_PACKAGE"

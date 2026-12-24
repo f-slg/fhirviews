@@ -1,30 +1,5 @@
-#' Tabla rápida de recursos FHIR
-#'
-#' Convierte recursos en una tabla con una fila por recurso y una columna por
-#' cada elemento de primer nivel, sin escribir un `ViewDefinition`. Sirve
-#' para echar un vistazo a los datos (es la vista previa del panel
-#' *Connections* de RStudio); para tablas definitivas y reproducibles usa
-#' [vista_ejecutar()].
-#'
-#' Los valores simples se copian tal cual; las listas de valores simples se
-#' unen con `"; "`; los elementos complejos (por ejemplo `name` o `code`) se
-#' muestran como JSON compacto.
-#'
-#' @param recursos Recursos FHIR en cualquier forma que acepte
-#'   [fhir_recursos()].
-#' @param tipo Tipo de recurso opcional para quedarse solo con ese tipo.
-#' @param max_caracteres Largo máximo del texto de cada celda compleja; se
-#'   recorta con `...`.
-#'
-#' @return Un `data.frame` con las columnas `resourceType`, `id` y una por
-#'   cada elemento de primer nivel (salvo `text`, la narrativa HTML).
+#' @rdname spanish_names
 #' @export
-#' @examples
-#' fhir_tabla(list(
-#'   list(resourceType = "Patient", id = "p1", gender = "female",
-#'        name = list(list(family = "Paredes Cevallos", given = list("Ana")))),
-#'   list(resourceType = "Patient", id = "p2", birthDate = "2001-11-30")
-#' ))
 fhir_tabla <- function(recursos, tipo = NULL, max_caracteres = 200L) {
   recursos <- fhir_recursos(recursos)
   if (!is.numeric(max_caracteres) || length(max_caracteres) != 1L ||

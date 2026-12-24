@@ -1,23 +1,5 @@
-#' Conexión activa y panel Connections de RStudio
-#'
-#' [fhir_conectar()] guarda la última conexión como *conexión activa*, que
-#' usan los addins de RStudio y [fhir_ejecutar_texto()]. En RStudio, además,
-#' la registra en el panel *Connections*: allí se ven los tipos de recurso
-#' del servidor, sus columnas y una vista previa de los datos (con
-#' [fhir_tabla()]), y hay acciones para ver las capacidades del servidor.
-#'
-#' * `fhir_conexion_activa()` devuelve la conexión activa.
-#' * `fhir_desconectar()` la quita del panel y deja de usarla como activa.
-#'
-#' @param con Conexión creada con [fhir_conectar()].
-#'
-#' @return `fhir_conexion_activa()` devuelve un objeto `fhir_conexion`.
-#'   `fhir_desconectar()` devuelve `TRUE` de forma invisible.
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://hapi.fhir.org/baseR4")
-#' con <- fhir_conectar("https://hapi.fhir.org/baseR4", panel = FALSE)
-#' identical(fhir_conexion_activa()$url, con$url)
-#' fhir_desconectar(con)
 fhir_conexion_activa <- function() {
   con <- .fhirviews$activa
   if (is.null(con)) {
@@ -29,7 +11,7 @@ fhir_conexion_activa <- function() {
   con
 }
 
-#' @rdname fhir_conexion_activa
+#' @rdname spanish_names
 #' @export
 fhir_desconectar <- function(con) {
   comprobar_conexion(con)
@@ -43,25 +25,8 @@ fhir_desconectar <- function(con) {
   invisible(TRUE)
 }
 
-#' Ejecutar una vista contra un servidor FHIR
-#'
-#' Busca en el servidor los recursos del tipo de la vista (con
-#' [fhir_buscar()]) y les aplica el `ViewDefinition` con [vista_ejecutar()].
-#' Los `where` de la vista se aplican después de descargar los datos; para
-#' descargar menos, filtra también con parámetros de búsqueda en `...`.
-#'
-#' @param con Conexión creada con [fhir_conectar()].
-#' @param vista Un `ViewDefinition` en cualquier forma que acepte
-#'   [vista_leer()].
-#' @inheritParams fhir_buscar
-#'
-#' @return Un `data.frame`, como [vista_ejecutar()].
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://hapi.fhir.org/baseR4")
-#' con <- fhir_conectar("https://hapi.fhir.org/baseR4")
-#' fhir_vista(con, vista_crear("Patient", c(sexo = "gender",
-#'                                          nacimiento = "birthDate")),
-#'            `_count` = 10, max_paginas = 1)
 fhir_vista <- function(con, vista, ..., parametros = list(), max_paginas = Inf,
                        progreso = interactive()) {
   comprobar_conexion(con)
@@ -71,30 +36,8 @@ fhir_vista <- function(con, vista, ..., parametros = list(), max_paginas = Inf,
   vista_ejecutar(recursos, vista, validar = FALSE)
 }
 
-#' Ejecutar una petición escrita como texto
-#'
-#' Ejecuta una petición escrita como en Postman o en los archivos `.http` de
-#' VS Code: una primera línea con el método y la ruta, líneas opcionales de
-#' cabeceras (`Nombre: valor`) y, tras una línea en blanco, el cuerpo JSON.
-#' Las líneas que empiezan con `#` o `//` son comentarios. Es lo que hace el
-#' addin *Ejecutar petición FHIR* de RStudio con el texto seleccionado.
-#'
-#' @param texto Texto de la petición, por ejemplo
-#'   `"GET Patient?family=Paredes&_count=5"`. Sin método se usa `GET`.
-#' @param con Conexión; por defecto, la activa ([fhir_conexion_activa()]).
-#'
-#' @return La respuesta, como [fhir_peticion()].
+#' @rdname spanish_names
 #' @export
-#' @examplesIf (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_disponible("https://hapi.fhir.org/baseR4")
-#' con <- fhir_conectar("https://hapi.fhir.org/baseR4")
-#' fhir_ejecutar_texto("GET Patient?_summary=count", con)
-#'
-#' fhir_ejecutar_texto('
-#' POST Patient/$validate
-#' Prefer: return=OperationOutcome
-#'
-#' {"resourceType": "Patient", "gender": "female"}
-#' ', con)
 fhir_ejecutar_texto <- function(texto, con = fhir_conexion_activa()) {
   comprobar_conexion(con)
   p <- analizar_peticion(texto)
@@ -148,6 +91,15 @@ icono_fhir <- function() {
 }
 
 codigo_conexion <- function(con) {
+  codigo <- codigo_conexion_es(con)
+  if (idioma_mensajes() == "es") return(codigo)
+  codigo <- gsub("FHIR_CLAVE_PRIVADA", "FHIR_PRIVATE_KEY", codigo, fixed = TRUE)
+  codigo <- gsub("FHIR_SECRETO", "FHIR_SECRET", codigo, fixed = TRUE)
+  codigo <- gsub(" alcances = ", " scopes = ", codigo, fixed = TRUE)
+  use_english_names(gsub(" autenticacion = ", " auth = ", codigo, fixed = TRUE))
+}
+
+codigo_conexion_es <- function(con) {
   paste0("library(fhirviews)\ncon <- fhir_conectar(\"", con$url, "\"",
          if (!is.null(con$token)) ", token = Sys.getenv(\"FHIR_TOKEN\")",
          if (!is.null(con$auth)) codigo_auth(con$auth),
@@ -234,20 +186,7 @@ panel_vista_previa <- function(con, recurso, filas) {
 
 # --- Addins ------------------------------------------------------------------
 
-#' Addins de RStudio
-#'
-#' Funciones que llaman los addins de RStudio (menú *Addins*). No hace falta
-#' usarlas directamente.
-#'
-#' * *Ejecutar petición FHIR*: toma el texto seleccionado (o la línea del
-#'   cursor) y lo ejecuta con [fhir_ejecutar_texto()] en la consola.
-#' * *Ejecutar ViewDefinition*: toma el JSON seleccionado (o el archivo
-#'   abierto), lo ejecuta contra el servidor activo con [fhir_vista()] y abre
-#'   el resultado. Descarga como mucho `getOption("fhirviews.addin_paginas", 5)`
-#'   páginas.
-#'
-#' @return `NULL`, de forma invisible.
-#' @keywords internal
+#' @rdname spanish_names
 #' @export
 addin_peticion <- function() {
   ctx <- contexto_rstudio()
@@ -258,7 +197,7 @@ addin_peticion <- function() {
   enviar_a_consola(c(prefijo_conexion(), codigo_addin_peticion(texto)))
 }
 
-#' @rdname addin_peticion
+#' @rdname spanish_names
 #' @export
 addin_vista <- function() {
   ctx <- contexto_rstudio()
@@ -272,12 +211,21 @@ addin_vista <- function() {
 }
 
 codigo_addin_peticion <- function(texto) {
+  if (idioma_mensajes() == "en") {
+    return(c(paste0("fhir_response <- fhir_run_text(", deparse1(texto), ")"),
+             "fhir_response"))
+  }
   c(paste0("fhir_respuesta <- fhir_ejecutar_texto(", deparse1(texto), ")"),
     "fhir_respuesta")
 }
 
 codigo_addin_vista <- function(vista) {
-  paginas <- getOption("fhirviews.addin_paginas", 5L)
+  paginas <- package_option("addin_pages", "addin_paginas", 5L)
+  if (idioma_mensajes() == "en") {
+    return(c(paste0("fhir_view_table <- fhir_view(fhir_active_connection(), ",
+                    deparse1(vista), ", max_pages = ", paginas, ")"),
+             "View(fhir_view_table)"))
+  }
   c(paste0("fhir_tabla_vista <- fhir_vista(fhir_conexion_activa(), ",
            deparse1(vista), ", max_paginas = ", paginas, ")"),
     "View(fhir_tabla_vista)")
@@ -296,7 +244,8 @@ prefijo_conexion <- function() {
   if (is.null(url) || !nzchar(url)) {
     abortar("Se cancel\u00f3 la conexi\u00f3n.", class = "fhirviews_error")
   }
-  paste0("con <- fhir_conectar(", deparse1(url), ")")
+  funcion <- if (idioma_mensajes() == "en") "fhir_connect" else "fhir_conectar"
+  paste0("con <- ", funcion, "(", deparse1(url), ")")
 }
 
 contexto_rstudio <- function() {

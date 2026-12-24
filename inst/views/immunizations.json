@@ -1,0 +1,101 @@
+{
+  "resourceType": "ViewDefinition",
+  "name": "immunizations",
+  "title": "Immunizations",
+  "description": "One row per vaccine given or not given (Immunization) with the CVX code and the first code of the vaccine in any system, the status, the date, the dose number, the lot and the reason why it was not given.",
+  "status": "active",
+  "resource": "Immunization",
+  "constant": [
+    {
+      "name": "cvx_system",
+      "valueString": "http://hl7.org/fhir/sid/cvx"
+    }
+  ],
+  "select": [
+    {
+      "column": [
+        {
+          "name": "id",
+          "path": "getResourceKey()",
+          "description": "Key of the immunization"
+        },
+        {
+          "name": "patient",
+          "path": "patient.getReferenceKey(Patient)",
+          "description": "Key of the patient"
+        },
+        {
+          "name": "encounter",
+          "path": "encounter.getReferenceKey(Encounter)",
+          "description": "Key of the encounter"
+        },
+        {
+          "name": "vaccine_cvx",
+          "path": "vaccineCode.coding.where(system = %cvx_system).code.first()",
+          "type": "code",
+          "description": "CVX code of the vaccine"
+        },
+        {
+          "name": "vaccine_code",
+          "path": "vaccineCode.coding.code.first()",
+          "type": "code",
+          "description": "First code of the vaccine, in any system"
+        },
+        {
+          "name": "vaccine_system",
+          "path": "vaccineCode.coding.system.first()",
+          "type": "uri",
+          "description": "System of vaccine_code"
+        },
+        {
+          "name": "vaccine",
+          "path": "vaccineCode.text",
+          "type": "string",
+          "description": "Text of the vaccine"
+        },
+        {
+          "name": "status",
+          "path": "status",
+          "type": "code",
+          "description": "completed, not-done or entered-in-error"
+        },
+        {
+          "name": "date",
+          "path": "occurrence.ofType(dateTime)",
+          "type": "dateTime",
+          "description": "Date of administration"
+        },
+        {
+          "name": "dose_number",
+          "path": "protocolApplied.doseNumber.ofType(positiveInt).first()",
+          "type": "positiveInt",
+          "description": "Dose number in the series"
+        },
+        {
+          "name": "series",
+          "path": "protocolApplied.series.first()",
+          "type": "string",
+          "description": "Schedule or series"
+        },
+        {
+          "name": "lot_number",
+          "path": "lotNumber",
+          "type": "string",
+          "description": "Lot number"
+        },
+        {
+          "name": "not_given_reason",
+          "path": "statusReason.coding.code.first()",
+          "type": "code",
+          "description": "Code of the reason why it was not given"
+        },
+        {
+          "name": "not_given_reason_text",
+          "path": "statusReason.text",
+          "type": "string",
+          "description": "Text of the reason why it was not given"
+        }
+      ]
+    }
+  ]
+}

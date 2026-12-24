@@ -1,91 +1,4 @@
-#' Autenticación SMART on FHIR (OAuth2)
-#'
-#' Crean la configuración de autenticación que se pasa a [fhir_conectar()] en
-#' el argumento `autenticacion`, para servidores protegidos con
-#' [SMART on FHIR](https://hl7.org/fhir/smart-app-launch/):
-#'
-#' * `fhir_auth_cliente()`: flujo *client credentials* con un secreto
-#'   compartido (cliente confidencial simétrico).
-#' * `fhir_auth_backend()`: [SMART Backend
-#'   Services](https://hl7.org/fhir/smart-app-launch/backend-services.html),
-#'   *client credentials* en el que el cliente se identifica con un JWT
-#'   firmado (RS384 o ES384) con su clave privada, sin secreto compartido.
-#'   Es el flujo habitual entre sistemas (exportaciones, tableros, ETL).
-#' * `fhir_auth_interactiva()`: flujo *authorization code* con PKCE y
-#'   lanzamiento *standalone*: abre el navegador para que la persona inicie
-#'   sesión y autorice el acceso. Solo en sesiones interactivas.
-#'
-#' Si no se indican `url_token` (ni `url_autorizacion`, en el flujo
-#' interactivo), [fhir_conectar()] los descubre con
-#' [fhir_smart_configuracion()]. El token se pide al hacer la primera
-#' petición, se guarda en memoria, se renueva solo cuando expira (o con el
-#' *refresh token*, en el flujo interactivo) y solo se envía a URL del propio
-#' servidor FHIR. Ni el token ni el secreto ni la clave se muestran al
-#' imprimir la conexión o este objeto.
-#'
-#' @param id Identificador del cliente (`client_id`) registrado en el
-#'   servidor de autorización.
-#' @param secreto Secreto del cliente (`client_secret`). Para no escribirlo en
-#'   el código, guárdalo en una variable de entorno y usa por ejemplo
-#'   `Sys.getenv("FHIR_SECRETO")`. En `fhir_auth_interactiva()` es opcional
-#'   (solo para clientes confidenciales).
-#' @param alcances Vector de *scopes* SMART, por ejemplo
-#'   `c("system/Patient.read", "system/Observation.read")` o, en SMART v2,
-#'   `"system/*.rs"`. El valor por defecto usa la sintaxis de SMART v1
-#'   (`.read`), que la mayoría de servidores v2 también aceptan; si el
-#'   servidor solo admite v2, indica los alcances con `.rs`.
-#' @param url_token URL del *token endpoint*. Si es `NULL`, se descubre.
-#' @param envio Cómo se envía el secreto al pedir el token: `"cabecera"`
-#'   (HTTP Basic, `client_secret_basic`) o `"cuerpo"` (`client_secret_post`).
-#'   Si es `NULL`, se usa la cabecera salvo que el servidor declare que solo
-#'   admite el cuerpo.
-#' @param clave_privada Clave privada RSA (de al menos 2048 bits, firma
-#'   RS384) o EC de la curva P-384 (firma ES384): ruta a un archivo PEM, el
-#'   texto PEM o un objeto `key` del paquete openssl. La clave pública
-#'   correspondiente (su JWKS) debe estar registrada en el servidor.
-#' @param kid Identificador de la clave (`kid`) que se pone en la cabecera
-#'   del JWT; SMART lo pide para que el servidor elija la clave pública.
-#' @param contrasena Contraseña de la clave privada, si está cifrada.
-#' @param url_autorizacion URL del *authorization endpoint*. Si es `NULL`, se
-#'   descubre.
-#' @param redireccion URL de redirección registrada para el cliente. Con una
-#'   dirección local (`http://localhost:puerto/`), R recibe la respuesta
-#'   del navegador (requiere el paquete httpuv).
-#' @param cache_disco Si es `TRUE`, guarda el token en el disco (cifrado por
-#'   httr2) para no tener que iniciar sesión en cada sesión de R.
-#'
-#' @return Un objeto de clase `fhir_auth` para el argumento `autenticacion`
-#'   de [fhir_conectar()].
-#' @seealso [fhir_conectar()], [fhir_smart_configuracion()].
-#' @name fhir_auth
-#' @examplesIf interactive()
-#' # Cliente con secreto (client credentials)
-#' con <- fhir_conectar(
-#'   "https://fhir.ejemplo.org/r4",
-#'   autenticacion = fhir_auth_cliente(
-#'     "mi-cliente", Sys.getenv("FHIR_SECRETO"),
-#'     alcances = "system/*.read"
-#'   )
-#' )
-#'
-#' # SMART Backend Services con clave privada
-#' con <- fhir_conectar(
-#'   "https://fhir.ejemplo.org/r4",
-#'   autenticacion = fhir_auth_backend(
-#'     "mi-cliente", "~/.claves/fhir-privada.pem",
-#'     alcances = c("system/Patient.read", "system/Observation.read"),
-#'     kid = "clave-2026"
-#'   )
-#' )
-#'
-#' # Inicio de sesión en el navegador (authorization code + PKCE)
-#' con <- fhir_conectar(
-#'   "https://launch.smarthealthit.org/v/r4/fhir",
-#'   autenticacion = fhir_auth_interactiva("mi-app")
-#' )
-NULL
-
-#' @rdname fhir_auth
+#' @rdname spanish_names
 #' @export
 fhir_auth_cliente <- function(id, secreto, alcances = "system/*.read",
                               url_token = NULL, envio = NULL) {
@@ -98,7 +11,7 @@ fhir_auth_cliente <- function(id, secreto, alcances = "system/*.read",
              secreto = secreto, envio = envio)
 }
 
-#' @rdname fhir_auth
+#' @rdname spanish_names
 #' @export
 fhir_auth_backend <- function(id, clave_privada, alcances = "system/*.read",
                               kid = NULL, contrasena = NULL,
@@ -112,7 +25,7 @@ fhir_auth_backend <- function(id, clave_privada, alcances = "system/*.read",
              kid = kid)
 }
 
-#' @rdname fhir_auth
+#' @rdname spanish_names
 #' @export
 fhir_auth_interactiva <- function(id,
                                   alcances = c("openid", "fhirUser",
@@ -147,26 +60,8 @@ print.fhir_auth <- function(x, ...) {
   invisible(x)
 }
 
-#' Descubrir la configuración SMART de un servidor
-#'
-#' Lee `[base]/.well-known/smart-configuration` y, si el servidor no lo
-#' publica, busca las extensiones `oauth-uris` en la seguridad del
-#' `CapabilityStatement` (`[base]/metadata`), como en SMART v1. Así se
-#' obtienen las URL del servidor de autorización que usa [fhir_conectar()]
-#' con [fhir_auth_cliente()], [fhir_auth_backend()] o
-#' [fhir_auth_interactiva()].
-#'
-#' @param url Dirección base del servidor FHIR.
-#' @param tiempo Segundos de espera máxima por petición.
-#'
-#' @return Una lista con `token_endpoint`, `authorization_endpoint` (o
-#'   `NULL`), `fuente` (`"smart-configuration"` o `"CapabilityStatement"`) y
-#'   `configuracion` (el documento completo leído).
-#' @seealso [fhir_auth].
+#' @rdname spanish_names
 #' @export
-#' @examplesIf interactive()
-#' cfg <- fhir_smart_configuracion("https://launch.smarthealthit.org/v/r4/fhir")
-#' cfg$token_endpoint
 fhir_smart_configuracion <- function(url, tiempo = 30) {
   texto_simple(url, "url")
   url <- sub("/+$", "", url)
