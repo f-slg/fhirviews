@@ -1,6 +1,13 @@
 ## Update
 
-This patch release fixes the test ERROR of fhirviews 0.5.1 on
+This patch release answers the CRAN request of 2026-12-24 (to be corrected
+before 2027-01-14).
+
+1. "Do use English messages in an English locale": all messages, warnings,
+errors and printed output are now in English unless R runs in a Spanish
+locale. A test checks that every message in the package has its English version.
+
+2. It fixes the test ERROR of fhirviews 0.5.1 on
 r-devel-linux-x86_64-fedora-clang. There, 'duckdb' is built with libc++ and
 does not allow loading extensions, and two tests needed the 'DuckDB' 'json'
 extension. Those tests were also missing the CRAN skip described below.

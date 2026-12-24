@@ -44,7 +44,7 @@ fhir_recursos <- function(x) {
                                alineada = es_recurso_suelto(x)))
   }
   if (!is.list(x)) {
-    cli::cli_abort(c(
+    abortar(c(
       "{.arg x} debe ser una lista, texto JSON o la ruta a un archivo.",
       "x" = "Se recibi\u00f3 un objeto de clase {.cls {class(x)}}."
     ), class = "fhirviews_error")
@@ -89,7 +89,7 @@ es_recurso_suelto <- function(x) {
 
 recursos_desde_lista <- function(x) {
   if (!is.list(x)) {
-    cli::cli_abort(c(
+    abortar(c(
       "No se reconoce un recurso FHIR en los datos.",
       "x" = "Se encontr\u00f3 un valor de clase {.cls {class(x)}} donde se
              esperaba un recurso (lista con {.field resourceType}) o un
@@ -105,7 +105,7 @@ recursos_desde_lista <- function(x) {
     return(list(x))
   }
   if (length(x) > 0L && !is.null(names(x)) && any(names(x) != "")) {
-    cli::cli_abort(c(
+    abortar(c(
       "La lista no parece un recurso FHIR: le falta {.field resourceType}.",
       "i" = "Pasa un recurso, un Bundle o una lista sin nombres de recursos."
     ), class = "fhirviews_error")
@@ -122,7 +122,7 @@ recursos_desde_texto <- function(x) {
   if (length(x) > 0L && !any(es_json)) {
     faltan <- x[!file.exists(x)]
     if (length(faltan) > 0L) {
-      cli::cli_abort(c(
+      abortar(c(
         "No se encontr\u00f3 {cli::qty(length(faltan))}el archivo{?s} {.file {faltan}}.",
         "i" = "Directorio de trabajo: {.file {getwd()}}."
       ), class = "fhirviews_error", call = NULL)
@@ -132,7 +132,7 @@ recursos_desde_texto <- function(x) {
   }
   if (length(x) > 1L) {
     if (!all(es_json | !nzchar(trimws(x)))) {
-      cli::cli_abort(c(
+      abortar(c(
         "El vector mezcla texto JSON con otras cosas.",
         "i" = "Pasa rutas de archivo o un recurso JSON por elemento, no ambos."
       ), class = "fhirviews_error", call = NULL)
@@ -172,7 +172,7 @@ parsear_json <- function(texto) {
   tryCatch(
     jsonlite::fromJSON(texto, simplifyVector = FALSE),
     error = function(e) {
-      cli::cli_abort(c(
+      abortar(c(
         "No se pudo leer el texto como JSON.",
         "x" = "{conditionMessage(e)}"
       ), class = "fhirviews_error", call = NULL)
@@ -187,7 +187,7 @@ print.fhir_recursos <- function(x, ...) {
     if (is.null(t)) NA_character_ else as.character(t)
   }, character(1))
   cat("<fhir_recursos> ", length(x),
-      if (length(x) == 1L) " recurso" else " recursos", "\n", sep = "")
+      if (length(x) == 1L) tr(" recurso") else tr(" recursos"), "\n", sep = "")
   if (length(x) > 0L) {
     tabla <- table(tipos, useNA = "ifany")
     cat(paste0("  ", names(tabla), ": ", tabla, collapse = "\n"), "\n", sep = "")
@@ -216,8 +216,8 @@ print.fhir_recursos <- function(x, ...) {
 
 #' @export
 `$<-.fhir_recursos` <- function(x, name, value) {
-  cli::cli_abort("Usa {.code [[ ]]} para modificar un recurso de la lista.",
-                 class = "fhirviews_error")
+  abortar("Usa {.code [[ ]]} para modificar un recurso de la lista.",
+          class = "fhirviews_error")
 }
 
 #' @export

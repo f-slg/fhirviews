@@ -58,11 +58,11 @@ comprobar_componente_rust <- function(x) {
 }
 
 error_componente_rust <- function(motivo) {
-  mensajes <- c(argumentos = "Componente no valido; usa fhir_componente_rust() con una ruta, fallback logico y tiempo entero.",
-    ausente = "El ejecutable del componente Rust no esta disponible.",
-    proceso = "El proceso Rust no termino correctamente o excedio su tiempo.",
-    contrato = "La respuesta Rust no cumple el contrato de fhirviews.")
-  cli::cli_abort(unname(mensajes[[motivo]]),
+  mensajes <- c(argumentos = tr("Componente no valido; usa fhir_componente_rust() con una ruta, fallback logico y tiempo entero."),
+    ausente = tr("El ejecutable del componente Rust no esta disponible."),
+    proceso = tr("El proceso Rust no termino correctamente o excedio su tiempo."),
+    contrato = tr("La respuesta Rust no cumple el contrato de fhirviews."))
+  abortar(unname(mensajes[[motivo]]),
     class = c("fhirviews_error_componente", "fhirviews_error"), motivo = motivo, call = NULL)
 }
 
@@ -173,7 +173,7 @@ validar_con_componente <- function(recursos, textos, componente, validar_r) {
     invisible(NULL)
   }, fhirviews_error_componente = function(e) {
     if (!componente$fallback) stop(e)
-    cli::cli_warn(c("El componente Rust no pudo validar el lote; se valida con R.",
+    advertir(c("El componente Rust no pudo validar el lote; se valida con R.",
       "i" = "Motivo: {.val {e$motivo}}."), class = "fhirviews_aviso_componente", call = NULL)
     validar_r(seq_along(recursos))
   })

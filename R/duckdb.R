@@ -71,7 +71,7 @@
 #'   ORDER BY g.valor DESC")
 #' DBI::dbDisconnect(db)
 vista_duckdb <- function(recursos, vistas, con_db = NULL, sobrescribir = TRUE) {
-  rlang::check_installed("DBI", reason = "para guardar vistas en una base SQL.")
+  rlang::check_installed("DBI", reason = tr("para guardar vistas en una base SQL."))
   vistas <- lista_vistas(vistas)
   propia <- is.null(con_db)
   completa <- FALSE
@@ -93,7 +93,7 @@ vista_duckdb <- function(recursos, vistas, con_db = NULL, sobrescribir = TRUE) {
 }
 
 conectar_duckdb <- function() {
-  rlang::check_installed("duckdb", reason = "para guardar vistas en DuckDB.")
+  rlang::check_installed("duckdb", reason = tr("para guardar vistas en DuckDB."))
   # Sin `shared_home` DuckDB guarda extensiones en ~/.duckdb
   argumentos <- list()
   if ("shared_home" %in% names(formals(duckdb::duckdb))) {
@@ -117,7 +117,7 @@ lista_vistas <- function(vistas) {
     }
   }
   if (any(!nzchar(nombres))) {
-    cli::cli_abort(c(
+    abortar(c(
       "Cada vista necesita un nombre para su tabla.",
       "i" = "Usa una lista con nombre ({.code list(pacientes = vista)}) o el
              elemento {.field name} del ViewDefinition."
@@ -125,14 +125,14 @@ lista_vistas <- function(vistas) {
   }
   malos <- nombres[!grepl(patron_nombre, nombres)]
   if (length(malos) > 0L) {
-    cli::cli_abort(c(
+    abortar(c(
       "Nombre de tabla no v\u00e1lido: {.val {malos}}.",
       "i" = "Usa solo letras, n\u00fameros y _, empezando con una letra."
     ), class = "fhirviews_error")
   }
   if (anyDuplicated(nombres)) {
-    cli::cli_abort("Hay vistas con el mismo nombre de tabla: {.val {unique(nombres[duplicated(nombres)])}}.",
-                   class = "fhirviews_error")
+    abortar("Hay vistas con el mismo nombre de tabla: {.val {unique(nombres[duplicated(nombres)])}}.",
+            class = "fhirviews_error")
   }
   stats::setNames(vistas, nombres)
 }

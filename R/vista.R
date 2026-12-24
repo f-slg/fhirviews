@@ -106,7 +106,7 @@ ejecutar_vista <- function(recursos, vista, validar = TRUE, convertir = NULL) {
         return(FALSE)
       }
       if (length(x) > 1L || !is.logical(x[[1]])) {
-        cli::cli_abort(c(
+        abortar(c(
           "La condici\u00f3n {.code {w$path}} debe devolver verdadero o falso.",
           "x" = "Devolvi\u00f3 {.code {format_valor(x)}}."
         ), class = c("fhirviews_error_vista", "fhirviews_error"), call = NULL)
@@ -232,12 +232,12 @@ ejecutar_columnas <- function(columnas, ctx, entorno) {
     } else {
       varios <- which(lengths(res) > 1L)
       if (length(varios) > 0L) {
-        cli::cli_abort(c(
+        abortar(c(
           "La columna {.field {cl$name}} devolvi\u00f3 varios valores para una fila.",
           "x" = "{.code {cl$path}} dio {.code {format_valor(res[[varios[1]]])}}.",
-          "i" = paste("Usa {.code \"collection\": true} para guardar todos",
-                      "los valores, o una expresi\u00f3n que devuelva uno solo",
-                      "(por ejemplo con {.code first()}).")
+          "i" = "Usa {.code \"collection\": true} para guardar todos los valores, o
+                 una expresi\u00f3n que devuelva uno solo (por ejemplo con
+                 {.code first()})."
         ), class = c("fhirviews_error_vista", "fhirviews_error"),
         columna = cl$name, call = NULL)
       }
@@ -388,7 +388,7 @@ convertir_columna <- function(valores, def, nombre = def$name) {
 # lugar de truncarlos o convertirlos en NA.
 convertir_tipo <- function(vec, tipo, nombre) {
   avisar <- function(detalle) {
-    cli::cli_warn(c(
+    advertir(c(
       "La columna {.field {nombre}} tiene {.code type: {tipo}}, pero {detalle}.",
       "i" = "Se conservan los valores sin convertir."
     ), class = "fhirviews_aviso_tipo", call = NULL)
@@ -398,7 +398,7 @@ convertir_tipo <- function(vec, tipo, nombre) {
     if (is.logical(vec)) return(vec)
     nuevo <- as.logical(vec)
     if (any(presentes & is.na(nuevo))) {
-      avisar("hay valores que no son l\u00f3gicos")
+      avisar(tr("hay valores que no son l\u00f3gicos"))
       return(vec)
     }
     return(nuevo)
@@ -406,21 +406,21 @@ convertir_tipo <- function(vec, tipo, nombre) {
   if (tipo %in% c(tipos_enteros, tipos_decimales)) {
     num <- suppressWarnings(as.numeric(vec))
     if (any(presentes & is.na(num))) {
-      avisar("hay valores que no son num\u00e9ricos")
+      avisar(tr("hay valores que no son num\u00e9ricos"))
       return(vec)
     }
     if (tipo %in% tipos_decimales) return(num)
     no_enteros <- presentes & (!is.finite(num) | num != round(num) |
                                 abs(num) > .Machine$integer.max)
     if (any(no_enteros)) {
-      avisar(paste0("hay valores que no son enteros (por ejemplo ",
-                    num[no_enteros][1], ")"))
+      avisar(trf("hay valores que no son enteros (por ejemplo %s)",
+                 num[no_enteros][1]))
       return(num)
     }
     fuera_rango <- presentes & ((tipo == "positiveInt" & num <= 0) |
                                 (tipo == "unsignedInt" & num < 0))
     if (any(fuera_rango)) {
-      avisar("hay valores fuera del rango permitido")
+      avisar(tr("hay valores fuera del rango permitido"))
       return(vec)
     }
     return(as.integer(num))

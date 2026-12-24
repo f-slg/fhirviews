@@ -35,7 +35,7 @@ vista_leer <- function(x, validar = TRUE) {
   } else if (is.list(x)) {
     v <- x
   } else {
-    cli::cli_abort(
+    abortar(
       "{.arg x} debe ser texto JSON, la ruta a un archivo o una lista.",
       class = "fhirviews_error"
     )
@@ -122,8 +122,8 @@ vista_crear <- function(recurso, columnas, por_cada = NULL,
   v$select <- seleccion
   if (length(where) > 0L) {
     if (!is.character(where)) {
-      cli::cli_abort("{.arg where} debe ser un vector de caracteres.",
-                     class = "fhirviews_error")
+      abortar("{.arg where} debe ser un vector de caracteres.",
+              class = "fhirviews_error")
     }
     v$where <- lapply(unname(where), function(w) list(path = w))
   }
@@ -150,12 +150,12 @@ vista_json <- function(vista, bonito = TRUE) {
 print.fhir_vista <- function(x, ...) {
   nombre <- x$name %||% x$title %||% x$id
   cat("<ViewDefinition>", if (!is.null(nombre)) nombre, "\n")
-  cat("  Recurso: ", x$resource %||% "(sin definir)", "\n", sep = "")
+  cat(tr("  Recurso: "), x$resource %||% tr("(sin definir)"), "\n", sep = "")
   cols <- tryCatch(columnas_vista(x), error = function(e) character())
-  cat("  Columnas (", length(cols), "): ",
+  cat(tr("  Columnas ("), length(cols), "): ",
       paste(cols, collapse = ", "), "\n", sep = "")
   if (length(x$where) > 0L) {
-    cat("  Condiciones: ",
+    cat(tr("  Condiciones: "),
         paste(vapply(x$where, function(w) as.character(w$path %||% ""),
                      character(1)), collapse = "; "), "\n", sep = "")
   }
@@ -168,8 +168,8 @@ print.fhir_vista <- function(x, ...) {
 
 texto_simple <- function(x, arg) {
   if (!is.character(x) || length(x) != 1L || is.na(x) || !nzchar(x)) {
-    cli::cli_abort("{.arg {arg}} debe ser un texto no vac\u00edo.",
-                   class = "fhirviews_error", call = NULL)
+    abortar("{.arg {arg}} debe ser un texto no vac\u00edo.",
+            class = "fhirviews_error", call = NULL)
   }
   x
 }
@@ -178,7 +178,7 @@ columnas_nombradas <- function(x, arg) {
   if (is.list(x)) x <- unlist(x)
   if (!is.character(x) || length(x) == 0L || is.null(names(x)) ||
       any(!nzchar(names(x)))) {
-    cli::cli_abort(c(
+    abortar(c(
       "{.arg {arg}} debe ser un vector de caracteres con nombre.",
       "i" = "Por ejemplo: {.code c(sexo = \"gender\")}."
     ), class = "fhirviews_error", call = NULL)
@@ -193,13 +193,13 @@ columnas_a_lista <- function(x) {
 
 constantes_desde_r <- function(constantes) {
   if (is.null(names(constantes)) || any(!nzchar(names(constantes)))) {
-    cli::cli_abort("{.arg constantes} debe ser una lista con nombre.",
-                   class = "fhirviews_error", call = NULL)
+    abortar("{.arg constantes} debe ser una lista con nombre.",
+            class = "fhirviews_error", call = NULL)
   }
   unname(Map(function(nombre, valor) {
     if (length(valor) != 1L || is.na(valor)) {
-      cli::cli_abort("La constante {.val {nombre}} debe tener un solo valor.",
-                     class = "fhirviews_error", call = NULL)
+      abortar("La constante {.val {nombre}} debe tener un solo valor.",
+              class = "fhirviews_error", call = NULL)
     }
     campo <- if (inherits(valor, "Date")) {
       valor <- format(valor, "%Y-%m-%d")

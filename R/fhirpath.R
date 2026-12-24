@@ -41,8 +41,8 @@
 vista_fhirpath <- function(recursos, expresion, variables = list(),
                            simplificar = TRUE) {
   if (!is.character(expresion) || length(expresion) != 1L || is.na(expresion)) {
-    cli::cli_abort("{.arg expresion} debe ser un texto.",
-                   class = "fhirviews_error")
+    abortar("{.arg expresion} debe ser un texto.",
+            class = "fhirviews_error")
   }
   recursos <- fhir_recursos(recursos)
   m <- motor_actual()
@@ -97,7 +97,7 @@ fhirviews_motor <- function() {
 
 #' @export
 print.fhirviews_motor <- function(x, ...) {
-  cat("Motor de FHIRPath: ", x$motor, "\n",
+  cat(tr("Motor de FHIRPath: "), x$motor, "\n",
       "fhirpath.js:       ", x$fhirpath_js, "\n",
       "V8:                ", x$v8, "\n", sep = "")
   invisible(x)

@@ -47,7 +47,7 @@ vista_conformidad <- function(archivos = NULL, descargar = FALSE,
   con_db <- NULL
   if (motor == "duckdb") {
     rlang::check_installed(c("DBI", "duckdb"),
-                           reason = "para ejecutar vistas con DuckDB.")
+                           reason = tr("para ejecutar vistas con DuckDB."))
     con_db <- conectar_duckdb()
     on.exit(DBI::dbDisconnect(con_db), add = TRUE)
   }
@@ -68,7 +68,7 @@ vista_conformidad <- function(archivos = NULL, descargar = FALSE,
   } else {
     faltan <- setdiff(archivos, disponibles)
     if (length(faltan) > 0L) {
-      cli::cli_abort(c(
+      abortar(c(
         "No se encontraron los archivos de pruebas {.file {faltan}}.",
         "i" = "Disponibles: {.file {disponibles}}."
       ), class = "fhirviews_error")
@@ -118,11 +118,11 @@ vista_conformidad <- function(archivos = NULL, descargar = FALSE,
 #' @export
 print.fhir_conformidad <- function(x, ...) {
   fuente <- attr(x, "fuente")
-  cat("Banco de pruebas de SQL on FHIR",
+  cat(tr("Banco de pruebas de SQL on FHIR"),
       if (!is.null(fuente)) paste0("(", fuente, ")"), "\n")
   if (identical(attr(x, "motor"), "duckdb")) {
     cat("fhirviews ", as.character(utils::packageVersion("fhirviews")),
-        " \u00b7 motor DuckDB ", as.character(utils::packageVersion("duckdb")),
+        tr(" \u00b7 motor DuckDB "), as.character(utils::packageVersion("duckdb")),
         "\n\n", sep = "")
   } else {
     cat("fhirviews ", as.character(utils::packageVersion("fhirviews")),
@@ -131,15 +131,15 @@ print.fhir_conformidad <- function(x, ...) {
   perfiles <- sort(unique(x$perfil[!is.na(x$perfil)]))
   for (p in c(perfiles, if (anyNA(x$perfil)) NA)) {
     sel <- if (is.na(p)) is.na(x$perfil) else x$perfil %in% p
-    cat(sprintf("  %-14s %3d de %3d aprobadas\n",
-                if (is.na(p)) "(sin perfil)" else p,
+    cat(sprintf(tr("  %-14s %3d de %3d aprobadas\n"),
+                if (is.na(p)) tr("(sin perfil)") else p,
                 sum(x$aprobada[sel]), sum(sel)))
   }
-  cat(sprintf("  %-14s %3d de %3d aprobadas\n", "total", sum(x$aprobada),
+  cat(sprintf(tr("  %-14s %3d de %3d aprobadas\n"), "total", sum(x$aprobada),
               nrow(x)))
   fallas <- x[!x$aprobada, , drop = FALSE]
   if (nrow(fallas) > 0L) {
-    cat("\nFallan:\n")
+    cat(tr("\nFallan:\n"))
     for (i in seq_len(nrow(fallas))) {
       cat("  [", fallas$perfil[i], "] ", fallas$archivo[i], ": ",
           fallas$prueba[i], "\n      ", fallas$detalle[i], "\n", sep = "")
@@ -163,7 +163,7 @@ ejecutar_prueba_sof <- function(t, recursos, ejecutar = NULL) {
       NULL
     }, error = function(e) e)
     if (is.null(error)) {
-      return(resultado(FALSE, "se esperaba un error y no lo hubo"))
+      return(resultado(FALSE, tr("se esperaba un error y no lo hubo")))
     }
     return(resultado(TRUE))
   }
@@ -177,7 +177,7 @@ ejecutar_prueba_sof <- function(t, recursos, ejecutar = NULL) {
     if (identical(names(df), esperadas)) {
       return(resultado(TRUE))
     }
-    return(resultado(FALSE, sprintf("columnas (%s); se esperaban (%s)",
+    return(resultado(FALSE, sprintf(tr("columnas (%s); se esperaban (%s)"),
                                     paste(names(df), collapse = ", "),
                                     paste(esperadas, collapse = ", "))))
   }
@@ -188,11 +188,11 @@ ejecutar_prueba_sof <- function(t, recursos, ejecutar = NULL) {
     return(resultado(TRUE))
   }
   if (length(obtenidas) != length(esperadas)) {
-    return(resultado(FALSE, sprintf("%d filas; se esperaban %d",
+    return(resultado(FALSE, sprintf(tr("%d filas; se esperaban %d"),
                                     length(obtenidas), length(esperadas))))
   }
   i <- which(obtenidas != esperadas)[1]
-  resultado(FALSE, sprintf("fila %s; se esperaba %s", obtenidas[i],
+  resultado(FALSE, sprintf(tr("fila %s; se esperaba %s"), obtenidas[i],
                            esperadas[i]))
 }
 
@@ -264,7 +264,7 @@ descargar_banco_sof <- function(ref, destino) {
     tryCatch(
       jsonlite::fromJSON(url, simplifyVector = TRUE),
       error = function(e) {
-        cli::cli_abort(c(
+        abortar(c(
           "No se pudo descargar el banco de pruebas de SQL on FHIR.",
           "x" = "{limpiar_mensaje(conditionMessage(e))}",
           "i" = "Revisa la conexi\u00f3n o usa la copia incluida

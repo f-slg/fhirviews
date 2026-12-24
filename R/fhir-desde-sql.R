@@ -193,7 +193,7 @@ finalizar_recursos_mapeados <- function(recursos, textos = NULL) {
 fhir_desde_sql <- function(con_db, sql, mapa, parametros = NULL, componente = NULL) {
   comprobar_mapa(mapa)
   if (!es_texto(sql)) error_mapeo("{.arg sql} debe ser una consulta de texto.")
-  rlang::check_installed("DBI", reason = "para leer la consulta SQL.")
+  rlang::check_installed("DBI", reason = tr("para leer la consulta SQL."))
   datos <- if (is.null(parametros)) DBI::dbGetQuery(con_db, sql) else
     DBI::dbGetQuery(con_db, sql, params = parametros)
   fhir_desde_tabla(datos, mapa, componente = componente)
@@ -232,8 +232,8 @@ fhir_escribir <- function(recursos, archivo, formato = c("ndjson", "json")) {
 
 error_mapeo <- function(mensaje, fila = NULL, campo = NULL) {
   entorno <- rlang::env(parent.frame(), fila = fila, campo = campo)
-  cli::cli_abort(c(mensaje, if (!is.null(fila)) "i" = "Fila {fila}.",
-                   if (!is.null(campo)) "i" = "Destino {.val {campo}}."),
+  abortar(c(mensaje, if (!is.null(fila)) "i" = "Fila {fila}.",
+            if (!is.null(campo)) "i" = "Destino {.val {campo}}."),
     class = c("fhirviews_error_mapeo", "fhirviews_error"), fila = fila,
     campo = campo, call = NULL, .envir = entorno)
 }

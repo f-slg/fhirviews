@@ -9,6 +9,7 @@ vignette: >
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+options(fhirviews.idioma = "es")
 tiene_duckdb <- requireNamespace("duckdb", quietly = TRUE) &&
   requireNamespace("DBI", quietly = TRUE)
 ```

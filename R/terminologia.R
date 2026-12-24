@@ -62,13 +62,13 @@ tx_expandir <- function(con, valueset, filtro = NULL, max = Inf,
   vs <- leer_valueset(valueset)
   if (!is.null(filtro)) texto_simple(filtro, "filtro")
   if (!is.numeric(max) || length(max) != 1L || is.na(max) || max < 1) {
-    cli::cli_abort("{.arg max} debe ser un n\u00famero mayor que 0.",
-                   class = "fhirviews_error")
+    abortar("{.arg max} debe ser un n\u00famero mayor que 0.",
+            class = "fhirviews_error")
   }
   if (!is.numeric(tamano_pagina) || length(tamano_pagina) != 1L ||
       is.na(tamano_pagina) || tamano_pagina < 1) {
-    cli::cli_abort("{.arg tamano_pagina} debe ser un n\u00famero mayor que 0.",
-                   class = "fhirviews_error")
+    abortar("{.arg tamano_pagina} debe ser un n\u00famero mayor que 0.",
+            class = "fhirviews_error")
   }
   extra <- parametros_busqueda(parametros)
   if (!is.null(filtro)) extra$filter <- filtro
@@ -85,7 +85,7 @@ tx_expandir <- function(con, valueset, filtro = NULL, max = Inf,
     res <- operacion_tx(con, "ValueSet/$expand", vs, pagina)
     datos <- res$datos
     if (!identical(datos$resourceType, "ValueSet") || is.null(datos$expansion)) {
-      cli::cli_abort(c(
+      abortar(c(
         "El servidor no devolvi\u00f3 un ValueSet expandido.",
         "x" = "Devolvi\u00f3 {.val {datos$resourceType %||% 'nada'}}."
       ), class = "fhirviews_error")
@@ -100,7 +100,7 @@ tx_expandir <- function(con, valueset, filtro = NULL, max = Inf,
     n_recibidos <- length(exp$contains)
     # Un servidor que ignora offset repite la primera pagina
     if (n_recibidos > 0L && identical(exp$contains[[1]], anterior)) {
-      cli::cli_warn(c(
+      advertir(c(
         "El servidor repiti\u00f3 la misma p\u00e1gina de la expansi\u00f3n; se
          detiene la paginaci\u00f3n.",
         "i" = "Puede que no admita {.field offset}: prueba con un
@@ -164,8 +164,8 @@ tx_buscar_codigo <- function(con, sistema, codigo, version = NULL,
   if (!is.null(version)) parametros$version <- texto_simple(version, "version")
   if (!is.null(propiedades)) {
     if (!is.character(propiedades)) {
-      cli::cli_abort("{.arg propiedades} debe ser un vector de caracteres.",
-                     class = "fhirviews_error")
+      abortar("{.arg propiedades} debe ser un vector de caracteres.",
+              class = "fhirviews_error")
     }
     parametros$property <- propiedades
   }
@@ -242,24 +242,24 @@ tx_validar_codigo <- function(con, valueset, sistema, codigo, display = NULL,
   comprobar_conexion(con)
   vs <- leer_valueset(valueset)
   if (!is.character(codigo) || length(codigo) == 0L || anyNA(codigo)) {
-    cli::cli_abort("{.arg codigo} debe ser un vector de caracteres sin {.code NA}.",
-                   class = "fhirviews_error")
+    abortar("{.arg codigo} debe ser un vector de caracteres sin {.code NA}.",
+            class = "fhirviews_error")
   }
   n <- length(codigo)
   if (!is.character(sistema) || !length(sistema) %in% c(1L, n) ||
       anyNA(sistema)) {
-    cli::cli_abort(
+    abortar(
       "{.arg sistema} debe ser un texto o un vector del largo de {.arg codigo}.",
       class = "fhirviews_error")
   }
   if (!is.null(display) && (!is.character(display) || length(display) != n)) {
-    cli::cli_abort(
+    abortar(
       "{.arg display} debe ser un vector de caracteres del largo de {.arg codigo}.",
       class = "fhirviews_error")
   }
   if (!rlang::is_bool(lote)) {
-    cli::cli_abort("{.arg lote} debe ser {.code TRUE} o {.code FALSE}.",
-                   class = "fhirviews_error")
+    abortar("{.arg lote} debe ser {.code TRUE} o {.code FALSE}.",
+            class = "fhirviews_error")
   }
   sistema <- rep_len(sistema, n)
   parametros <- lapply(seq_len(n), function(i) {
@@ -374,13 +374,13 @@ vista_con_valueset <- function(vista, expansion, ruta = "code.coding",
   texto_simple(ruta, "ruta")
   texto_simple(nombre, "nombre")
   if (!grepl("^[A-Za-z_][A-Za-z0-9_]*$", nombre)) {
-    cli::cli_abort(c(
+    abortar(c(
       "{.arg nombre} debe ser un nombre v\u00e1lido de FHIRPath.",
       "i" = "Usa letras, n\u00fameros y {.code _}, sin empezar con un n\u00famero."
     ), class = "fhirviews_error")
   }
   if (!is.data.frame(expansion) || !all(c("system", "code") %in% names(expansion))) {
-    cli::cli_abort(
+    abortar(
       "{.arg expansion} debe ser un {.cls data.frame} con las columnas
        {.field system} y {.field code}, como el de {.fn tx_expandir}.",
       class = "fhirviews_error")
@@ -389,18 +389,18 @@ vista_con_valueset <- function(vista, expansion, ruta = "code.coding",
   codigos <- as.character(expansion$code)
   vacios <- is.na(sistemas) | !nzchar(sistemas) | is.na(codigos) | !nzchar(codigos)
   if (any(vacios)) {
-    cli::cli_abort(
+    abortar(
       "{sum(vacios)} c\u00f3digo{?s} de {.arg expansion} no tiene{?n} {.field system} o {.field code}.",
       class = "fhirviews_error")
   }
   if (length(codigos) == 0L) {
-    cli::cli_abort("{.arg expansion} no tiene c\u00f3digos.",
-                   class = "fhirviews_error")
+    abortar("{.arg expansion} no tiene c\u00f3digos.",
+            class = "fhirviews_error")
   }
 
   if (any(grepl("|", codigos, fixed = TRUE))) {
-    cli::cli_abort("Los c\u00f3digos no pueden contener {.code |}.",
-                   class = "fhirviews_error")
+    abortar("Los c\u00f3digos no pueden contener {.code |}.",
+            class = "fhirviews_error")
   }
 
   unicos <- unique(sistemas)
@@ -411,7 +411,7 @@ vista_con_valueset <- function(vista, expansion, ruta = "code.coding",
                        character(1))
   repetidas <- intersect(c(nombres_sis, nombres_cod), existentes)
   if (length(repetidas) > 0L) {
-    cli::cli_abort(c(
+    abortar(c(
       "La vista ya tiene la constante {.code %{repetidas[1]}}.",
       "i" = "Usa otro {.arg nombre}."
     ), class = "fhirviews_error")
@@ -434,8 +434,8 @@ vista_con_valueset <- function(vista, expansion, ruta = "code.coding",
   } else {
     texto_simple(columna, "columna")
     if (columna %in% columnas_vista(vista)) {
-      cli::cli_abort("La vista ya tiene la columna {.field {columna}}.",
-                     class = "fhirviews_error")
+      abortar("La vista ya tiene la columna {.field {columna}}.",
+              class = "fhirviews_error")
     }
     vista$select <- c(vista$select, list(list(column = list(list(
       name = columna, path = condicion, type = "boolean")))))
@@ -457,13 +457,13 @@ leer_valueset <- function(valueset) {
   } else if (is.list(valueset)) {
     datos <- unclass(valueset)
   } else {
-    cli::cli_abort(
+    abortar(
       "{.arg valueset} debe ser una URL can\u00f3nica, un ValueSet como lista,
        texto JSON o la ruta a un archivo.",
       class = "fhirviews_error", call = NULL)
   }
   if (!identical(datos$resourceType, "ValueSet")) {
-    cli::cli_abort(c(
+    abortar(c(
       "{.arg valueset} no es un recurso ValueSet.",
       "x" = "Su {.field resourceType} es {.val {datos$resourceType %||% 'ninguno'}}."
     ), class = "fhirviews_error", call = NULL)
@@ -498,7 +498,7 @@ validar_en_lote <- function(con, ruta, vs, parametros) {
   })
   bundle <- list(resourceType = "Bundle", type = "batch", entry = entradas)
   no_admite <- function(...) {
-    rlang::abort("El servidor no admite batch.", class = "fhirviews_error_lote")
+    rlang::abort(tr("El servidor no admite batch."), class = "fhirviews_error_lote")
   }
   res <- tryCatch(peticion_json(con, "POST", "", cuerpo = cuerpo_json(bundle)),
                   fhirviews_error_http = no_admite)
@@ -511,8 +511,8 @@ validar_en_lote <- function(con, ruta, vs, parametros) {
   lapply(respuesta$entry, function(e) {
     if (is.null(e$resource)) {
       return(list(valido = NA, display = NA_character_,
-                  mensaje = paste("El servidor respondi\u00f3",
-                                  e$response$status %||% "sin estado")))
+                  mensaje = paste(tr("El servidor respondi\u00f3"),
+                                  e$response$status %||% tr("sin estado"))))
     }
     fila_validacion(e$resource)
   })
