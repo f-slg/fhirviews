@@ -143,3 +143,8 @@ test_that("los textos partidos en varias lineas salen en una", {
   expect_identical(con_idioma("en", tr(c(a = "otro\n  texto"))),
                    c(a = "otro\n  texto"))
 })
+
+test_that("los avisos no muestran la llamada interna", {
+  aviso <- tryCatch(advertir("Motivo"), warning = function(w) w)
+  expect_null(conditionCall(aviso))
+})

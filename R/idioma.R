@@ -60,6 +60,7 @@ abortar <- function(message, ..., call = .envir, .envir = parent.frame()) {
   cli::cli_abort(tr(message), ..., call = call, .envir = .envir)
 }
 
-advertir <- function(message, ..., call = .envir, .envir = parent.frame()) {
+# Como cli_warn(), sin mostrar la llamada
+advertir <- function(message, ..., call = NULL, .envir = parent.frame()) {
   cli::cli_warn(tr(message), ..., call = call, .envir = .envir)
 }
