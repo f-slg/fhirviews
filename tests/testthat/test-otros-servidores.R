@@ -37,6 +37,10 @@ test_that("los avisos de una busqueda no se mezclan con los resultados", {
   expect_warning(r <- fhir_buscar(con, "Patient", progreso = FALSE),
                  class = "fhirviews_aviso")
   expect_length(r, 1L)
+  # Una entrada mal formada no impide leer el resultado
+  resultado$search <- "x"
+  severidad <- "information"
+  expect_length(fhir_buscar(con, "Patient", progreso = FALSE), 1L)
 })
 
 test_that("un borrado con contenido queda vacio en el historial", {

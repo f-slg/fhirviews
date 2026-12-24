@@ -110,7 +110,7 @@ fhir_count <- function(con, resource, ..., params = list()) {
 #' Change part of a resource (JSON Patch)
 #'
 #' Sends only the changes to a resource (`PATCH [base]/[type]/[id]`) as a JSON
-#' Patch document ([RFC 6902](https://www.rfc-editor.org/rfc/rfc6902)), instead
+#' Patch document ([RFC 6902](https://www.rfc-editor.org/info/rfc6902/)), instead
 #' of the whole resource as [fhir_update()] does. The operations are checked
 #' before they are sent, and the server applies all of them or none.
 #'

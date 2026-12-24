@@ -35,7 +35,7 @@ The resource as stored by the server after the change.
 }
 \description{
 Sends only the changes to a resource (\verb{PATCH [base]/[type]/[id]}) as a JSON
-Patch document (\href{https://www.rfc-editor.org/rfc/rfc6902}{RFC 6902}), instead
+Patch document (\href{https://www.rfc-editor.org/info/rfc6902/}{RFC 6902}), instead
 of the whole resource as \code{\link[=fhir_update]{fhir_update()}} does. The operations are checked
 before they are sent, and the server applies all of them or none.
 }

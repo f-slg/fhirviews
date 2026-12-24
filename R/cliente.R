@@ -778,10 +778,10 @@ paginar <- function(con, ruta, parametros, max_paginas, progreso,
 # Recursos de un Bundle que no son resultados: los avisos del servidor
 # (search.mode "outcome") y, en un historial, lo que acompana a un borrado
 entradas_ajenas <- function(entradas, historial) {
-  entradas <- Filter(function(e) !is.null(e[["resource"]]), entradas)
+  entradas <- Filter(function(e) !is.null(campo_lista(e, "resource")), entradas)
   vapply(entradas, function(e) {
-    identical(e[["search"]][["mode"]], "outcome") ||
-      (historial && identical(e[["request"]][["method"]], "DELETE"))
+    identical(campo_lista(e, "search", "mode"), "outcome") ||
+      (historial && identical(campo_lista(e, "request", "method"), "DELETE"))
   }, logical(1))
 }
 
