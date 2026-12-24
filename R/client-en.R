@@ -150,8 +150,8 @@ fhir_search <- function(con, resource, ..., params = list(), max_pages = Inf,
 #' version of it (`_history`).
 #'
 #' @param con Connection created with [fhir_connect()].
-#' @param resource Resource type (`"Patient"`) or full reference
-#'   (`"Patient/123"`).
+#' @param resource Resource type (`"Patient"`), full reference (`"Patient/123"`) or address on the
+#'   same server, such as the `location` given by [fhir_upload()].
 #' @param id Id of the resource; not needed if `resource` is a reference.
 #' @param version Optional version (`vid`) to read from the history.
 #' @param as_resources If `TRUE`, returns [fhir_resources()] with the original
@@ -209,7 +209,7 @@ fhir_get_everything <- function(con, resource = "Patient", id, params = list(),
 #' @param con Connection created with [fhir_connect()].
 #' @param resource To create or update: the resource as an R list, JSON text or
 #'   the path to a JSON file. To delete: the resource type (`"Patient"`), a
-#'   reference (`"Patient/123"`) or the resource itself.
+#'   reference (`"Patient/123"`), its address on the same server or the resource itself.
 #' @param id To delete, the id of the resource when `resource` is only the
 #'   type.
 #' @param if_none_exist Optional search to create the resource only if nothing

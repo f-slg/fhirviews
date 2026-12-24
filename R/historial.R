@@ -8,7 +8,7 @@ fhir_historial <- function(con, recurso = NULL, id = NULL, desde = NULL,
   if (!is.null(desde)) {
     parametros[["_since"]] <- parametros_exportacion(NULL, desde, NULL)[["_since"]]
   }
-  recursos <- paginar(con, ruta_historial(recurso, id), parametros,
+  recursos <- paginar(con, ruta_historial(ruta_propia(con, recurso), id), parametros,
                       max_paginas, progreso, con_entradas = TRUE)
   tabla <- tabla_historial(attr(recursos, "entradas"))
   total <- attr(recursos, "total")
@@ -82,7 +82,7 @@ fhir_parchar <- function(con, recurso, id = NULL, parche, version = NULL) {
     id <- recurso[["id"]]
     recurso <- recurso[["resourceType"]]
   }
-  ruta <- ruta_instancia(recurso, id)
+  ruta <- ruta_instancia(ruta_propia(con, recurso), id)
   cuerpo <- json_parche(parche)
   version <- version_esperada(version, del_recurso)
   res <- con_if_match(version, function(cabeceras) {
@@ -189,6 +189,8 @@ tabla_historial <- function(entradas) {
   # Con cero entradas ifelse() da lógicos
   textos <- c("tipo", "id", "version", "actualizado", "metodo")
   tabla[textos] <- lapply(tabla[textos], as.character)
+  # Algunos servidores acompanan el borrado con un recurso casi vacio
+  recursos[which(tabla$borrado)] <- list(NULL)
   tabla$recurso <- recursos
   class(tabla) <- c("fhir_historial", "data.frame")
   tabla

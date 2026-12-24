@@ -235,7 +235,9 @@ fhir_from_sql_batches(db, vaccinations_sql, vaccinations_map, batch_size = 5000,
 do.call(rbind, failed)
 ```
 
-Upload the patients first: each batch only knows its own resources.
+Upload the patients first: each batch only knows its own resources. If the upload is slow, try
+`fhir_upload(type = "transaction")`: some servers save the resources of a batch one by one and those of a
+transaction together. In exchange, one bad resource rejects its whole group.
 
 ## Frequent problems
 

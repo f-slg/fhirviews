@@ -97,14 +97,16 @@ fhir_bundle <- function(resources, type = c("transaction", "batch", "collection"
 #'   as it is, use [fhir_create()].
 #' @param batch_size Maximum number of resources per request.
 #' @param type `"batch"` (default), where each resource is saved on its own, or `"transaction"`, where
-#'   those of a request are saved together or not at all.
+#'   those of a request are saved together or not at all. Some servers save each entry of a batch
+#'   separately, and a transaction is then many times faster.
 #' @param method `"PUT"` (default) to create or replace each resource with its own `id`, or `"POST"`
 #'   to create new ones with an `id` assigned by the server. See [fhir_bundle()].
 #' @param progress Whether to show a progress bar.
 #' @return A `data.frame` with one row per resource, in the order of `resources`:
 #'   - `type` and `id`: those of the resource that was sent. With `"POST"` the new id is in `location`.
 #'   - `status`: HTTP status, such as 200 (updated) or 201 (created).
-#'   - `location`: address given by the server, usually with the version.
+#'   - `location`: address given by the server, usually with the version and without the address of
+#'     the connection: `Patient/123/_history/1`. [fhir_read()] accepts it.
 #'   - `ok`: whether the server confirmed that it was saved.
 #'   - `message`: errors and warnings of the server (`OperationOutcome`). They may repeat data of
 #'     the resource.

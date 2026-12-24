@@ -234,7 +234,9 @@ fhir_from_sql_batches(db, vaccinations_sql, vaccinations_map, batch_size = 5000,
 do.call(rbind, failed)
 ```
 
-Sube antes los pacientes: cada lote solo conoce sus propios recursos.
+Sube antes los pacientes: cada lote solo conoce sus propios recursos. Si la carga es lenta, prueba
+`fhir_upload(type = "transaction")`: algunos servidores guardan uno a uno los recursos de un lote y juntos
+los de una transacción. A cambio, un recurso con problemas rechaza todo su grupo.
 
 ## Problemas frecuentes
 

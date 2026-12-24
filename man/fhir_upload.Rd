@@ -23,7 +23,8 @@ as it is, use \code{\link[=fhir_create]{fhir_create()}}.}
 \item{batch_size}{Maximum number of resources per request.}
 
 \item{type}{\code{"batch"} (default), where each resource is saved on its own, or \code{"transaction"}, where
-those of a request are saved together or not at all.}
+those of a request are saved together or not at all. Some servers save each entry of a batch
+separately, and a transaction is then many times faster.}
 
 \item{method}{\code{"PUT"} (default) to create or replace each resource with its own \code{id}, or \code{"POST"}
 to create new ones with an \code{id} assigned by the server. See \code{\link[=fhir_bundle]{fhir_bundle()}}.}
@@ -35,7 +36,8 @@ A \code{data.frame} with one row per resource, in the order of \code{resources}:
 \itemize{
 \item \code{type} and \code{id}: those of the resource that was sent. With \code{"POST"} the new id is in \code{location}.
 \item \code{status}: HTTP status, such as 200 (updated) or 201 (created).
-\item \code{location}: address given by the server, usually with the version.
+\item \code{location}: address given by the server, usually with the version and without the address of
+the connection: \verb{Patient/123/_history/1}. \code{\link[=fhir_read]{fhir_read()}} accepts it.
 \item \code{ok}: whether the server confirmed that it was saved.
 \item \code{message}: errors and warnings of the server (\code{OperationOutcome}). They may repeat data of
 the resource.

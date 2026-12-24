@@ -143,7 +143,7 @@ fhir_leer <- function(con, recurso, id = NULL, version = NULL,
   if (!is.logical(como_recursos) || length(como_recursos) != 1L || is.na(como_recursos)) {
     abortar("{.arg como_recursos} debe ser TRUE o FALSE.", class = "fhirviews_error")
   }
-  ruta <- ruta_recurso(recurso, id)
+  ruta <- ruta_recurso(ruta_propia(con, recurso), id)
   if (!is.null(version)) ruta <- paste0(ruta, "/_history/", texto_id(version))
   res <- peticion_json(con, "GET", ruta)
   if (como_recursos) return(fhir_recursos(nueva_respuesta(res)))
@@ -155,7 +155,7 @@ fhir_leer <- function(con, recurso, id = NULL, version = NULL,
 fhir_everything <- function(con, recurso = "Patient", id, parametros = list(),
                             max_paginas = Inf, progreso = interactive()) {
   comprobar_conexion(con)
-  ruta <- paste0(ruta_recurso(recurso, id), "/$everything")
+  ruta <- paste0(ruta_recurso(ruta_propia(con, recurso), id), "/$everything")
   paginar(con, ruta, parametros_busqueda(parametros), max_paginas, progreso)
 }
 
@@ -234,7 +234,7 @@ fhir_borrar <- function(con, recurso, id = NULL) {
     }
     ruta <- ruta_recurso(recurso$resourceType, recurso[["id"]])
   } else {
-    ruta <- ruta_recurso(recurso, id)
+    ruta <- ruta_recurso(ruta_propia(con, recurso), id)
   }
   peticion_json(con, "DELETE", ruta)
   invisible(TRUE)
@@ -608,7 +608,9 @@ error_http <- function(metodo, url, estado, descripcion, datos, texto) {
   abortar(c(
     "El servidor respondi\u00f3 {estado} {descripcion %||% ''}.",
     "x" = "{metodo} {url_mensaje(url)}",
-    stats::setNames(problemas, rep("*", length(problemas)))
+    stats::setNames(problemas, rep("*", length(problemas))),
+    if (estado %in% c(405L, 501L)) c("i" = tr(
+      "Es posible que el servidor no admita esta operaci\u00f3n; consulta {.fn fhir_capacidades}."))
   ), class = c(paste0("fhirviews_error_http_", estado),
                "fhirviews_error_http", "fhirviews_error"),
   estado = estado, outcome = datos, call = NULL)
@@ -711,6 +713,7 @@ paginar <- function(con, ruta, parametros, max_paginas, progreso,
   textos <- list()
   paginas <- list()
   entradas <- list()
+  sobran <- list()
   n_recursos <- 0L
   total <- NULL
   siguiente <- NULL
@@ -739,6 +742,7 @@ paginar <- function(con, ruta, parametros, max_paginas, progreso,
     if (pagina == 1L) total <- bundle$total
     textos[[pagina]] <- res$texto
     paginas[[pagina]] <- recursos_desde_lista(bundle)
+    sobran[[pagina]] <- entradas_ajenas(bundle$entry, con_entradas)
     if (con_entradas) entradas[[pagina]] <- bundle$entry %||% list()
     n_recursos <- n_recursos + length(paginas[[pagina]])
     if (progreso) cli::cli_progress_update()
@@ -759,11 +763,42 @@ paginar <- function(con, ruta, parametros, max_paginas, progreso,
   if (progreso) cli::cli_progress_done()
   r <- nuevo_fhir_recursos(unlist(paginas, recursive = FALSE),
                            fuente = unlist(textos))
+  sobran <- unlist(sobran)
+  if (any(sobran)) {
+    avisar_busqueda(unclass(r)[sobran])
+    r <- r[!sobran]
+  }
   attr(r, "total") <- total
   if (con_entradas) {
     attr(r, "entradas") <- unlist(entradas, recursive = FALSE)
   }
   r
+}
+
+# Recursos de un Bundle que no son resultados: los avisos del servidor
+# (search.mode "outcome") y, en un historial, lo que acompana a un borrado
+entradas_ajenas <- function(entradas, historial) {
+  entradas <- Filter(function(e) !is.null(e[["resource"]]), entradas)
+  vapply(entradas, function(e) {
+    identical(e[["search"]][["mode"]], "outcome") ||
+      (historial && identical(e[["request"]][["method"]], "DELETE"))
+  }, logical(1))
+}
+
+# Un aviso puede decir, por ejemplo, que se ignoro un parametro de la busqueda.
+# Los que son solo informativos no cambian el resultado.
+avisar_busqueda <- function(recursos) {
+  mensajes <- unlist(lapply(recursos, function(x) {
+    if (!identical(x[["resourceType"]], "OperationOutcome")) return(NULL)
+    tabla <- tabla_outcome(x)
+    tabla$mensaje[!tabla$severidad %in% "information" & !is.na(tabla$mensaje)]
+  }))
+  if (!length(mensajes)) return(invisible())
+  if (!isTRUE(package_option("show_details", "mostrar_detalles"))) mensajes <- character()
+  mensajes <- escapar_cli(utils::head(unique(mensajes), 5L))
+  advertir(c("El servidor respondi\u00f3 a la b\u00fasqueda con avisos: puede haber ignorado alg\u00fan par\u00e1metro.",
+             stats::setNames(mensajes, rep("*", length(mensajes)))),
+           class = "fhirviews_aviso")
 }
 
 enlace_siguiente <- function(bundle, con) {
@@ -773,6 +808,21 @@ enlace_siguiente <- function(bundle, con) {
     }
   }
   NULL
+}
+
+# Muchos servidores dan direcciones completas, por ejemplo en `Location`. Sin la
+# base quedan como "Patient/123"; las de otro servidor se rechazan.
+ruta_propia <- function(con, x) {
+  if (!es_texto(x) || !grepl("^https?://", x)) {
+    return(x)
+  }
+  if (!startsWith(x, paste0(con$url, "/"))) {
+    abortar(c(
+      "La direcci\u00f3n no pertenece al servidor de la conexi\u00f3n.",
+      "i" = "Usa una direcci\u00f3n que empiece por {.url {con$url}}, o {.val Patient/123}."
+    ), class = "fhirviews_error", call = NULL)
+  }
+  substring(x, nchar(con$url) + 2L)
 }
 
 ruta_recurso <- function(recurso, id = NULL) {

@@ -12,6 +12,17 @@
 * A contained resource must be used by a real reference; a free text that starts with `#` no longer
   counts as one.
 * `fhir_from_sql_batches()` accepts an empty list in `params`.
+* `c()` keeps the original decimals (`91.50`) also when some of the resources were created as R lists.
+* Tested with two more servers, Microsoft FHIR Server and Blaze:
+    * `fhir_read()`, `fhir_delete()`, `fhir_patch()`, `fhir_history()` and `fhir_get_everything()`
+      accept the full address of a resource on the server of the connection, which many servers give
+      in `Location`. Addresses of other servers are rejected before sending anything.
+    * `fhir_upload()` returns `location` without the address of the server, whatever the server.
+    * `fhir_search()` no longer returns the notices of the server (`search.mode` `outcome`) as if they
+      were results. If they are more than informative there is a warning, for example when the server
+      ignores a parameter.
+    * `fhir_history()` leaves the resource of deletions empty also in servers that send one.
+    * The errors 405 and 501 explain that the server may not support the operation.
 * New functions to prepare a mapping. `fhir_mapping_fields()` lists the targets of a resource type
   with their type, cardinality, references and value set. `fhir_mapping_codes()` lists the codes of
   a field with a required binding. `fhir_mapping_check()` reviews a table and returns the rows with

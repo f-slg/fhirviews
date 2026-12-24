@@ -308,6 +308,14 @@ c.fhir_recursos <- function(...) {
   partes <- Filter(function(p) length(p) > 0L, partes)
   if (!length(partes)) return(fhir_recursos(NULL))
   fuentes <- lapply(partes, attr, "fuente")
+  sin_texto <- vapply(fuentes, is.null, logical(1))
+  # Una parte creada en R no debe quitar a las demas sus decimales (`91.50`)
+  if (any(sin_texto) && !all(sin_texto)) {
+    partes[sin_texto] <- lapply(partes[sin_texto], function(p) {
+      nuevo_fhir_recursos(unclass(p), fuente = textos_carga(p), alineada = TRUE)
+    })
+    fuentes <- lapply(partes, attr, "fuente")
+  }
   fuente <- if (all(!vapply(fuentes, is.null, logical(1)))) unlist(fuentes)
   alineada <- all(vapply(partes, function(p) isTRUE(attr(p, "fuente_alineada")),
                          logical(1)))

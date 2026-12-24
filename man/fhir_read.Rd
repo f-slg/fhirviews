@@ -9,8 +9,8 @@ fhir_read(con, resource, id = NULL, version = NULL, as_resources = FALSE)
 \arguments{
 \item{con}{Connection created with \code{\link[=fhir_connect]{fhir_connect()}}.}
 
-\item{resource}{Resource type (\code{"Patient"}) or full reference
-(\code{"Patient/123"}).}
+\item{resource}{Resource type (\code{"Patient"}), full reference (\code{"Patient/123"}) or address on the
+same server, such as the \code{location} given by \code{\link[=fhir_upload]{fhir_upload()}}.}
 
 \item{id}{Id of the resource; not needed if \code{resource} is a reference.}
 

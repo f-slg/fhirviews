@@ -17,7 +17,7 @@ fhir_delete(con, resource, id = NULL)
 
 \item{resource}{To create or update: the resource as an R list, JSON text or
 the path to a JSON file. To delete: the resource type (\code{"Patient"}), a
-reference (\code{"Patient/123"}) or the resource itself.}
+reference (\code{"Patient/123"}), its address on the same server or the resource itself.}
 
 \item{if_none_exist}{Optional search to create the resource only if nothing
 matches it (conditional create, header \code{If-None-Exist}): a named list of

@@ -972,5 +972,13 @@ mensajes_en <- matrix(c(
   "Convierte la columna con {.fn iconv} o indica la codificaci\u00f3n al conectar con la base de datos.",
     "Convert the column with {.fn iconv} or set the encoding when connecting to the database.",
   "Un numero tan grande no es exacto en R; pasalo como texto.",
-    "Such a large number is not exact in R; pass it as text."
+    "Such a large number is not exact in R; pass it as text.",
+  "La direcci\u00f3n no pertenece al servidor de la conexi\u00f3n.",
+    "The address does not belong to the server of the connection.",
+  "Usa una direcci\u00f3n que empiece por {.url {con$url}}, o {.val Patient/123}.",
+    "Use an address that starts with {.url {con$url}}, or {.val Patient/123}.",
+  "Es posible que el servidor no admita esta operaci\u00f3n; consulta {.fn fhir_capacidades}.",
+    "The server may not support this operation; see {.fn fhir_capacidades}.",
+  "El servidor respondi\u00f3 a la b\u00fasqueda con avisos: puede haber ignorado alg\u00fan par\u00e1metro.",
+    "The server answered the search with warnings: it may have ignored a parameter."
 ), ncol = 2L, byrow = TRUE)

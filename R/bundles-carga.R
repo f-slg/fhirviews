@@ -298,7 +298,9 @@ enviar_carga <- function(con, textos, tipo, metodo) {
   list(tabla = data.frame(
     estado = estado,
     ubicacion = vapply(entradas, function(e) {
-      texto(campo_lista(e, "response", "location"))
+      x <- texto(campo_lista(e, "response", "location"))
+      base <- paste0(con$url, "/")
+      if (!is.na(x) && startsWith(x, base)) substring(x, nchar(base) + 1L) else x
     }, character(1)),
     ok = ok, mensaje = ocultar_secretos(con, mensaje), stringsAsFactors = FALSE
   ))
