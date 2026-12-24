@@ -5,3 +5,5 @@
 *.Rcheck/
 fhirviews_*.tar.gz
 docs/
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds
