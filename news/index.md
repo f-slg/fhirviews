@@ -9,23 +9,32 @@
   las clases de error, no cambian. El codigo que busque texto en los
   mensajes debe usar las clases (por ejemplo `fhirviews_error_http`) o
   fijar el idioma.
+
 - Messages, warnings, errors and printed summaries are now in English
   unless R runs in Spanish. Use `options(fhirviews.idioma = "en")` or
   `"es"` to choose.
+
 - Las dos pruebas que ejecutaban el motor DuckDB en CRAN se omiten alli
   y donde no se puede cargar la extension `json`. Fallaban en Linux con
   duckdb compilado con libc++, que desactiva las extensiones.
+
 - [`vista_ejecutar_duckdb()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_duckdb.md)
   explica en el error si la instalacion de duckdb tiene desactivadas las
   extensiones, en lugar de atribuirlo a la falta de internet, y remite a
   [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar.md),
   que no las necesita.
+
 - El caso clinico de ejemplo (`inst/extdata/caso_clinico.ndjson`) sigue
   la version corregida del taller aprende-fhir: la vacuna se llama dT y
   es un refuerzo contra tetanos y difteria, el cancer de mama usa el
   codigo C50.4 de la CIE-10 y el oncologo prescribe la quimioterapia.
   Las vacunas se aplican el 28 de marzo de 2025, dentro de la campana.
   Los ids no cambian.
+
+- [`vista_ejecutar_lotes()`](https://f-slg.github.io/fhirviews/reference/vista_ejecutar_lotes.md)
+  y la comprobacion de los archivos de
+  [`fhir_exportar()`](https://f-slg.github.io/fhirviews/reference/fhir_exportar.md)
+  leen bien las tildes cuando R no usa UTF-8.
 
 ## fhirviews 0.5.1
 
