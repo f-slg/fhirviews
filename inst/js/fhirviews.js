@@ -363,6 +363,31 @@ var fhirviews = (function () {
     return salida;
   }
 
+  // Aplica f a cada `reference` de texto de un recurso, a cualquier
+  // profundidad. Si f devuelve un texto, lo reemplaza.
+  function referencias(x, f) {
+    if (x === null || typeof x !== 'object') return;
+    if (Array.isArray(x)) {
+      x.forEach(function (y) { referencias(y, f); });
+      return;
+    }
+    Object.keys(x).forEach(function (k) {
+      if (k === 'reference' && typeof x[k] === 'string') {
+        var nuevo = f(x[k]);
+        if (nuevo !== undefined) x[k] = nuevo;
+      } else {
+        referencias(x[k], f);
+      }
+    });
+  }
+
+  // 'Tipo/id' de una referencia relativa (sin la version), o null si es
+  // absoluta, condicional, interna (#id) o de otra forma
+  function claveReferencia(texto) {
+    var m = /^([A-Za-z]+\/[A-Za-z0-9.-]{1,64})(\/_history\/[A-Za-z0-9.-]{1,64})?$/.exec(texto);
+    return m ? m[1] : null;
+  }
+
   return {
     version: function () {
       return fhirpath.version;
@@ -370,11 +395,11 @@ var fhirviews = (function () {
 
     // Extrae recursos de JSON/Bundle sin normalizar los numeros. Se usa al
     // escribir NDJSON y al leer el banco oficial, antes de pasar por R.
-    recursosJSON: function (textos, campo) {
+    recursosJSON: function (textos, campo, enteros) {
       var salida = [];
       function agregar(x) {
         if (Array.isArray(x)) x.forEach(agregar);
-        else if (x && x.resourceType === 'Bundle') {
+        else if (!enteros && x && x.resourceType === 'Bundle') {
           (x.entry || []).forEach(function (e) {
             if (e && e.resource) salida.push(LosslessJSON.stringify(e.resource));
           });
@@ -403,8 +428,9 @@ var fhirviews = (function () {
 
     // Agrega recursos a partir de los textos JSON originales (recursos,
     // Bundles o arreglos de ellos) con las mismas reglas que fhir_recursos():
-    // de un Bundle se toman entry[].resource. Devuelve los indices.
-    cargarTextos: function (textos) {
+    // de un Bundle se toman entry[].resource, salvo con `enteros` (cada texto
+    // es un recurso, aunque sea un Bundle). Devuelve los indices.
+    cargarTextos: function (textos, enteros) {
       var ids = [];
       function agregarRecurso(r) {
         ids.push(nodos.length);
@@ -414,7 +440,7 @@ var fhirviews = (function () {
       function agregar(x) {
         if (Array.isArray(x)) {
           x.forEach(agregar);
-        } else if (x && x.resourceType === 'Bundle') {
+        } else if (!enteros && x && x.resourceType === 'Bundle') {
           (x.entry || []).forEach(function (e) {
             if (e && e.resource) {
               agregarRecurso(e.resource);
@@ -609,6 +635,139 @@ var fhirviews = (function () {
       return {campos: campos, columnas: columnas.map(function (c) {
         return JSON.stringify(c);
       })};
+    },
+
+    // Tipo, id y referencias entre los recursos de una carga (un texto por
+    // recurso). Las posiciones empiezan en 1, como en R:
+    //   deps:   si el recurso referencia a otro de la carga
+    //   urn:    si referencia un urn:uuid o urn:oid (la clave de otro Bundle)
+    //   ciclo:  recursos que se referencian en circulo comparten numero
+    //   nivel:  1 si no depende de otros; si no, 1 + el mayor de sus destinos
+    //   grupo:  recursos unidos por referencias, en cualquier sentido
+    //   ambiguo: si referencia un tipo/id que esta repetido en la carga
+    grafoCarga: function (textos) {
+      var posicion = Object.create(null);
+      var repetidos = Object.create(null);
+      var n = textos.length;
+      var g = {tipo: [], id: [], bundle: [], deps: [], urn: [], ambiguo: []};
+      var destinos = textos.map(function (t) {
+        var r = LosslessJSON.parse(t);
+        var es = r !== null && typeof r === 'object' && !Array.isArray(r);
+        var i = g.tipo.length;
+        var tipo = es && typeof r.resourceType === 'string' ? r.resourceType : null;
+        var id = es && typeof r.id === 'string' ? r.id : null;
+        g.tipo.push(tipo);
+        g.id.push(id);
+        g.bundle.push(tipo === 'Bundle' && typeof r.type === 'string' ? r.type : null);
+        if (tipo !== null && id !== null) {
+          var clave = tipo + '/' + id;
+          if (clave in posicion) repetidos[clave] = true;
+          else posicion[clave] = i;
+        }
+        var refs = Object.create(null);
+        referencias(r, function (texto) { refs[texto] = true; });
+        return Object.keys(refs);
+      });
+      destinos = destinos.map(function (refs, i) {
+        var urn = false, ambiguo = false, salida = [];
+        refs.forEach(function (texto) {
+          if (/^urn:(uuid|oid):/.test(texto)) urn = true;
+          var clave = claveReferencia(texto);
+          if (clave === null || !(clave in posicion)) return;
+          if (clave in repetidos) ambiguo = true;
+          if (posicion[clave] !== i) salida.push(posicion[clave]);
+        });
+        g.urn.push(urn);
+        g.ambiguo.push(ambiguo);
+        g.deps.push(salida.length > 0);
+        return salida;
+      });
+
+      // Componentes fuertemente conexas (Tarjan, sin recursion): cada una sale
+      // despues de las que referencia, asi que su nivel ya se puede calcular
+      var orden = new Array(n).fill(0), menor = new Array(n).fill(0);
+      var enPila = new Array(n).fill(false), pila = [], cuenta = 0, ciclos = 0;
+      g.ciclo = new Array(n).fill(0);
+      g.nivel = new Array(n).fill(0);
+      for (var raiz = 0; raiz < n; raiz++) {
+        if (orden[raiz]) continue;
+        var camino = [[raiz, 0]];
+        while (camino.length) {
+          var paso = camino[camino.length - 1], v = paso[0];
+          if (paso[1] === 0) {
+            orden[v] = menor[v] = ++cuenta;
+            pila.push(v);
+            enPila[v] = true;
+          }
+          if (paso[1] < destinos[v].length) {
+            var w = destinos[v][paso[1]++];
+            if (!orden[w]) camino.push([w, 0]);
+            else if (enPila[w]) menor[v] = Math.min(menor[v], orden[w]);
+            continue;
+          }
+          camino.pop();
+          if (camino.length) {
+            var p = camino[camino.length - 1][0];
+            menor[p] = Math.min(menor[p], menor[v]);
+          }
+          if (menor[v] === orden[v]) {
+            var miembros = pila.splice(pila.lastIndexOf(v));
+            var nivel = 0;
+            ciclos++;
+            miembros.forEach(function (m) {
+              enPila[m] = false;
+              g.ciclo[m] = ciclos;
+              destinos[m].forEach(function (d) {
+                nivel = Math.max(nivel, g.nivel[d]);
+              });
+            });
+            miembros.forEach(function (m) { g.nivel[m] = nivel + 1; });
+          }
+        }
+      }
+
+      var padre = textos.map(function (t, i) { return i; });
+      function cabeza(i) {
+        while (padre[i] !== i) i = padre[i] = padre[padre[i]];
+        return i;
+      }
+      destinos.forEach(function (ds, i) {
+        ds.forEach(function (d) { padre[cabeza(d)] = cabeza(i); });
+      });
+      g.grupo = padre.map(function (p, i) { return cabeza(i) + 1; });
+      return g;
+    },
+
+    // Bundle con un texto JSON por recurso. `urn` (un urn:uuid por recurso) es
+    // su fullUrl. Con POST se quita el id y las referencias a otros
+    // recursos del Bundle pasan a su urn; `metodo` null: sin request.
+    armarBundle: function (textos, tipo, metodo, urn) {
+      var recursos = textos.map(function (t) { return LosslessJSON.parse(t); });
+      if (metodo === 'POST') {
+        var claves = Object.create(null);
+        recursos.forEach(function (r, i) {
+          if (typeof r.id === 'string') claves[r.resourceType + '/' + r.id] = urn[i];
+        });
+        recursos.forEach(function (r) {
+          referencias(r, function (texto) {
+            var clave = claveReferencia(texto);
+            return clave !== null && clave in claves ? claves[clave] : texto;
+          });
+        });
+      }
+      var bundle = {resourceType: 'Bundle', type: tipo};
+      if (recursos.length) {
+        bundle.entry = recursos.map(function (r, i) {
+          var ruta = r.resourceType + '/' + r.id;
+          if (metodo === 'POST') delete r.id;
+          var e = {fullUrl: urn[i], resource: r};
+          if (metodo) {
+            e.request = {method: metodo, url: metodo === 'POST' ? r.resourceType : ruta};
+          }
+          return e;
+        });
+      }
+      return LosslessJSON.stringify(bundle);
     },
 
     // Libera los nodos desde el indice dado (0 vacia el almacen).

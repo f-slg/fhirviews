@@ -449,19 +449,21 @@ agente <- function() {
 # un error con el OperationOutcome.
 peticion_json <- function(con, metodo, ruta, cuerpo = NULL,
                           parametros = list(), cabeceras = list(),
-                          permitir = integer(), por_origen = FALSE) {
+                          permitir = integer(), por_origen = FALSE,
+                          reintentar = c(429L, 503L)) {
   url <- url_completa(con, ruta)
   # El token solo se envía al servidor de la conexión, no a otras URL
   oauth <- !is.null(con$auth) && is.null(con$token) &&
     mismo_servidor(con, url, por_origen)
   resp <- enviar_peticion(con, metodo, url, cuerpo, parametros, cabeceras,
-                          oauth = oauth, por_origen = por_origen)
+                          oauth = oauth, por_origen = por_origen,
+                          reintentar = reintentar)
   # Token rechazado (revocado o caducado antes de tiempo): se pide otro y se
   # reintenta una vez
   if (oauth && httr2::resp_status(resp) == 401L) {
     resp <- enviar_peticion(con, metodo, url, cuerpo, parametros, cabeceras,
                             oauth = oauth, renovar = TRUE,
-                            por_origen = por_origen)
+                            por_origen = por_origen, reintentar = reintentar)
   }
 
   estado <- httr2::resp_status(resp)
@@ -515,7 +517,7 @@ codificar <- function(x) {
 
 enviar_peticion <- function(con, metodo, url, cuerpo, parametros, cabeceras,
                             oauth = FALSE, renovar = FALSE,
-                            por_origen = FALSE) {
+                            por_origen = FALSE, reintentar = c(429L, 503L)) {
   if (length(parametros) > 0L) {
     url <- agregar_consulta(url, parametros)
   }
@@ -538,7 +540,7 @@ enviar_peticion <- function(con, metodo, url, cuerpo, parametros, cabeceras,
   }
   req <- httr2::req_timeout(req, con$tiempo)
   req <- httr2::req_retry(req, max_tries = 3L, is_transient = function(resp) {
-    httr2::resp_status(resp) %in% c(429L, 503L)
+    httr2::resp_status(resp) %in% reintentar
   })
   req <- httr2::req_error(req, is_error = function(resp) FALSE)
 
@@ -742,7 +744,19 @@ ruta_recurso <- function(recurso, id = NULL) {
 
 # Recurso a enviar: lista, texto JSON o archivo -> tipo, id y JSON
 leer_recurso <- function(recurso) {
-  if (is.character(recurso) && length(recurso) == 1L) {
+  if (inherits(recurso, "fhir_recursos")) {
+    # Una coleccion de un solo recurso, como el Bundle de fhir_crear_bundle(),
+    # se envia con su texto original
+    if (length(recurso) != 1L) {
+      abortar(c(
+        "Solo se puede enviar un recurso a la vez y {.arg recurso} tiene
+         {length(recurso)}.",
+        "i" = "Para enviar varios usa {.fn fhir_subir}."
+      ), class = "fhirviews_error", call = NULL)
+    }
+    json <- textos_carga(recurso)
+    datos <- recurso[[1L]]
+  } else if (is.character(recurso) && length(recurso) == 1L) {
     if (!grepl("^\\s*[[{]", recurso) && file.exists(recurso)) {
       recurso <- paste(readLines(recurso, encoding = "UTF-8", warn = FALSE),
                        collapse = "\n")
