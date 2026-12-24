@@ -69,34 +69,27 @@ vista_ejecutar <- function(recursos, vista, validar = TRUE) {
 }
 
 # Punto interno para validar valores antes de las conversiones de columnas.
-ejecutar_vista <- function(recursos, vista, validar = TRUE, convertir = NULL) {
+# `cargados` (de cargar_recursos_vista()) evita volver a cargar los recursos
+# en el motor cuando se ejecutan varias vistas sobre la misma coleccion.
+ejecutar_vista <- function(recursos, vista, validar = TRUE, convertir = NULL,
+                           cargados = NULL) {
   vista <- vista_leer(vista, validar = validar)
-  recursos <- fhir_recursos(recursos)
-  tipos <- vapply(recursos, function(r) {
-    t <- r[["resourceType"]]
-    if (is.character(t) && length(t) == 1L) t else NA_character_
-  }, character(1))
-  usar <- !is.na(tipos) & tipos == vista$resource
-
   m <- motor_actual()
   inicio <- m$tamano()
   on.exit(m$liberar(inicio), add = TRUE)
+  if (is.null(cargados) && is.character(recursos)) {
+    cargados <- cargar_textos_vista(textos_json(recursos), vista$resource, m)
+  }
+  if (is.null(cargados)) recursos <- fhir_recursos(recursos)
   entorno <- new.env(parent = emptyenv())
   entorno$m <- m
   entorno$constantes <- constantes_vista(vista$constant)
   entorno$estricto <- !is.null(convertir)
 
-  ids <- integer()
-  if (any(usar)) {
-    # Con el texto JSON original se cargan todos (JSON.parse es rápido) y se
-    # filtran los índices: subdividir la lista descartaría ese texto y
-    # obligaría a volver a convertir los recursos con jsonlite.
-    if (all(usar) || !is.null(attr(recursos, "fuente"))) {
-      ids <- m$cargar(recursos)[usar]
-    } else {
-      ids <- m$cargar(recursos[usar])
-    }
+  if (is.null(cargados)) {
+    cargados <- cargar_recursos_vista(recursos, vista$resource, m)
   }
+  ids <- cargados$ids[cargados$tipos %in% vista$resource]
   ctx <- list(nodo = ids, fila = rep(0L, length(ids)))
 
   for (w in vista$where) {
@@ -118,6 +111,45 @@ ejecutar_vista <- function(recursos, vista, validar = TRUE, convertir = NULL) {
 
   filas <- ejecutar_partes(list(select = vista$select), ctx, entorno)
   armar_tabla(filas, vista, m, convertir)
+}
+
+# Carga en el motor los recursos de un tipo directamente desde su texto JSON,
+# sin crear antes las listas de R. Devuelve lo mismo que
+# cargar_recursos_vista() (solo con los recursos de ese tipo) y `n`, el total
+# de recursos; o NULL si hay que leerlos con fhir_recursos().
+cargar_textos_vista <- function(textos, tipo, m) {
+  if (is.null(textos) || is.null(m$cargar_textos)) {
+    return(NULL)
+  }
+  res <- m$cargar_textos(textos, tipo)
+  if (is.null(res)) {
+    return(NULL)
+  }
+  list(ids = res$ids, tipos = rep(tipo, length(res$ids)), n = res$n)
+}
+
+# Carga en el motor los recursos de los tipos que usan las vistas. Devuelve
+# el tipo y el nodo de cada recurso (NA si no se cargó).
+cargar_recursos_vista <- function(recursos, tipos_vista, m) {
+  tipos <- vapply(recursos, function(r) {
+    t <- r[["resourceType"]]
+    if (is.character(t) && length(t) == 1L) t else NA_character_
+  }, character(1))
+  usar <- !is.na(tipos) & tipos %in% tipos_vista
+  ids <- rep(NA_integer_, length(recursos))
+  if (any(usar)) {
+    # Si el texto original no tiene un elemento por recurso (Bundles), se
+    # cargan todos: subdividir la lista descartaría ese texto y obligaría a
+    # volver a convertir los recursos con jsonlite.
+    sin_dividir <- !is.null(attr(recursos, "fuente")) &&
+      is.null(fuente_alineada(recursos))
+    if (all(usar) || sin_dividir) {
+      ids <- m$cargar(recursos)
+    } else {
+      ids[usar] <- m$cargar(recursos[usar])
+    }
+  }
+  list(ids = ids, tipos = tipos)
 }
 
 # --- Evaluación por lotes ----------------------------------------------------
@@ -201,10 +233,16 @@ descendientes <- function(ctx, rutas, entorno) {
   todos <- unlist(por_ruta)
   sub <- descendientes(list(nodo = todos, fila = rep(0L, length(todos))),
                        rutas, entorno)
-  lapply(seq_along(ctx$nodo), function(i) {
-    unlist(lapply(por_ruta, function(h) {
-      unlist(lapply(h[[i]], function(k) c(k, sub[[match(k, todos)]])))
-    }))
+  # `todos` tiene los hijos en bloques consecutivos, uno por ruta y nodo: la
+  # posición de cada bloque se calcula sin buscar cada hijo en el vector.
+  ramas <- Map(c, todos, sub)
+  largos <- lengths(unlist(por_ruta, recursive = FALSE))
+  desde <- cumsum(c(0L, largos))
+  n <- length(ctx$nodo)
+  lapply(seq_len(n), function(i) {
+    bloques <- i + (seq_along(rutas) - 1L) * n
+    unlist(ramas[sequence(largos[bloques], from = desde[bloques] + 1L)],
+           use.names = FALSE)
   })
 }
 

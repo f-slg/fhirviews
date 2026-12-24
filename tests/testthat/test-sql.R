@@ -496,3 +496,39 @@ test_that("DuckDB no altera el generador de numeros aleatorios", {
   vista_ejecutar_duckdb(obs, v)
   expect_identical(stats::runif(1), a)
 })
+
+test_that("vista_ejecutar_duckdb cierra conexion propia y limpia temporal al fallar", {
+  skip_if_not_installed("dbplyr")
+  skip_if_not_installed("dplyr")
+  creada <- NULL
+  conectar_orig <- conectar_duckdb
+  local_mocked_bindings(conectar_duckdb = function() {
+    creada <<- conectar_orig()
+    creada
+  })
+  antes <- list.files(tempdir(), pattern = "^fhirviews-.*\\.ndjson$")
+  obs <- list(list(resourceType = "Patient", id = "p1", gender = "female"))
+  v_ok <- vista_crear("Patient", c(sexo = "gender"))
+  v_no_sql <- vista_crear("Patient", c(x = "gender.encode('base64')"))
+
+  expect_error(vista_ejecutar_duckdb(obs, v_no_sql, diferido = TRUE),
+               class = "fhirviews_error_sql")
+  expect_false(DBI::dbIsValid(creada))
+  despues <- list.files(tempdir(), pattern = "^fhirviews-.*\\.ndjson$")
+  expect_identical(despues, antes)
+
+  creada <- NULL
+  expect_error(vista_ejecutar_duckdb(obs, v_ok, tabla = "1invalida"),
+               class = "fhirviews_error")
+  expect_false(DBI::dbIsValid(creada))
+})
+
+test_that("modelo_r4 reutiliza el motor V8 principal", {
+  anterior <- .fhirviews$modelo_r4
+  on.exit(.fhirviews$modelo_r4 <- anterior, add = TRUE)
+  .fhirviews$modelo_r4 <- NULL
+  m <- modelo_r4()
+  expect_true(exists("Patient.gender", envir = m$path2Type, inherits = FALSE))
+  expect_identical(get("Patient.gender", envir = m$path2Type, inherits = FALSE),
+                   "code")
+})

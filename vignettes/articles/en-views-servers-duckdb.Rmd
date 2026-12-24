@@ -1,0 +1,592 @@
+---
+title: "Views, FHIR servers and DuckDB"
+description: >
+  Architecture and semantics of views, querying servers, bulk export, block-wise reading, DuckDB, catalogue, validation and privacy.
+---
+
+[Español](vistas-servidores-y-duckdb.html) · **English**
+
+## Architecture and processing sequence
+
+Extraction is split into four layers. The client fetches resources; the
+definition declares the extraction; the engines produce rows; the consumer
+decides how to store, summarise or query the result.
+[Construction from SQL](en-sql-to-fhir.html#from-sql-to-fhir) has its own mapping and checks.
+
+```mermaid
+flowchart TB
+    subgraph EN["1. Input"]
+        REST["FHIR R4 server"]
+        FILE["JSON, Bundle, NDJSON or gzip"]
+        PAR["Parquet"]
+    end
+    subgraph AC["2. Access and definition"]
+        HTTP["httr2: REST, SMART and Bulk Data"]
+        RES["fhir_recursos(): lists and source JSON"]
+        VIEW["ViewDefinition: resource, where, select and constant"]
+        VALID["vista_validar(): structure and expressions"]
+    end
+    subgraph EX["3. Execution"]
+        V8["vista_ejecutar(): fhirpath.js in V8"]
+        LOT["vista_ejecutar_lotes(): incremental reading and V8"]
+        SQL["vista_ejecutar_duckdb(): experimental SQL translation"]
+    end
+    subgraph OUT["4. Consumption"]
+        DF["Complete data.frame"]
+        CB["procesar(tabla, bloque)"]
+        DB["DuckDB table or lazy query"]
+        DBI["DBI tables in one transaction"]
+    end
+    REST --> HTTP --> RES
+    FILE --> RES --> V8 --> DF
+    FILE -->|"NDJSON and gzip only"| LOT --> CB
+    HTTP -->|"Exported files"| LOT
+    HTTP -->|"Exported files"| SQL
+    FILE -->|"NDJSON"| SQL
+    PAR --> SQL
+    VIEW --> VALID
+    VALID --> V8
+    VALID --> LOT
+    VALID --> SQL
+    SQL --> DF
+    SQL --> DB
+    V8 -->|"vista_duckdb"| DBI
+```
+
+To build a reproducible analysis, follow this sequence:
+
+1. **Identify the input:** server, files and expected FHIR version.
+2. **Define the view:** resource, filters, columns, types and list expansion.
+3. **Check a sample:** compare the rows with the original JSON using V8.
+4. **Choose the execution:** in-memory table, blocks or SQL over files.
+5. **Control persistence:** a transaction or a temporary destination, depending on the consumer.
+6. **Reconcile results:** included and excluded events, references and aggregates.
+7. **Keep evidence:** view JSON, input identity, versions and checks.
+
+Batch evaluation in `vista_ejecutar()` groups V8 calls for resources that are
+already loaded. Block-wise reading in `vista_ejecutar_lotes()` also splits the
+input file; these are two different levels of processing.
+
+## Semantics of a view
+
+A `ViewDefinition` describes a declarative transformation. It is not a SQL
+query written by the user: its paths are FHIRPath expressions, and the engine
+applies them to resources of the type given in `resource`.
+
+| Element | Responsibility | Effect on rows |
+|---|---|---|
+| `resource` | Choose the input FHIR type | Other types are ignored |
+| `where` | Evaluate boolean conditions on the resource | Drops resources that do not match |
+| `column` | Evaluate a path and give it a name and type | Adds columns to the current context |
+| `forEach` | Iterate over a collection | One row per element; none if empty |
+| `forEachOrNull` | Iterate, keeping the context when there are no elements | Keeps one row with missing values |
+| `select` | Compose nested extractions | Parts are combined within the same source |
+| `unionAll` | Concatenate branches with compatible columns | Keeps the rows of every branch, including duplicates |
+| `constant` | Declare parameters used by the expressions | Lets you adjust filters without rewriting paths |
+| `repeat` | Traverse nested structures along the declared paths | Expands descendants to extract rows from recursive structures |
+| `collection: true` | Keep several values in one column | Produces a list column |
+
+```mermaid
+flowchart TD
+    A["Resources of the declared type"] --> B["Evaluate where"]
+    B --> C["Walk select"]
+    C --> D["column: evaluate paths"]
+    C --> E["forEach: expand collection"]
+    C --> F["unionAll: run branches"]
+    E --> G["Evaluate columns on the child element"]
+    D --> H["Combine rows per source resource"]
+    G --> H
+    F --> H
+    H --> I["Apply types and build the data.frame"]
+```
+
+A scalar column that returns several values raises an error: declare
+`collection: true` to keep them, or use an expression that returns a single
+value. Two collections expanded in sibling parts can multiply the rows of a
+resource, so check both cardinality and keys before counting events or joining
+tables. `%rowIndex` gives the index of the element within its expansion context;
+it does not replace the resource key.
+
+## Choosing how to process the data
+
+| Situation | Function | Where the result goes |
+|---|---|---|
+| Resources and table fit in memory | `vista_ejecutar()` | A complete `data.frame` |
+| You want to read NDJSON or gzip in blocks with FHIRPath in V8 | `vista_ejecutar_lotes()` | To the `procesar(tabla, bloque)` function you define |
+| You have NDJSON or Parquet and a view supported by the SQL translator | `vista_ejecutar_duckdb()` | In R, a DuckDB table or a lazy query |
+| You want to query several views evaluated with V8 together | `vista_duckdb()` | Tables in a DBI connection |
+
+Block-wise processing limits the input read at each step. Total memory also
+depends on the rows produced by the view and on what your function keeps. In
+DuckDB, use `tabla` or `diferido = TRUE` to avoid bringing the whole output into
+R.
+
+## Querying a FHIR server
+
+The following example uses a public test server and needs an internet
+connection:
+
+```r
+con <- fhir_conectar("https://hapi.fhir.org/baseR4")
+
+pacientes <- fhir_buscar(
+  con, "Patient", `_count` = 20, max_paginas = 2, progreso = FALSE
+)
+
+vista_pacientes <- vista_crear(
+  "Patient", c(sexo = "gender", nacimiento = "birthDate")
+)
+vista_ejecutar(pacientes, vista_pacientes)
+```
+
+The search follows the server's `next` links. `_count` requests the page size;
+`max_paginas` limits the number of pages downloaded. Availability and results of
+public servers may vary.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as R session
+    participant C as httr2 client
+    participant S as FHIR server
+    R->>C: fhir_buscar(con, type, parameters)
+    C->>S: GET with search parameters
+    S-->>C: Bundle with entry, total and next link
+    loop While there is a next link and max_paginas is not reached
+        C->>S: GET the next URL
+        S-->>C: Next Bundle
+    end
+    C-->>R: fhir_recursos with resources and source JSON
+    R->>R: vista_ejecutar(resources, view)
+    Note over C,S: A repeated next link stops paging with a warning
+```
+
+Paging follows the link provided by the server; it does not compute page
+numbers. The connection's headers and token are restricted to its FHIR base
+URL. Bulk Data files have their own origin and authorisation policy.
+
+Use `fhir_capacidades(con)` to see the resources and operations the server
+supports, `fhir_leer()` to read a specific resource and `fhir_everything()` to
+request `$everything`. In RStudio, the **Connections** pane lets you browse
+resources, and the addins run FHIR requests or views from the editor.
+
+### Writing without overwriting or duplicating
+
+`version = TRUE` asks the server to reject the update if the resource changed
+since you read it. `si_no_existe` avoids creating a resource that already
+matches the search:
+
+```r
+# `con` is a connection to your own server, with write access
+paciente <- fhir_leer(con, "Patient", "123")
+paciente$active <- TRUE
+paciente <- fhir_actualizar(con, paciente, version = TRUE)
+
+nuevo <- fhir_crear(con, "paciente.json", si_no_existe = list(
+  identifier = "http://ejemplo.org/cedula|0102030405"))
+attr(nuevo, "creado")  # FALSE if it already existed
+```
+
+A server that ignores the `If-Match` and `If-None-Exist` headers writes without
+checking anything; look at its `CapabilityStatement` first.
+
+## Authentication and bulk export
+
+For SMART Backend Services, first register the client and its public key with
+the authorisation server. The private key must be RSA with at least 2048 bits,
+or EC P-384.
+
+```r
+# Replace the URL, the client ID and the key with those of your environment
+con <- fhir_conectar(
+  "https://fhir.hospital.ejemplo/r4",
+  autenticacion = fhir_auth_backend(
+    "tablero-vigilancia", "~/.claves/privada.pem",
+    alcances = "system/*.rs", kid = "clave-2026"
+  )
+)
+
+# Start the job and keep its reference before downloading
+exp <- fhir_exportar(
+  con, "paciente", tipos = c("Patient", "Condition"),
+  carpeta = "exportacion", esperar = FALSE
+)
+exp <- fhir_exportar_estado(exp, esperar = TRUE)
+```
+
+The client obtains and renews the token. The export honours `Retry-After` and
+checks the NDJSON it receives before recording each file as complete: JSON
+content, resource type and count when the manifest includes it. gzip files are
+also supported.
+
+If a download is interrupted, run
+`exp <- fhir_exportar_estado(exp, esperar = TRUE)` again, keeping the object and
+the folder. Complete files from the same job are reused if their checksum
+matches; missing or altered files are downloaded again. Each incomplete file
+restarts from the beginning. Recovery depends on the server keeping the job and
+its download URLs.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as R session
+    participant A as Authorisation server
+    participant F as FHIR server
+    participant D as Local files
+    R->>A: Request a token with SMART credentials
+    A-->>R: access_token and expiry
+    R->>F: GET Patient/$export with Prefer respond-async
+    F-->>R: 202 and Content-Location
+    loop Until finished or max_espera is reached
+        R->>F: Poll Content-Location
+        F-->>R: 202 with Retry-After, or 200 with manifest
+    end
+    loop For each ready file in the manifest
+        R->>D: Check job identity and checksum
+        alt Complete reusable file
+            D-->>R: Use local file
+        else Missing or altered file
+            R->>F: Download output URL as authorised
+            F-->>R: NDJSON or gzip
+            R->>R: Validate JSON, type and declared count
+            R->>D: Publish complete file and checksum record
+        end
+    end
+    Note over R,D: A failed download keeps the previous complete files
+```
+
+The manifest is the contract for the download, not a guarantee of clinical
+quality. Content validation and the checksum verify different things: the first
+checks that the NDJSON is as expected; the second detects changes to the local
+file between retries. Recovery works on whole files, without resuming partial
+bytes or guaranteeing that the server's URLs are still valid.
+
+*Client credentials* with a secret and interactive login with PKCE are also
+available. See the
+[authentication and Bulk Data guide](https://f-slg.github.io/fhirviews/articles/servidores-y-volumen.html)
+(in Spanish).
+
+## Processing files in blocks
+
+This complete example walks through the bundled file and prints a summary per
+block. The processing function can write each table to a database or compute
+aggregates:
+
+```r
+archivo <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
+vista <- vista_crear("Observation", c(medida = "code.text"))
+
+totales <- vista_ejecutar_lotes(
+  archivo, vista,
+  procesar = function(tabla, bloque) {
+    cat("Bloque", bloque, ":", nrow(tabla), "filas\n")
+  },
+  tamano_lote = 20
+)
+totales
+```
+
+For your own export, replace `archivo` with your NDJSON or `.ndjson.gz` paths.
+The return value contains `bloques`, `recursos` and `filas` (blocks, resources
+and rows); the results of the `procesar()` function are discarded.
+
+### Strict contract before writing
+
+Set `estricto = TRUE` and declare `type` in **every** column. The contract is
+checked up front and must match across the branches of `unionAll`:
+
+```r
+vista <- vista_leer(list(
+  resource = "Observation",
+  where = list(list(path = "value.ofType(Quantity).exists()")),
+  select = list(list(column = list(
+    list(name = "id", path = "getResourceKey()", type = "id"),
+    list(name = "valor", path = "value.ofType(Quantity).value", type = "decimal")
+  )))
+))
+
+vista_ejecutar_lotes(
+  archivo, vista,
+  procesar = function(tabla, bloque) {
+    cat("Bloque validado:", bloque, "Filas:", nrow(tabla), "\n")
+  },
+  tamano_lote = 20, estricto = TRUE
+)
+```
+
+Every value is validated **before** the block is delivered. Numeric strings are
+not converted to numbers, nor numbers to strings. Integers must be finite,
+integral and representable in R; the ranges of `positiveInt` and `unsignedInt`
+are enforced. Non-finite numbers are rejected in the input and in the results
+before serialisation could turn them into missing values. Decimals must be
+finite. Missing values become typed `NA`s, and collection elements are checked
+too. Text types do not validate the format of dates, URIs or clinical codes
+here.
+
+An error of class `fhirviews_error_lotes` reports `bloque`, `fase`,
+`indice_archivo`, `completados` and, where relevant, `columna`,
+`tipo_esperado` and `motivo` (block, phase, file index, completed blocks,
+column, expected type and reason). The phase distinguishes `esquema`, `lectura`,
+`evaluacion` and `procesar` (schema, reading, evaluation and processing).
+Messages omit the values and the original error from the destination. Block 0
+means an incompatible definition detected before reading.
+
+With `estricto = FALSE`, the usual behaviour applies: types can be inferred per
+block, and incompatible conversions may produce warnings and keep the values
+unconverted.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant L as NDJSON reader
+    participant V as V8 engine
+    participant T as Strict contract
+    participant P as procesar
+    L->>T: Check type and collection before reading
+    loop For each block of lines
+        L->>L: Parse resources and check finite numbers
+        L->>V: Evaluate filters and columns
+        V->>T: Validate values before converting
+        alt Compatible block
+            T-->>V: Columns with declared types
+            V-->>L: Table and release of nodes
+            L->>P: Deliver table and block number
+            P-->>L: Return without error
+            L->>L: Update completed counters
+        else Incompatible value or cardinality
+            T-->>L: Structured error
+            Note over L,P: The rejected block is not delivered to the consumer
+        end
+    end
+```
+
+The error stops the run. Upfront validation protects the delivery of the block;
+the atomicity of whatever `procesar()` writes depends on the destination and on
+the transaction set up by the consumer.
+
+### Recovery and partial writes
+
+`vista_ejecutar_lotes()` stops the load on failure and does not retry writes.
+The block that fails in `procesar()` may have been partially written. The
+`completados` counters count calls that returned without error; they do not
+confirm persistence and are not a safe checkpoint for skipping blocks.
+
+The following example uses fictitious data and a temporary DuckDB database. It
+runs a load inside a transaction, forces a failure after writing, checks the
+rollback and repeats the full load twice:
+
+```r
+# Requires DBI and duckdb; needs no server and no DuckDB JSON extension
+source(system.file("examples", "lotes-transaccion.R", package = "fhirviews"))
+```
+
+The strategy replaces the whole result within the same transaction, so a retry
+does not add another copy. It does not deduplicate events already present in
+the input. To use another database, check its transaction support and limits.
+For files or destinations without rollback, write to a new temporary folder and
+publish the set only after validating the full load. Keep the input, its order,
+the view and the block size; do not resume with a blind `append` onto partial
+output.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as Load in R
+    participant B as Database
+    R->>B: BEGIN and replace the result within the transaction
+    loop Validated blocks
+        R->>B: Insert rows
+    end
+    alt The whole load succeeds
+        R->>B: COMMIT
+        B-->>R: New result persisted
+    else Reading, evaluation or writing fails
+        R->>B: ROLLBACK
+        B-->>R: Previous result kept
+        R->>R: Fix the cause and repeat the whole load
+    end
+```
+
+## Working with DuckDB
+
+The **experimental** SQL engine translates a `ViewDefinition` into a DuckDB
+query. It is useful when the input is large and the view can be expressed in the
+FHIRPath subset that the translator supports:
+
+```r
+archivo <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
+vista <- vista_crear("Patient", c(sexo = "gender"))
+
+pacientes_sql <- vista_ejecutar_duckdb(archivo, vista)
+vista_sql(vista)  # inspect the generated query
+```
+
+Test the view first with `vista_ejecutar()` on a representative sample.
+Expressions that the translator does not support raise an error. For your own
+NDJSON or Parquet files, use their paths instead of `archivo`.
+
+The SQL engine needs DuckDB's `json` extension and may download it the first
+time. In offline environments, prepare the extension for the same DuckDB version
+and check `LOAD json` before running the process. The standard vignette build
+avoids that download; its SQL examples are enabled explicitly with
+`FHIRVIEWS_VINETAS_DUCKDB=true`.
+
+### DuckDB versions
+
+The minimum is **duckdb 1.5.5**, the oldest verified version of a
+supported line (1.5 is supported until March 2027; 1.4 ended on
+17 November 2026). CI tests it together with the current CRAN version,
+**2.0**, which is also checked on Windows, macOS and Linux. The
+`DuckDB versiones` workflow fails if any engine test is skipped.
+
+The declared minimum used to be 1.3.0, but DuckDB 1.3 lacks
+`trunc(DECIMAL, n)`, which the translator uses for `lowBoundary()` and
+`highBoundary()`, and the 1.4.0 R client fails when `vista_duckdb()`
+appends rows with list columns.
+
+| Aspect | What changes with DuckDB 2.0 |
+|---|---|
+| Generated queries | Nothing: the translator uses `lambda x: ...`, the syntax 2.0 requires by default and 2.1 will keep as the only one. |
+| `.duckdb` files | A database **created** with DuckDB 2.0 cannot be opened by earlier versions. If `vista_duckdb()` or `tabla =` write to a file that machines with DuckDB 1.x also read, use the same version everywhere or share results as Parquet. Databases created with 1.x still open in 2.0. |
+| NDJSON and Parquet | Input files are unaffected: any version reads them. |
+| Production | DuckDB recommends waiting for the first patch release (2.0.1) and testing on a parallel system first for critical workloads. The 1.5 line remains supported meanwhile. |
+
+To store several views evaluated with the V8 engine and query them with SQL,
+use `vista_duckdb()`. This function writes the tables in one transaction; it
+does not use the experimental translator.
+
+### Choosing the SQL result
+
+| Option | Execution and result | Typical use |
+|---|---|---|
+| Default | Runs the SQL and collects the result into a `data.frame` | Final tables that fit in R |
+| `tabla = "name"` | Materialises the result in DuckDB and returns the connection | Later queries without moving the whole table |
+| `diferido = TRUE` | Returns a dbplyr query bound to the connection | Filter or aggregate before `collect()` |
+
+```mermaid
+flowchart TD
+    A["Validated ViewDefinition"] --> B["FHIRPath to SQL translator"]
+    B --> C{"Supported expressions?"}
+    C -->|"No"| X["Error: revise the view or choose V8"]
+    C -->|"Yes"| D["DuckDB query over NDJSON or Parquet"]
+    D --> E["data.frame in R"]
+    D --> F["Table materialised in DuckDB"]
+    D --> G["dbplyr lazy query"]
+    G --> H["Filter, group and collect"]
+```
+
+`tabla` and `diferido = TRUE` are mutually exclusive. There is no automatic
+fallback to V8 when translation fails. A lazy query may read the files again
+when it runs, so its inputs must remain available. Close the connections you
+create when you are done; lazy results depend on their connection staying open.
+
+## Public health views and terminologies
+
+The catalogue includes eight views: patients, diagnoses, encounters,
+immunisations, medications, vital signs, allergies and notifiable diseases. You can inspect
+them and adapt their constants:
+
+```r
+vista_catalogo()[, c("nombre", "recurso")]
+
+archivo_dengue <- system.file(
+  "extdata", "dengue_2025.ndjson.gz", package = "fhirviews"
+)
+casos <- vista_ejecutar(archivo_dengue, vista_plantilla("notificacion_obligatoria"))
+```
+
+With a terminology server, `tx_expandir()` retrieves the codes of a ValueSet,
+`tx_buscar_codigo()` calls `$lookup` and `tx_validar_codigo()` calls
+`$validate-code`. `vista_con_valueset()` embeds the expanded codes in the view
+so that running it later does not depend on the network.
+
+### R4 allergies and intolerances
+
+The `alergias` view retains each manifestation within its reaction, with its
+severity and date. Categories remain list columns. A record without reactions
+retains one row; `criticidad` and `gravedad_reaccion` are separate fields and
+are not filled or inferred from each other.
+
+```r
+archivo <- system.file("extdata", "alergias_r4.ndjson", package = "fhirviews")
+alergias <- vista_ejecutar(archivo, vista_plantilla("alergias"))
+alergias[, c("id", "paciente", "estado_clinico", "gravedad_reaccion", "reaccion_codigo")]
+length(unique(alergias$id))  # 3 allergy records; the table contains 5 rows
+```
+
+Data are fictitious. Multiple manifestations may repeat `id`; count distinct
+ids to count allergy records. Status codes are selected by canonical system.
+Substance or manifestation code, system and display come from the same first
+`Coding`. Inspect the definition with `vista_json(vista_plantilla("alergias"))`.
+
+### Reproducible surveillance demo
+
+To run a complete workflow with the bundled fictitious data:
+
+```r
+source(system.file("examples", "vigilancia.R", package = "fhirviews"))
+```
+
+The script prints the output folder and checks that the summaries match the
+selected events. With the bundled data set it starts from 755 events, selects
+661 confirmed cases with ICD-10 codes A90/A91 and excludes 94 refuted ones. It
+produces:
+
+- Confirmed events and summaries by canton and month of onset, as CSV.
+- Count checks to review the transformation.
+- The view JSON files, the package version, the input checksum and `sessionInfo()`.
+- A `LEEME.txt` file with the definition of the indicator and its limits.
+
+These are **counts of fictitious events**, not unique patients or population
+rates. Territorial codes must be read as text to keep leading zeros. To choose
+another folder, set `FHIRVIEWS_DEMO_SALIDA` before running the script; the
+folder must be new, to avoid overwriting files.
+
+To turn cases into territorial indicators, see the
+[example of rates by canton with FHIR and pobecu](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html)
+(in Spanish).
+
+<img src="../man/figures/README-tasas.png" width="90%" alt="Example analysis of rates by territory with fictitious FHIR data and population from pobecu" />
+
+## Validation and privacy
+
+`vista_validar()` checks a view definition. `fhir_validar()` asks the
+**server** to validate a resource with `$validate`; the scope of that validation
+depends on the server's profiles and capabilities.
+
+Since 0.5.0, the `valido` attribute distinguishes three outcomes:
+
+| Value | Meaning |
+|---|---|
+| `TRUE` | The server returns a complete OperationOutcome with no errors or fatal issues, in a successful HTTP response |
+| `FALSE` | The OperationOutcome contains errors or fatal issues, in a successful HTTP response |
+| `NA` | The operation fails at the HTTP level, or the response does not allow validity to be determined |
+
+```r
+# Requires a connection and a server that supports $validate
+resultado <- fhir_validar(con, list(resourceType = "Patient", gender = "female"))
+if (!isTRUE(attr(resultado, "valido"))) {
+  stop("El recurso no tiene una validación positiva del servidor.")
+}
+```
+
+The HTTP status is available in `attr(resultado, "estado")`. A positive
+validation does not certify the clinical quality of the data.
+
+By default, HTTP errors omit the server's response body, which may contain
+patient information. Sensitive query values, including `_id`, are also hidden.
+For controlled debugging:
+
+```r
+options(fhirviews.mostrar_detalles = TRUE)  # server content in errors
+options(fhirviews.mostrar_consulta = TRUE) # full query values
+
+# Back to the default behaviour
+options(fhirviews.mostrar_detalles = FALSE, fhirviews.mostrar_consulta = FALSE)
+```
+
+Structured details remain available in `error$outcome` when you catch an HTTP
+error. These options do not anonymise resources, URL paths or output files:
+access to and storage of clinical data are the responsibility of the
+environment running the analysis. Tokens are kept in memory unless disk caching
+is explicitly requested with `cache_disco = TRUE`.

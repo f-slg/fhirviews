@@ -4,6 +4,11 @@
 # lista de funciones con esta interfaz:
 #
 #   cargar(recursos)                      -> enteros (un nodo por recurso)
+#   cargar_textos(textos, tipo)           -> list(ids, n): nodos de los recursos
+#                                            de ese tipo y total de recursos,
+#                                            sin crear listas de R, o NULL si
+#                                            los textos necesitan la lectura
+#                                            normal (errores, casos raros)
 #   evaluar(ids, expresion, variables, por_nodo, modo, estricto = FALSE)
 #     estricto: rechaza resultados numericos no finitos antes de serializar
 #                                         (por_nodo: lista con nombre de
@@ -128,6 +133,21 @@ motor_v8 <- function() {
       ct$eval("fhirviews_entrada = null;")
       as.integer(unlist(ids))
     },
+    cargar_textos = function(textos, tipo) {
+      inicio <- as.integer(ct$eval("fhirviews.tamano()"))
+      ct$assign("fhirviews_entrada", I(enc2utf8(textos)))
+      on.exit(ct$eval("fhirviews_entrada = null;"))
+      res <- tryCatch(
+        jsonlite::fromJSON(ct$eval(sprintf(
+          "JSON.stringify(fhirviews.cargarTipo(fhirviews_entrada, %s))",
+          a_json(tipo, unbox = TRUE)))),
+        error = function(e) NULL)
+      if (is.null(res)) {
+        ct$eval(sprintf("fhirviews.liberar(%d)", inicio))
+        return(NULL)
+      }
+      list(ids = as.integer(res$ids), n = res$n)
+    },
     evaluar = function(ids, expresion, variables = NULL, por_nodo = NULL,
                        modo = c("valores", "nodos"), estricto = FALSE) {
       modo <- match.arg(modo)
@@ -169,6 +189,13 @@ motor_v8 <- function() {
     es_recurso = function(tipo) {
       isTRUE(ct$eval(sprintf("fhirviews.esRecurso(%s)",
                              a_json(tipo, unbox = TRUE))) == "true")
+    },
+    modelo_r4 = function() {
+      ct$eval(paste0(
+        "JSON.stringify({p: fhirpath_r4_model.path2Type,",
+        " t: fhirpath_r4_model.type2Parent,",
+        " c: fhirpath_r4_model.choiceTypePaths,",
+        " o: fhirpath_r4_model.pathsDefinedElsewhere})"))
     },
     validar = function(expresion) {
       llamar(sprintf("JSON.stringify(fhirviews.validar(%s))",

@@ -199,3 +199,31 @@ test_that("las referencias comprueban destinos R4 declarados y literales", {
   expect_identical(fhir_desde_tabla(data.frame(id = "p1", profesional = "pr1"), profesional)[[1]]$generalPractitioner[[1]]$reference,
     "Practitioner/pr1")
 })
+
+test_that("constructor R conserva tipos exactos de enteros, decimales y constantes", {
+  m_int <- fhir_mapa("Patient", c(id = "id", multipleBirthInteger = "n"))
+  r_int <- fhir_desde_tabla(data.frame(id = c("p1", "p2"), n = c(2, -2147483648)), m_int)
+  expect_identical(r_int[[1]]$multipleBirthInteger, 2L)
+  expect_identical(r_int[[2]]$multipleBirthInteger, -2147483648)
+  expect_identical(r_int, fhir_recursos(attr(r_int, "fuente")))
+
+  m_dec <- fhir_mapa("Observation", c(id = "id", "valueQuantity.value" = "v"),
+                     constantes = list(status = "final", "code.text" = "Medicion"))
+  r_dec <- fhir_desde_tabla(data.frame(id = c("o1", "o2", "o3"),
+                                       v = c("5", "5.00", "2147483648")), m_dec)
+  expect_identical(r_dec[[1]]$valueQuantity$value, 5L)
+  expect_identical(r_dec[[2]]$valueQuantity$value, 5)
+  expect_identical(r_dec[[3]]$valueQuantity$value, 2147483648)
+  expect_identical(r_dec, fhir_recursos(attr(r_dec, "fuente")))
+})
+
+test_that("una URL con salto de linea conserva la comprobacion de tipo", {
+  m <- fhir_mapa("Observation", c(id = "id", "subject.reference" = "ref",
+                                  "subject.type" = "tipo"),
+                 constantes = list(status = "final", "code.text" = "Prueba"))
+  d <- data.frame(id = "o1", ref = "https://ejemplo.invalid/a\nb/Patient/p1",
+                  tipo = "Group")
+  expect_error(fhir_desde_tabla(d, m), class = "fhirviews_error_mapeo")
+  d$tipo <- "Patient"
+  expect_length(fhir_desde_tabla(d, m), 1L)
+})
