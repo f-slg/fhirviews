@@ -183,7 +183,7 @@ test_that("fhir_validar acepta las respuestas de error de $validate", {
   expect_output(print(v), "No se pudo determinar")
   v <- fhir_validar(con, list(resourceType = "Patient", gender = "female"))
   expect_true(attr(v, "valido"))
-  expect_output(print(v), "V.lido")
+  expect_output(print(v), "V.+lido")
 })
 
 test_that("fhir_capacidades y fhir_peticion", {

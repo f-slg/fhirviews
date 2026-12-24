@@ -297,7 +297,7 @@ test_that("exportaci\u00f3n real contra el servidor de referencia de SMART", {
                   progreso = FALSE),
     fhirviews_error = function(e) skip(conditionMessage(e))
   )
-  skip_if(identical(exp$estado, "en_curso"), "El servidor no termin\u00f3 a tiempo")
+  skip_if(identical(exp$estado, "en_curso"), "the server did not finish in time")
   expect_true("Patient" %in% names(exp$archivos))
   pacientes <- fhir_recursos(exp$archivos$Patient)
   expect_gt(length(pacientes), 0L)

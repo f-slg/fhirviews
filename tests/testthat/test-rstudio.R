@@ -51,7 +51,7 @@ test_that("conexion activa, fhir_ejecutar_texto y fhir_vista", {
   r <- fhir_ejecutar_texto("GET Patient?gender=female")
   expect_s3_class(r, "fhir_respuesta")
   expect_identical(attr(r, "estado"), 200L)
-  expect_output(print(r), "<fhir_respuesta> 200 . Bundle \\(searchset, total 2")
+  expect_output(print(r), "<fhir_respuesta> 200 .+ Bundle \\(searchset, total 2")
   expect_length(fhir_recursos(r), 2L)
   expect_false(is.null(attr(fhir_recursos(r), "fuente")))
 
@@ -142,5 +142,6 @@ test_that("los addins generan codigo valido", {
   codigo <- codigo_addin_vista("vista.json")
   expect_match(codigo[1], 'fhir_vista\\(fhir_conexion_activa\\(\\), "vista.json", max_paginas = 2\\)')
   expect_identical(codigo[2], "View(fhir_tabla_vista)")
+  skip_if_not_installed("rstudioapi")
   expect_error(addin_peticion(), class = "fhirviews_error")
 })

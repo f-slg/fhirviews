@@ -195,7 +195,7 @@ vistas_vinetas <- function() {
 
 test_that("los dos motores dan las mismas tablas con las vistas de las vi\u00f1etas", {
   vistas <- vistas_vinetas()
-  skip_if(length(vistas) == 0L, "no se encontraron las vi\u00f1etas")
+  skip_if(length(vistas) == 0L, "vignettes not found")
   expect_gte(length(vistas), 15L)
   for (v in vistas) {
     comparar_motores(v$vista, v$recursos, v$etiqueta)

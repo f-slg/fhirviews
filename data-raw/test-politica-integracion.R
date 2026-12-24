@@ -17,7 +17,7 @@ n_obligatorias <- length(nombres) - 1L
 bien <- data.frame(test = nombres, failed = 0L, error = FALSE, warning = 0L,
                    skipped = c(rep(FALSE, n_obligatorias), TRUE), passed = 1L,
                    omision = c(rep("", n_obligatorias),
-                     "Reason: El servidor no valida con un ValueSet en l\u00ednea"))
+                     "Reason: the server does not validate with an inline ValueSet"))
 stopifnot(isTRUE(comprobar_integracion(bien)))
 publico <- bien[nrow(bien), ]
 publico$test <- "lectura y paginacion en el servidor publico"

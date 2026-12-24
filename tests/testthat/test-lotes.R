@@ -287,3 +287,20 @@ test_that("los numeros no finitos no se confunden con ausentes al serializar", {
   expect_error(m$evaluar(ids, "value.ofType(Quantity).value.power(10000)", estricto = TRUE),
                "no finito")
 })
+
+test_that("los bloques conservan las tildes aunque R no use UTF-8", {
+  skip_on_os("windows")
+  archivo <- withr_tempfile(".ndjson")
+  conexion <- file(archivo, open = "wb")
+  writeLines(enc2utf8(
+    '{"resourceType":"Patient","id":"p1","name":[{"family":"Mu\u00f1oz"}]}'),
+    conexion, useBytes = TRUE)
+  close(conexion)
+  anterior <- Sys.getlocale("LC_CTYPE")
+  on.exit(Sys.setlocale("LC_CTYPE", anterior), add = TRUE)
+  Sys.setlocale("LC_CTYPE", "C")
+  apellido <- NULL
+  vista_ejecutar_lotes(archivo, vista_crear("Patient", c(apellido = "name.family")),
+                       function(tabla, bloque) apellido <<- tabla$apellido)
+  expect_identical(utf8ToInt(apellido), utf8ToInt("Mu\u00f1oz"))
+})

@@ -26,7 +26,7 @@ comprobar_integracion <- function(tabla) {
       tabla$omision == "Reason: Servidor publico excluido de la integracion aislada"
   ) | (
     tabla$test == "terminologia con ValueSet en linea" &
-      tabla$omision == "Reason: El servidor no valida con un ValueSet en l\u00ednea"
+      tabla$omision == "Reason: the server does not validate with an inline ValueSet"
   )
   if (any(tabla$skipped & !permitida)) stop("Hay omisiones no autorizadas.")
   invisible(TRUE)

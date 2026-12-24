@@ -17,12 +17,21 @@ extension. Those tests were also missing the CRAN skip described below.
 * The error message of `vista_ejecutar_duckdb()` now explains this case.
 * An example data file was corrected.
 
+3. Checking 0.5.2 in other settings found two more problems, also fixed: UTF-8
+files read in blocks failed in non-UTF-8 locales (ISO8859-15 and C), and a test
+needed 'rstudioapi' without checking that it was installed.
+
+The tests set `options(fhirviews.idioma = "es")` because they check the messages
+in both languages, so a test log may contain Spanish text.
+
 ## Test environments
 
 * Local: Ubuntu Linux, R 4.5.2 (`R CMD check --as-cran`)
 * Local container: R-devel (2026-12-21 r91136), clang 23 with libc++ and
   duckdb 2.0.1 without extensions (`R CMD check`, no manual or vignettes).
   It reproduces the two failures with 0.5.1; 0.5.2 passes
+* Local, also: without the packages in Suggests
+  (`_R_CHECK_DEPENDS_ONLY_=true`) and in the C, ISO8859-15 and Spanish locales
 * GitHub Actions: R release on Windows, macOS and Ubuntu; client/V8 on
   R 4.1 and R-devel; DuckDB engine with duckdb 1.5.5 and the current CRAN
   version; isolated HAPI integration on Ubuntu/R release

@@ -12,7 +12,7 @@ test_that("lectura y paginacion en el servidor publico", {
   skip_on_cran()
   skip_if(identical(Sys.getenv("FHIRVIEWS_SOLO_SERVIDOR_PROPIO"), "true"),
           "Servidor publico excluido de la integracion aislada")
-  skip_if_not(fhir_disponible(publico, tiempo = 10), "HAPI público no responde")
+  skip_if_not(fhir_disponible(publico, tiempo = 10), "the public HAPI server does not respond")
   con <- fhir_conectar(publico)
   expect_identical(con$version_fhir, "4.0.1")
   r <- fhir_buscar(con, "Patient", `_count` = 5, max_paginas = 2,
@@ -30,8 +30,8 @@ test_that("lectura y paginacion en el servidor publico", {
 servidor_escritura <- function() {
   skip_on_cran()
   url <- Sys.getenv("FHIRVIEWS_SERVIDOR_ESCRITURA")
-  skip_if(!nzchar(url), "FHIRVIEWS_SERVIDOR_ESCRITURA no está definida")
-  skip_if_not(fhir_disponible(url), "El servidor de pruebas no responde")
+  skip_if(!nzchar(url), "FHIRVIEWS_SERVIDOR_ESCRITURA is not set")
+  skip_if_not(fhir_disponible(url), "the test server does not respond")
   url
 }
 
@@ -545,7 +545,7 @@ test_that("terminologia del servidor: $expand y $validate-code en lote", {
   vs <- "http://hl7.org/fhir/ValueSet/administrative-gender"
   sis <- "http://hl7.org/fhir/administrative-gender"
   exp <- tryCatch(tx_expandir(con, vs), fhirviews_error_http = function(e) NULL)
-  skip_if(is.null(exp), "El servidor no expande administrative-gender")
+  skip_if(is.null(exp), "the server does not expand administrative-gender")
   expect_setequal(exp$code, c("male", "female", "other", "unknown"))
 
   codigos <- c("female", "mujer", "male", "unknown")
@@ -572,7 +572,7 @@ test_that("terminologia con ValueSet en linea", {
   if (inherits(r, "fhirviews_error_http_400")) {
     expect_match(paste(tabla_outcome(r$outcome)$mensaje, collapse = " "),
                  "HAPI-0901")
-    skip("El servidor no valida con un ValueSet en línea")
+    skip("the server does not validate with an inline ValueSet")
   }
   expect_identical(r$valido, c(TRUE, FALSE))
 })
@@ -590,7 +590,7 @@ test_that("exportacion masiva ($export) de punta a punta", {
     fhir_exportar(con, "paciente", tipos = "Patient", esperar = FALSE),
     fhirviews_error_exportacion = function(e) NULL,
     fhirviews_error_http = function(e) NULL)
-  skip_if(is.null(inicio), "El servidor no admite $export")
+  skip_if(is.null(inicio), "the server does not support $export")
   carpeta <- tempfile("export-")
   on.exit(unlink(carpeta, recursive = TRUE), add = TRUE)
   inicio$carpeta <- carpeta

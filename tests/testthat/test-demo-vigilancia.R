@@ -31,7 +31,7 @@ test_that("la demostracion reconcilia eventos, territorios y meses", {
   expect_match(procedencia$entrada_md5, "^[a-f0-9]{32}$")
   expect_true(file.exists(file.path(carpeta, "sessionInfo.txt")))
   original <- unname(tools::md5sum(file.path(carpeta, "casos_confirmados.csv")))
-  expect_error(source(script), "ya existe")
+  expect_error(ejecutar_callado(script), "ya existe")
   expect_identical(unname(tools::md5sum(file.path(carpeta, "casos_confirmados.csv"))),
                    original)
 })

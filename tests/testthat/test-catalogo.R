@@ -113,7 +113,7 @@ json_disponible <- tryCatch({
   DBI::dbDisconnect(con)
   TRUE
 }, error = function(e) FALSE)
-skip_if_not(json_disponible, "la extensi\u00f3n json de DuckDB no est\u00e1 disponible")
+skip_if_not(json_disponible, "the DuckDB json extension is not available")
 
 test_that("las vistas del catalogo dan lo mismo con V8 y DuckDB", {
   fuentes <- list(
