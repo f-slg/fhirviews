@@ -4,6 +4,15 @@
 # lista de funciones con esta interfaz:
 #
 #   cargar(recursos)                      -> enteros (un nodo por recurso)
+#   cargar_textos(textos, tipo)           -> list(ids, n): nodos de los recursos
+#                                            de ese tipo y total de recursos,
+#                                            sin crear listas de R, o NULL si
+#                                            los textos necesitan la lectura
+#                                            normal (errores, casos raros)
+#   recursos_json(textos, campo, enteros) -> un texto JSON por recurso
+#   grafo_carga(textos)                   -> tipo, id y referencias de cada
+#                                            recurso, para ordenar una carga
+#   armar_bundle(textos, tipo, metodo, urn) -> texto JSON del Bundle
 #   evaluar(ids, expresion, variables, por_nodo, modo, estricto = FALSE)
 #     estricto: rechaza resultados numericos no finitos antes de serializar
 #                                         (por_nodo: lista con nombre de
@@ -94,12 +103,13 @@ motor_v8 <- function() {
   list(
     nombre = "v8",
     version = function() ct$eval("fhirviews.version()"),
-    recursos_json = function(textos, campo = NULL) {
+    recursos_json = function(textos, campo = NULL, enteros = FALSE) {
       ct$assign("fhirviews_entrada", I(textos))
       on.exit(ct$eval("fhirviews_entrada = null;"))
       res <- llamar(sprintf(
-        "JSON.stringify(fhirviews.recursosJSON(fhirviews_entrada, %s))",
-        if (is.null(campo)) "null" else a_json(campo, unbox = TRUE)))
+        "JSON.stringify(fhirviews.recursosJSON(fhirviews_entrada, %s, %s))",
+        if (is.null(campo)) "null" else a_json(campo, unbox = TRUE),
+        if (enteros) "true" else "false"))
       as.character(unlist(res))
     },
     serializar_recursos = function(recursos) {
@@ -108,13 +118,32 @@ motor_v8 <- function() {
       as.character(unlist(llamar(paste0(
         "JSON.stringify(fhirviews.serializarRecursos(fhirviews_entrada))"))))
     },
+    grafo_carga = function(textos) {
+      ct$assign("fhirviews_entrada", I(enc2utf8(textos)))
+      on.exit(ct$eval("fhirviews_entrada = null;"))
+      jsonlite::fromJSON(ct$eval(
+        "JSON.stringify(fhirviews.grafoCarga(fhirviews_entrada))"))
+    },
+    armar_bundle = function(textos, tipo, metodo, urn) {
+      ct$assign("fhirviews_entrada",
+                list(textos = I(enc2utf8(textos)), urn = I(urn)))
+      on.exit(ct$eval("fhirviews_entrada = null;"))
+      texto <- ct$eval(sprintf(
+        "fhirviews.armarBundle(fhirviews_entrada.textos, %s, %s, fhirviews_entrada.urn)",
+        a_json(tipo, unbox = TRUE),
+        if (is.null(metodo)) "null" else a_json(metodo, unbox = TRUE)))
+      Encoding(texto) <- "UTF-8"
+      texto
+    },
     cargar = function(recursos) {
       fuente <- attr(recursos, "fuente")
       if (!is.null(fuente)) {
         # Texto JSON original: V8 lo lee sin pasar por jsonlite::toJSON()
         inicio <- as.integer(ct$eval("fhirviews.tamano()"))
         ct$assign("fhirviews_entrada", I(fuente))
-        ids <- llamar("JSON.stringify(fhirviews.cargarTextos(fhirviews_entrada))")
+        ids <- llamar(sprintf(
+          "JSON.stringify(fhirviews.cargarTextos(fhirviews_entrada, %s))",
+          if (is.null(fuente_alineada(recursos))) "false" else "true"))
         ct$eval("fhirviews_entrada = null;")
         ids <- as.integer(unlist(ids))
         if (length(ids) == length(recursos)) {
@@ -127,6 +156,21 @@ motor_v8 <- function() {
       ids <- llamar("JSON.stringify(fhirviews.cargar(fhirviews_entrada))")
       ct$eval("fhirviews_entrada = null;")
       as.integer(unlist(ids))
+    },
+    cargar_textos = function(textos, tipo) {
+      inicio <- as.integer(ct$eval("fhirviews.tamano()"))
+      ct$assign("fhirviews_entrada", I(enc2utf8(textos)))
+      on.exit(ct$eval("fhirviews_entrada = null;"))
+      res <- tryCatch(
+        jsonlite::fromJSON(ct$eval(sprintf(
+          "JSON.stringify(fhirviews.cargarTipo(fhirviews_entrada, %s))",
+          a_json(tipo, unbox = TRUE)))),
+        error = function(e) NULL)
+      if (is.null(res)) {
+        ct$eval(sprintf("fhirviews.liberar(%d)", inicio))
+        return(NULL)
+      }
+      list(ids = as.integer(res$ids), n = res$n)
     },
     evaluar = function(ids, expresion, variables = NULL, por_nodo = NULL,
                        modo = c("valores", "nodos"), estricto = FALSE) {
@@ -169,6 +213,13 @@ motor_v8 <- function() {
     es_recurso = function(tipo) {
       isTRUE(ct$eval(sprintf("fhirviews.esRecurso(%s)",
                              a_json(tipo, unbox = TRUE))) == "true")
+    },
+    modelo_r4 = function() {
+      ct$eval(paste0(
+        "JSON.stringify({p: fhirpath_r4_model.path2Type,",
+        " t: fhirpath_r4_model.type2Parent,",
+        " c: fhirpath_r4_model.choiceTypePaths,",
+        " o: fhirpath_r4_model.pathsDefinedElsewhere})"))
     },
     validar = function(expresion) {
       llamar(sprintf("JSON.stringify(fhirviews.validar(%s))",

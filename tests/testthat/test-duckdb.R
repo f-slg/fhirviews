@@ -64,3 +64,32 @@ test_that("un fallo restaura las tablas previas y revierte las nuevas", {
   expect_identical(DBI::dbListTables(db), "previa")
   expect_identical(DBI::dbReadTable(db, "previa")$id, "original")
 })
+
+test_that("vista_duckdb carga una vez los recursos de varias vistas", {
+  skip_if_not_installed("duckdb")
+  textos <- c('{"resourceType":"Patient","id":"p1","gender":"female"}',
+              '{"resourceType":"Observation","id":"o1","status":"final"}')
+  bundle <- sprintf(
+    '{"resourceType":"Bundle","entry":[{"resource":%s},{"resource":%s}]}',
+    textos[1], textos[2])
+  vistas <- list(pac = vista_crear("Patient", c(sexo = "gender")),
+                 obs = vista_crear("Observation", c(estado = "status")),
+                 sexo = vista_crear("Patient", c(genero = "gender")))
+  m <- motor_actual()
+  inicio <- m$tamano()
+  cargas <- 0L
+  original <- cargar_recursos_vista
+  local_mocked_bindings(cargar_recursos_vista = function(...) {
+    cargas <<- cargas + 1L
+    original(...)
+  })
+  for (x in list(textos, bundle)) {
+    db <- vista_duckdb(x, vistas)
+    expect_identical(DBI::dbReadTable(db, "pac")$sexo, "female")
+    expect_identical(DBI::dbReadTable(db, "obs")$estado, "final")
+    expect_identical(DBI::dbReadTable(db, "sexo")$genero, "female")
+    DBI::dbDisconnect(db)
+  }
+  expect_identical(cargas, 2L)
+  expect_identical(m$tamano(), inicio)
+})

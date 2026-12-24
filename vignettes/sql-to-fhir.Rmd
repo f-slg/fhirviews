@@ -1,0 +1,257 @@
+---
+title: "From an SQL table to a FHIR server"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{From an SQL table to a FHIR server}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      eval = requireNamespace("DBI", quietly = TRUE) &&
+                        requireNamespace("RSQLite", quietly = TRUE))
+options(fhirviews.language = "en", width = 90)
+```
+
+This guide takes two tables of a database, patients and vaccinations, to a FHIR R4 server. It then
+does the same with laboratory results, where decimals matter. The data are fictitious.
+
+The path is always the same:
+
+1. find out where each column goes: `fhir_mapping_fields()`, `fhir_mapping_codes()`;
+2. write the mapping: `fhir_mapping()`;
+3. review the rows before building: `fhir_mapping_check()`;
+4. build and look at the result: `fhir_from_sql()`, `view_run()`;
+5. upload and check what the server answered: `fhir_upload()`.
+
+```{r}
+library(fhirviews)
+```
+
+## The tables
+
+```{r}
+db <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+DBI::dbWriteTable(db, "patients", data.frame(
+  id = c("p1", "p2", "p3"),
+  sex = c("F", "M", "F"),
+  born = c("1990-05-01", "1985-03-12", "30/07/2001"),
+  family = c("Paredes", "Muñoz", "Vega")))
+DBI::dbWriteTable(db, "vaccinations", data.frame(
+  id = c("v1", "v2", "v3"),
+  patient = c("p1", "p2", "p3"),
+  vaccine = c("INF", "INF", "INF"),
+  given = c(1L, 1L, 0L),
+  day = c("2026-01-14", "2026-01-15", "2026-01-15"),
+  reason = c(NA, NA, "Fever")))
+```
+
+## 1. Where each column goes
+
+`fhir_mapping_fields()` lists the targets of a resource. Start with the required ones. The rows that
+share a `choice` are alternatives: a vaccination needs `occurrenceDateTime` or `occurrenceString`,
+not both.
+
+```{r}
+fhir_mapping_fields("Immunization", required = TRUE)[, c("field", "type", "choice")]
+```
+
+Some fields only accept certain codes. `fhir_mapping_codes()` gives them:
+
+```{r}
+fhir_mapping_codes("Patient", "gender")$code
+fhir_mapping_codes("Immunization", "status")$code
+```
+
+The tables use `F`/`M` and `1`/`0`, so the query has to recode them. SQL is a good place to do it: the
+mapping stays simple and the decision can be read in the query. An empty `given` stays empty, and the
+review below would report it, instead of becoming a vaccine not given.
+
+## 2. Write the mapping
+
+Names are FHIR targets and values are columns. What does not change between rows goes in `constants`.
+`references` turns a key such as `p1` into `Patient/p1`.
+
+```{r}
+patients_sql <- "
+  SELECT id, born, family,
+         CASE sex WHEN 'F' THEN 'female' WHEN 'M' THEN 'male' ELSE 'unknown' END AS gender
+  FROM patients"
+
+patients_map <- fhir_mapping("Patient", c(
+  id = "id", gender = "gender", birthDate = "born", "name[0].family" = "family"))
+
+vaccinations_sql <- "
+  SELECT id, patient, vaccine, day, reason,
+         CASE given WHEN 1 THEN 'completed' WHEN 0 THEN 'not-done' END AS status
+  FROM vaccinations"
+
+vaccinations_map <- fhir_mapping("Immunization", c(
+    id = "id", status = "status", "patient.reference" = "patient",
+    "vaccineCode.coding[0].code" = "vaccine", occurrenceDateTime = "day",
+    "statusReason.text" = "reason"),
+  constants = list(
+    "vaccineCode.coding[0].system" = "https://example.org/fhir/CodeSystem/vaccines"),
+  references = c("patient.reference" = "Patient"))
+```
+
+A code means nothing without its `system`. Here it is a fictitious address; use the one of your own
+catalog, or CVX, SNOMED CT or ATC if your data have those codes.
+
+## 3. Review the rows
+
+`fhir_from_table()` stops at the first problem. `fhir_mapping_check()` goes through the whole table and
+returns the first problem of each row:
+
+```{r}
+patients <- DBI::dbGetQuery(db, patients_sql)
+fhir_mapping_check(patients, patients_map)
+```
+
+One date is written as day/month/year. fhirviews does not guess, because `03/07/2001` could be March
+or July. Whoever knows the data decides, in this case in R:
+
+```{r}
+other <- grepl("/", patients$born)
+patients$born[other] <- format(as.Date(patients$born[other], "%d/%m/%Y"))
+fhir_mapping_check(patients, patients_map)
+```
+
+No rows: the table is ready.
+
+## 4. Build and look at the result
+
+```{r}
+patient_resources <- fhir_from_table(patients, patients_map)
+vaccination_resources <- fhir_from_sql(db, vaccinations_sql, vaccinations_map)
+resources <- c(patient_resources, vaccination_resources)
+resources
+```
+
+A view turns the resources back into a table, a quick way to check that everything is in its place:
+
+```{r}
+view_run(resources, view_create("Immunization", c(
+  patient = "patient.getReferenceKey(Patient)", status = "status",
+  day = "occurrence.ofType(dateTime)", vaccine = "vaccineCode.coding.first().code",
+  reason = "statusReason.text")))
+```
+
+`fhir_write()` saves them. NDJSON has one resource per line and is the format of bulk loads:
+
+```{r}
+file <- tempfile(fileext = ".ndjson")
+fhir_write(resources, file)
+readLines(file, n = 1)
+```
+
+## 5. Upload to the server
+
+The checks of the package use the base definitions of FHIR R4. If your country or institution has its
+own profiles, ask the server, which knows them, before uploading. Try one resource of each type
+first:
+
+```{r, eval = FALSE}
+con <- fhir_connect("http://localhost:8080/fhir")
+fhir_validate(con, patient_resources[1])
+fhir_validate(con, vaccination_resources[1])
+```
+
+`fhir_upload()` sends patients first, because the vaccinations refer to them, and returns one row per
+resource:
+
+```{r, eval = FALSE}
+result <- fhir_upload(con, resources)
+result[!result$ok, c("type", "id", "status", "message")]
+fhir_count(con, "Immunization", patient = "p1")
+```
+
+By default each resource keeps its `id` (`method = "PUT"`), so running the upload again replaces the
+resources and does not create duplicates. It also **replaces** what others may have changed on the
+server, and a server shared with other systems may already use an id such as `p1` for another person:
+add a prefix of your own or let the server assign the ids with `method = "POST"`.
+
+To correct one resource later, read it and send its version. If someone changed it in the meantime,
+the server rejects the update instead of losing that change:
+
+```{r, eval = FALSE}
+vaccination <- fhir_read(con, "Immunization", "v3")
+vaccination$statusReason$text <- "Fever of 38.5"
+fhir_update(con, vaccination, version = vaccination$meta$versionId)
+```
+
+## Second case: laboratory results
+
+A result of `7.10` says that it was measured with two decimals. An R number loses that zero, so the
+query has to give the value as text. The code comes from LOINC and the unit from UCUM.
+
+```{r}
+DBI::dbWriteTable(db, "results", data.frame(
+  id = c("r1", "r2"), patient = c("p1", "p2"), glucose = c(7.1, 5.25),
+  taken = c("2026-01-14T08:30:00-05:00", "2026-01-15T09:00:00-05:00")))
+
+results_sql <- "
+  SELECT id, patient, taken, printf('%.2f', glucose) AS glucose
+  FROM results WHERE patient = ?"
+
+results_map <- fhir_mapping("Observation", c(
+    id = "id", "subject.reference" = "patient", effectiveDateTime = "taken",
+    "valueQuantity.value" = "glucose"),
+  constants = list(
+    status = "final",
+    "code.coding[0].system" = "http://loinc.org",
+    "code.coding[0].code" = "14749-6",
+    "code.text" = "Glucose [Moles/volume] in Serum or Plasma",
+    "valueQuantity.unit" = "mmol/L",
+    "valueQuantity.system" = "http://unitsofmeasure.org",
+    "valueQuantity.code" = "mmol/L"),
+  references = c("subject.reference" = "Patient"))
+
+fhir_write(fhir_from_sql(db, results_sql, results_map, params = list("p1")), file)
+readLines(file)
+```
+
+`printf()` is from SQLite. In other databases use `CAST(glucose AS VARCHAR)` on a `DECIMAL` column. The
+`?` is a parameter: never paste values into the text of a query.
+
+## Many rows
+
+`fhir_from_sql_batches()` reads the query in parts and does not hold all the resources in memory. It can
+write them to a file or give each batch to a function, for example to upload it:
+
+```{r}
+fhir_from_sql_batches(db, vaccinations_sql, vaccinations_map, file = file,
+                      batch_size = 2)
+```
+
+```{r, eval = FALSE}
+failed <- list()
+fhir_from_sql_batches(db, vaccinations_sql, vaccinations_map, batch_size = 5000,
+  callback = function(resources, batch) {
+    result <- fhir_upload(con, resources, progress = FALSE)
+    failed[[batch]] <<- result[!result$ok, ]
+  })
+do.call(rbind, failed)
+```
+
+Upload the patients first: each batch only knows its own resources. If the upload is slow, try
+`fhir_upload(type = "transaction")`: some servers save the resources of a batch one by one and those of a
+transaction together. In exchange, one bad resource rejects its whole group.
+
+## Frequent problems
+
+| What happens | What to do |
+|---|---|
+| "The text is not in UTF-8" | Set the encoding when connecting, or convert the column: `iconv(x, "latin1", "UTF-8")`. |
+| `7.10` becomes `7.1` | Give the value as text from SQL. |
+| "Such a large number is not exact in R" | Give it as text. R numbers are exact only up to about 15 digits. |
+| Fields with a long key (`BIGINT`) | `CAST(id AS VARCHAR)` |
+| A patient has several rows | Group first: one row per resource, with list columns for repeated values. |
+| The hour has no time zone | FHIR requires it when there is a time: add it, such as `-05:00`, or give only the date. |
+| The server rejects a reference | The other resource is not there yet: upload both in the same call. |
+
+```{r, include = FALSE}
+DBI::dbDisconnect(db)
+unlink(file)
+```

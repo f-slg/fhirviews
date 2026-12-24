@@ -18,7 +18,9 @@
 #' | `fhir_componente_rust()` | [fhir_rust_component()] |
 #' | `fhir_conectar()` | [fhir_connect()] |
 #' | `fhir_conexion_activa()` | [fhir_active_connection()] |
+#' | `fhir_contar()` | [fhir_count()] |
 #' | `fhir_crear()` | [fhir_create()] |
+#' | `fhir_crear_bundle()` | [fhir_bundle()] |
 #' | `fhir_desconectar()` | [fhir_disconnect()] |
 #' | `fhir_desde_sql()` | [fhir_from_sql()] |
 #' | `fhir_desde_tabla()` | [fhir_from_table()] |
@@ -29,11 +31,18 @@
 #' | `fhir_exportar()` | [fhir_export()] |
 #' | `fhir_exportar_cancelar()` | [fhir_export_cancel()] |
 #' | `fhir_exportar_estado()` | [fhir_export_status()] |
+#' | `fhir_historial()` | [fhir_history()] |
 #' | `fhir_leer()` | [fhir_read()] |
 #' | `fhir_mapa()` | [fhir_mapping()] |
+#' | `fhir_mapa_campos()` | [fhir_mapping_fields()] |
+#' | `fhir_mapa_codigos()` | [fhir_mapping_codes()] |
+#' | `fhir_mapa_recursos()` | [fhir_mapping_resources()] |
+#' | `fhir_mapa_revisar()` | [fhir_mapping_check()] |
+#' | `fhir_parchar()` | [fhir_patch()] |
 #' | `fhir_peticion()` | [fhir_send_request()] |
 #' | `fhir_recursos()` | [fhir_resources()] |
 #' | `fhir_smart_configuracion()` | [fhir_smart_configuration()] |
+#' | `fhir_subir()` | [fhir_upload()] |
 #' | `fhir_tabla()` | [fhir_table()] |
 #' | `fhir_validar()` | [fhir_validate()] |
 #' | `fhir_vista()` | [fhir_view()] |
@@ -101,7 +110,7 @@
 #' @param nivel Same as `level` in the English function.
 #' @param grupo Same as `group` in the English function.
 #' @param tipos Same as `types` in the English function.
-#' @param desde Same as `since` in [fhir_export()] and `from` in [view_sql()].
+#' @param desde Same as `since` in [fhir_export()] and [fhir_history()], and `from` in [view_sql()].
 #' @param filtros Same as `type_filters` in the English function.
 #' @param carpeta Same as `dir` in the English function.
 #' @param esperar Same as `wait` in the English function.
@@ -119,6 +128,7 @@
 #' @param cuerpo Same as `body` in the English function.
 #' @param tipo Same as `type` in the English function.
 #' @param max_caracteres Same as `max_chars` in the English function.
+#' @param parche Same as `patch` in the English function.
 #' @param perfil Same as `profile` in the English function.
 #' @param vista Same as `view` in the English function.
 #' @param sistema Same as `system` in the English function.
@@ -153,8 +163,13 @@
 #' @param estricto Same as `strict` in the English function.
 #' @param expresion Same as `expression` in the English function.
 #' @param variables Same argument as in the English function.
+#' @param si_no_existe Same as `if_none_exist` in the English function.
 #' @param simplificar Same as `simplify` in the English function.
 #' @param bonito Same as `pretty` in the English function.
+#' @param profundidad Same as `depth` in the English function.
+#' @param obligatorios Same as `required` in the English function.
+#' @param campo Same as `field` in the English function.
+#' @param max_errores Same as `max_errors` in the English function.
 #'
 #' @return The same as the equivalent English function, with Spanish column names.
 #' @examples

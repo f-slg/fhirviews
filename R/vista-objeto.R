@@ -5,7 +5,7 @@ vista_leer <- function(x, validar = TRUE) {
     v <- x
   } else if (is.character(x) && length(x) == 1L) {
     if (!grepl("^\\s*[[{]", x) && file.exists(x)) {
-      x <- paste(readLines(x, encoding = "UTF-8", warn = FALSE),
+      x <- paste(leer_lineas(x),
                  collapse = "\n")
     }
     v <- parsear_json(x)

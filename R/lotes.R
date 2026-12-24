@@ -69,11 +69,15 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
                             function() fallar("esquema", nombre, "tipo_incompatible",
                                                contrato[[nombre]]$type))
   }
+  m <- motor_actual()
+  inicio <- m$tamano()
+  on.exit(m$liberar(inicio), add = TRUE)
   leer_archivo <- function(archivo) {
     con <- paso(if (grepl("\\.gz$", archivo, ignore.case = TRUE)) {
       gzfile(archivo, open = "rt")
     } else file(archivo, open = "rt"), "lectura")
     on.exit(paso(close(con), "lectura"))
+    leidas <- 0
     repeat {
       bloque <<- totales$bloques + 1
       # Marcar como UTF-8 en lugar de convertir en la conexión: la conversión
@@ -81,20 +85,32 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
       lineas <- paso(readLines(con, n = tamano_lote, warn = FALSE,
                                encoding = "UTF-8"), "lectura")
       if (!length(lineas)) break
+      paso(comprobar_utf8(lineas, archivo, leidas), "lectura")
+      if (leidas == 0) lineas[1L] <- quitar_bom(lineas[1L])
+      leidas <- leidas + length(lineas)
       lineas <- lineas[nzchar(trimws(lineas))]
       if (!length(lineas)) next
-      recursos <- paso(recursos_ndjson(lineas), "lectura")
-      if (estricto && !numeros_finitos_lote(recursos)) {
-        fallar("lectura", motivo = "numero_no_finito")
+      # Lectura directa en el motor; si no es posible (errores, numeros no
+      # finitos), la lectura en R da el mismo error de siempre
+      cargados <- paso(cargar_textos_vista(lineas, vista$resource, m), "lectura")
+      recursos <- NULL
+      if (is.null(cargados)) {
+        recursos <- paso(recursos_ndjson(lineas), "lectura")
+        if (estricto && !numeros_finitos_lote(recursos)) {
+          fallar("lectura", motivo = "numero_no_finito")
+        }
       }
+      n_recursos <- if (is.null(cargados)) length(recursos) else cargados$n
       tabla <- paso(ejecutar_vista(recursos, vista, validar = FALSE,
-                                   convertir = convertir), "evaluacion")
+                                   convertir = convertir, cargados = cargados),
+                    "evaluacion")
+      m$liberar(inicio)
       if (estricto && !identical(names(tabla), unname(columnas_vista(vista)))) fallar("esquema")
       paso(procesar(tabla, bloque), "procesar")
       totales$bloques <<- bloque
-      totales$recursos <<- totales$recursos + length(recursos)
+      totales$recursos <<- totales$recursos + n_recursos
       totales$filas <<- totales$filas + nrow(tabla)
-      rm(recursos, tabla, lineas)
+      rm(recursos, cargados, tabla, lineas)
     }
   }
   for (i in seq_along(archivos)) {

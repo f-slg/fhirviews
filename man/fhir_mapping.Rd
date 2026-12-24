@@ -18,8 +18,8 @@ fhir_from_table(data, mapping, component = NULL)
 fhir_from_sql(con_db, sql, mapping, params = NULL, component = NULL)
 }
 \arguments{
-\item{resource}{FHIR type: \code{"Patient"}, \code{"Observation"}, \code{"Encounter"}, \code{"Condition"},
-\code{"Immunization"}, \code{"Specimen"} or \code{"DiagnosticReport"}.}
+\item{resource}{FHIR R4 resource type, for example \code{"Patient"} or \code{"MedicationRequest"}.
+\code{\link[=fhir_mapping_resources]{fhir_mapping_resources()}} lists all of them.}
 
 \item{fields}{Character vector with FHIR targets as names and source columns as values.}
 
@@ -56,9 +56,9 @@ query runs as it is received. \code{fhir_from_sql()} brings the full result to m
 }
 \description{
 Defines an explicit mapping from columns to FHIR targets and builds one resource per
-row. Supports \code{Patient}, \code{Observation}, \code{Encounter}, \code{Condition}, \code{Immunization},
-\code{Specimen} and \code{DiagnosticReport}. It does not try to invert a \code{ViewDefinition}, which
-may have lost data.
+row. Supports the resource types of FHIR R4 except \code{Bundle}, \code{Parameters} and \code{Binary}; see
+\code{\link[=fhir_mapping_resources]{fhir_mapping_resources()}} for the list and how much each one has been tested. It does not try
+to invert a \code{ViewDefinition}, which may have lost data.
 }
 \details{
 Targets use the JSON names of FHIR, dots and zero-based indices: \verb{name[0].family},
@@ -90,9 +90,19 @@ subject may also be an environmental source. \code{DiagnosticReport} requires \c
 \code{code}, supports multiple \code{result} references to \code{Observation} and \code{specimen} references to
 \code{Specimen}, and requires \code{link} in each \code{media}.
 
+A contained resource is declared with its type in \code{constants}, for example
+\code{"contained[0].resourceType" = "Medication"}. Its fields are then mapped as
+\code{"contained[0].id"} or \code{"contained[0].code.text"}, and a reference such as
+\code{medicationReference.reference} points to it with \code{"#"} and its id. Each contained resource
+needs an id, unique in the row, and a reference that uses it. A contained resource without
+values in a row is dropped. Rows with contained resources are always checked in R, also when
+\code{component} is given.
+
 Decimal targets accept numbers or JSON numeric text. Text keeps the scale (\code{"1.00"} is
 written as the JSON number \code{1.00}). To keep a \code{DECIMAL(p,s)} of SQL, extract it as text in
-the query; once it is converted to an R number its zeros cannot be recovered. \code{Date} is
+the query; once it is converted to an R number its zeros cannot be recovered. R
+numbers are written with 15 significant digits; whole numbers are exact up to 2^53 and larger
+ones that are not exact give an error, so pass them as text too. \code{Date} is
 accepted as \code{date} or \code{dateTime}, keeping the date precision; \code{POSIXct}/\code{POSIXlt} are
 converted to UTC. Identifiers also accept safe integers, converted to text; for BIGINT use a
 CAST to text in SQL. Other text targets do not accept implicit conversions.
@@ -105,4 +115,15 @@ data <- data.frame(patient_id = "p1", sex = "female",
                    family = "Paredes", given = "Ana")
 resources <- fhir_from_table(data, mapping)
 view_fhirpath(resources, "name.given")
+
+# A prescription with the medication inside (contained)
+prescription <- fhir_mapping("MedicationRequest", c(
+  id = "id", "subject.reference" = "patient",
+  "contained[0].id" = "drug_id", "contained[0].code.text" = "drug",
+  "medicationReference.reference" = "drug_ref"),
+  constants = list(status = "active", intent = "order",
+                   "contained[0].resourceType" = "Medication"),
+  references = c("subject.reference" = "Patient"))
+fhir_from_table(data.frame(id = "r1", patient = "p1", drug_id = "med1",
+                           drug = "Amoxicillin 500 mg", drug_ref = "#med1"), prescription)
 }

@@ -433,3 +433,62 @@ test_that("la validacion por bloques acepta gzip y detecta errores tardios", {
   expect_error(validar_archivo_exportacion(archivo, "Patient"),
                class = "fhirviews_error_exportacion")
 })
+
+test_that("descargar_archivo renueva el token OAuth una vez ante HTTP 401", {
+  renovar_llamadas <- logical()
+  local_mocked_bindings(token_acceso = function(con, renovar = FALSE) {
+    renovar_llamadas <<- c(renovar_llamadas, renovar)
+    if (renovar) "token-nuevo" else "token-caducado"
+  })
+  intentos <- 0L
+  p <- simular(function(req, ruta) {
+    intentos <<- intentos + 1L
+    auth <- httr2::req_get_headers(req, "reveal")$Authorization
+    if (identical(auth, "Bearer token-caducado")) {
+      return(respuesta_fhir(oo("token expirado"), 401L))
+    }
+    ndjson(paciente("p1"))
+  })
+  con <- con_simulada()
+  con$auth <- list(tipo = "cliente", id = "c1")
+  archivo <- withr_tempfile(".ndjson")
+  descargar_archivo(con, paste0(base, "/archivos/p.ndjson"), archivo,
+                    con_token = TRUE, tipo = "Patient", conteo = 1L)
+  expect_identical(intentos, 2L)
+  expect_identical(renovar_llamadas, c(FALSE, TRUE))
+  expect_identical(fhir_recursos(archivo)[[1]]$id, "p1")
+})
+
+test_that("la direccion de estado recibe el token solo en el mismo origen", {
+  consultar <- function(url, ...) {
+    p <- simular(function(req, ruta) {
+      if (grepl("\\$export", ruta)) {
+        return(respuesta_fhir(NULL, 202L, list(`Content-Location` = url)))
+      }
+      respuesta_fhir(NULL, 202L)
+    })
+    x <- fhir_exportar(con_simulada(cabeceras = list(`X-Clave` = "k"), ...),
+                       "sistema", esperar = FALSE)
+    fhir_exportar_cancelar(fhir_exportar_estado(x))
+    lapply(p$lista[2:3], function(req) names(httr2::req_get_headers(req, "reveal")))
+  }
+  for (h in consultar("https://fhir.test/bulkstatus/1", token = "t")) {
+    expect_true(all(c("Authorization", "X-Clave") %in% h))
+  }
+  for (url in c("https://otro.test/bulkstatus/1", "http://fhir.test/estado/1",
+                "https://fhir.test:8443/estado/1")) {
+    for (h in consultar(url, token = "t")) {
+      expect_false(any(c("Authorization", "X-Clave") %in% h))
+    }
+  }
+  local_mocked_bindings(token_acceso = function(con, renovar = FALSE) "oauth")
+  con <- con_simulada()
+  con$auth <- list(tipo = "cliente", id = "c1")
+  p <- simular(function(req, ruta) respuesta_fhir(NULL, 202L))
+  peticion_json(con, "GET", "https://fhir.test/bulkstatus/1", por_origen = TRUE)
+  peticion_json(con, "GET", "https://fhir.test/bulkstatus/1")
+  con_token <- vapply(p$lista, function(req) {
+    "Authorization" %in% names(httr2::req_get_headers(req, "reveal"))
+  }, logical(1))
+  expect_identical(con_token, c(TRUE, FALSE))
+})

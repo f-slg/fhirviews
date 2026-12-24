@@ -51,8 +51,9 @@ proceso_componente_rust <- function(componente, argumentos, carpeta) {
   r
 }
 
-plan_componente_rust <- function() {
-  if (!is.null(.fhirviews$plan_rust)) return(.fhirviews$plan_rust)
+# Un plan por tipo de recurso: el de todos los tipos seria innecesariamente grande
+plan_componente_rust <- function(recurso) {
+  if (!is.null(.fhirviews$plan_rust[[recurso]])) return(.fhirviews$plan_rust[[recurso]])
   esquema <- esquema_mapeo()
   registros <- new.env(parent = emptyenv())
   compilar <- function(ctx) {
@@ -85,15 +86,13 @@ plan_componente_rust <- function() {
     assign(clave, list(clave = clave, grupos = grupos, campos = campos), registros)
     clave
   }
-  recursos <- unlist(esquema$recursos)
-  raices <- stats::setNames(lapply(recursos, function(t)
-    compilar(list(tipo = t, prefijo = ""))), recursos)
+  raices <- stats::setNames(list(compilar(list(tipo = recurso, prefijo = ""))), recurso)
   archivo <- system.file("schema", "mapeo-r4.json", package = "fhirviews", mustWork = TRUE)
   plan <- list(contrato = "fhirviews-r4-validator/1", version_fhir = "4.0.1",
     esquema_id = unname(as.character(tools::md5sum(archivo))), raices = raices,
     recursos_r4 = esquema$recursos_r4,
     nodos = lapply(sort(ls(registros)), function(k) get(k, registros, inherits = FALSE)))
-  .fhirviews$plan_rust <- plan
+  .fhirviews$plan_rust[[recurso]] <- plan
   plan
 }
 
@@ -112,7 +111,7 @@ validar_con_componente <- function(recursos, textos, componente, validar_r) {
       }
       componente$cache$huella <- huella
     }
-    plan <- plan_componente_rust()
+    plan <- plan_componente_rust(recursos[[1L]]$resourceType)
     archivo_plan <- file.path(carpeta, "plan.json")
     entrada <- file.path(carpeta, "entrada.ndjson")
     jsonlite::write_json(plan, archivo_plan, auto_unbox = TRUE, null = "null")
@@ -147,11 +146,12 @@ validar_con_componente <- function(recursos, textos, componente, validar_r) {
 }
 
 construir_con_componente <- function(datos, mapa, componente) {
+  prep <- preparar_construccion_mapeo(datos, mapa)
   recursos <- vector("list", nrow(datos))
   error_primitivo <- NULL
   completadas <- 0L
   for (i in seq_len(nrow(datos))) {
-    r <- tryCatch(construir_fila_mapeada(datos, mapa, i), error = identity)
+    r <- tryCatch(construir_fila_preparada(prep, i), error = identity)
     if (inherits(r, "error")) { error_primitivo <- r; break }
     recursos[[i]] <- r
     completadas <- i
@@ -159,11 +159,10 @@ construir_con_componente <- function(datos, mapa, componente) {
   recursos <- recursos[seq_len(completadas)]
   textos <- if (completadas) motor_actual()$serializar_recursos(recursos) else character()
   validar_r <- function(filas) {
-    for (i in filas) validar_recurso_mapeado(recursos[[i]],
-      list(tipo = mapa$recurso, prefijo = ""), i)
+    for (i in filas) validar_recurso_mapeado(recursos[[i]], mapa$recurso, i)
     invisible(NULL)
   }
   if (completadas) validar_con_componente(recursos, textos, componente, validar_r)
   if (!is.null(error_primitivo)) stop(error_primitivo)
-  finalizar_recursos_mapeados(recursos, textos)
+  finalizar_recursos_mapeados(recursos, textos, mapa = mapa)
 }

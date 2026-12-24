@@ -31,7 +31,7 @@ test_that("los mapeos rechazan destinos inexistentes o ambiguos", {
   malo("Patient", c(id = "id", "name.family" = "a"))
   malo("Patient", c(id = "id", "gender[0]" = "s"))
   malo("Patient", c(id = "id", "name[0]" = "n"))
-  malo("Patient", c(id = "id", "contained[0].id" = "n"))
+  malo("Patient", c(id = "id", "contained[0].id" = "n")) # sin tipo declarado
   malo("Patient", c(id = "id", "name[].family" = "n"))
   malo("Patient", c(id = "id", "name[0].given[]" = "a", "name[0].given[0]" = "b"))
   malo("Patient", c(id = "id", "name[0].given[0]" = "a", "name[00].given[00]" = "b"))
@@ -200,8 +200,58 @@ test_that("las referencias comprueban destinos R4 declarados y literales", {
     "Practitioner/pr1")
 })
 
+test_that("constructor R conserva tipos exactos de enteros, decimales y constantes", {
+  m_int <- fhir_mapa("Patient", c(id = "id", multipleBirthInteger = "n"))
+  r_int <- fhir_desde_tabla(data.frame(id = c("p1", "p2"), n = c(2, -2147483648)), m_int)
+  expect_identical(r_int[[1]]$multipleBirthInteger, 2L)
+  expect_identical(r_int[[2]]$multipleBirthInteger, -2147483648)
+  expect_identical(r_int, fhir_recursos(attr(r_int, "fuente")))
+
+  m_dec <- fhir_mapa("Observation", c(id = "id", "valueQuantity.value" = "v"),
+                     constantes = list(status = "final", "code.text" = "Medicion"))
+  r_dec <- fhir_desde_tabla(data.frame(id = c("o1", "o2", "o3"),
+                                       v = c("5", "5.00", "2147483648")), m_dec)
+  expect_identical(r_dec[[1]]$valueQuantity$value, 5L)
+  expect_identical(r_dec[[2]]$valueQuantity$value, 5)
+  expect_identical(r_dec[[3]]$valueQuantity$value, 2147483648)
+  expect_identical(r_dec, fhir_recursos(attr(r_dec, "fuente")))
+})
+
+test_that("una URL con salto de linea conserva la comprobacion de tipo", {
+  m <- fhir_mapa("Observation", c(id = "id", "subject.reference" = "ref",
+                                  "subject.type" = "tipo"),
+                 constantes = list(status = "final", "code.text" = "Prueba"))
+  d <- data.frame(id = "o1", ref = "https://ejemplo.invalid/a\nb/Patient/p1",
+                  tipo = "Group")
+  expect_error(fhir_desde_tabla(d, m), class = "fhirviews_error_mapeo")
+  d$tipo <- "Patient"
+  expect_length(fhir_desde_tabla(d, m), 1L)
+})
+
 test_that("un id ausente no se confunde con identifier", {
   mapa <- fhir_mapa("Patient", c(id = "id", "identifier[0].value" = "doc"))
   expect_error(fhir_desde_tabla(data.frame(id = NA_character_, doc = "1"), mapa),
                class = "fhirviews_error_mapeo")
+  con <- structure(list(url = "http://localhost/fhir"), class = "fhir_conexion")
+  sin_id <- list(resourceType = "Patient", identifier = list(list(value = "1")))
+  expect_error(fhir_borrar(con, sin_id), class = "fhirviews_error")
+  expect_error(fhir_actualizar(con, sin_id), "id", class = "fhirviews_error")
+})
+
+test_that("un destino dentro de un campo primitivo se rechaza", {
+  expect_error(fhir_mapa("Patient", c(id = "id", "gender.nada" = "x")),
+               class = "fhirviews_error_mapeo")
+})
+
+test_that("un id repetido o ausente indica su fila", {
+  mapa <- fhir_mapa("Patient", c(id = "id"))
+  e <- expect_error(fhir_desde_tabla(data.frame(id = c("a", "b", "a")), mapa),
+                    class = "fhirviews_error_mapeo")
+  expect_identical(e$fila, 3L)
+})
+
+test_that("las fracciones de segundo se redondean", {
+  t <- as.POSIXct("2025-01-02 10:00:00", tz = "UTC") + c(0, 0.29, 0.999999)
+  expect_identical(texto_instante(t),
+                   paste0("2025-01-02T10:00:", c("00.000000", "00.290000", "00.999999"), "Z"))
 })

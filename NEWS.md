@@ -1,3 +1,65 @@
+# fhirviews (development version)
+
+* New vignette `vignette("sql-to-fhir")`, a complete case from the tables of a database to a FHIR
+  server, also in Spanish on the website.
+* Files and tables that are not in UTF-8 give a clear error with the line or the row (class
+  `fhirviews_error_codificacion` for files). Before, a table with undeclared Latin-1 text could
+  build resources with damaged accents.
+* UTF-8 files with a byte order mark, common on Windows, are read in any locale and also by
+  `view_run_batches()` with `strict = TRUE`.
+* Whole numbers of 16 digits are written exactly in decimal fields. Larger numbers that R cannot
+  hold exactly give an error instead of being rounded.
+* A contained resource must be used by a real reference; a free text that starts with `#` no longer
+  counts as one.
+* `fhir_from_sql_batches()` accepts an empty list in `params`.
+* `c()` keeps the original decimals (`91.50`) also when some of the resources were created as R lists.
+* Tested with two more servers, Microsoft FHIR Server and Blaze:
+    * `fhir_read()`, `fhir_delete()`, `fhir_patch()`, `fhir_history()` and `fhir_get_everything()`
+      accept the full address of a resource on the server of the connection, which many servers give
+      in `Location`. Addresses of other servers are rejected before sending anything.
+    * `fhir_upload()` returns `location` without the address of the server, whatever the server.
+    * `fhir_search()` no longer returns the notices of the server (`search.mode` `outcome`) as if they
+      were results. If they are more than informative there is a warning, for example when the server
+      ignores a parameter.
+    * `fhir_history()` leaves the resource of deletions empty also in servers that send one.
+    * The errors 405 and 501 explain that the server may not support the operation.
+* New functions to prepare a mapping. `fhir_mapping_fields()` lists the targets of a resource type
+  with their type, cardinality, references and value set. `fhir_mapping_codes()` lists the codes of
+  a field with a required binding. `fhir_mapping_check()` reviews a table and returns the rows with
+  problems instead of stopping at the first one.
+* New `fhir_upload()` sends resources, or an NDJSON file, to a server in batches or transactions and
+  returns one row per resource with its status, location and message. Referenced resources go first.
+* New `fhir_bundle()` builds a transaction, batch or collection Bundle. With `method = "POST"`,
+  references between its resources become temporary `urn:uuid` addresses that the server resolves.
+* New `fhir_history()` lists the versions of a resource, a type or the whole server, including
+  deletions. The resources can be passed to `view_run()`.
+* New `fhir_patch()` changes part of a resource with JSON Patch, with the same `version` check as
+  `fhir_update()`. New `fhir_count()` counts the matches of a search without downloading them.
+* `fhir_create()` and `fhir_update()` accept a collection with a single resource, such as
+  `resources[1]`, and send its original JSON, with decimals such as `91.50`.
+* Dates with fractions of a second are rounded to microseconds instead of truncated.
+* New `fhir_from_sql_batches()` builds resources from an SQL query in batches and delivers them to a
+  function or writes them as NDJSON, without holding all of them in memory.
+* `fhir_update()` gains `version`, which sends `If-Match` so as not to overwrite the changes of
+  others (error class `fhirviews_error_version`). `fhir_create()` gains `if_none_exist` for
+  conditional creates.
+* `fhir_from_table()` is faster: the mapping and the validation rules are prepared once per call.
+  `view_run()` with files or JSON text and `view_run_batches()` read the resources only once.
+* A subset such as `resources[1:10]` keeps the original decimals (`91.50`), also with Bundles, JSON
+  arrays and `fhir_search()`.
+* `view_run_duckdb()` closes its connection and deletes its temporary file when the query fails.
+* Bulk Data downloads renew the SMART on FHIR token once if the server answers 401. Status requests
+  send the token to addresses outside the base path, only within the same scheme, host and port.
+* `fhir_mapping()` builds 143 resource types of FHIR R4 instead of seven: all except `Bundle`,
+  `Parameters` and `Binary`. The new `fhir_mapping_resources()` (`fhir_mapa_recursos()`) lists them
+  and tells how much each one has been tested.
+* Mappings support contained resources, for example a prescription with its medication
+  inside: `"contained[0].resourceType" = "Medication"` in the constants and `"#id"` in the
+  reference.
+* New SQL examples for medications, allergies, procedures, service requests, practitioners,
+  organizations and locations, checked against the base profiles on a HAPI FHIR server.
+* The tests rebuild official HL7 examples of 135 resource types and compare the JSON exactly.
+
 # fhirviews 0.6.0
 
 * Every function now has an English name, with English arguments, results and

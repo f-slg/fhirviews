@@ -1,0 +1,41 @@
+# Recorrido de lectura y escritura sin supuestos de un servidor concreto.
+# Uso, desde la raiz del paquete: Rscript data-raw/ciclo-servidor.R http://localhost:8080/fhir
+# Solo para servidores de prueba propios: crea recursos ficticios y no los borra todos.
+# El 24-dic-2026: HAPI 8.12.0, Microsoft FHIR Server 5.3.53 y Blaze 1.14.0 (este ultimo no
+# ofrece PATCH ni $validate).
+u <- commandArgs(TRUE)[1]; pkgload::load_all(".",quiet=TRUE); options(fhirviews.language="en",width=150)
+n <- 0; ver <- function(nm,e) { r <- tryCatch(withCallingHandlers(e,warning=function(w){cat("   aviso:",conditionMessage(w),"\n");invokeRestart("muffleWarning")}),error=function(x) {cat("   ",gsub("\n"," ",substr(conditionMessage(x),1,330)),"\n");"ERROR"}); cat(if(identical(r,"ERROR")) "FALLO " else if (isFALSE(all(as.logical(r)))||anyNA(as.logical(r))) "DISTINTO " else "ok ", nm, "\n") }
+con <- fhir_connect(u); m <- paste0("fv",as.integer(Sys.time())); s <- "https://example.org/id"
+pac <- function(i) list(resourceType="Patient",id=paste0(m,"-p",i),gender="female",identifier=list(list(system=s,value=paste0(m,"-",i))),name=list(list(family=m)))
+obs <- function(i) sprintf('{"resourceType":"Observation","id":"%s-o%s","status":"final","code":{"text":"Peso"},"subject":{"reference":"Patient/%s-p%s"},"valueQuantity":{"value":91.50,"unit":"kg"}}',m,i,m,i)
+R <- c(fhir_resources(c(obs(1),obs(2))),fhir_resources(list(pac(1),pac(2))))
+ver("subir batch PUT", {r <- fhir_upload(con,R,progress=FALSE); print(r); r$ok})
+ver("repetir", fhir_upload(con,R,progress=FALSE)$ok)
+ver("leer por location", fhir_read(con,r$location[3])$id==paste0(m,"-p1"))
+ver("decimales", grepl("91.50",attr(fhir_read(con,"Observation",paste0(m,"-o1"),as_resources=TRUE),"fuente"),fixed=TRUE))
+ver("transaccion PUT", fhir_upload(con,R,type="transaction",progress=FALSE)$ok)
+ver("transaccion POST", {r <<- fhir_upload(con,R[c(1,3)],type="transaction",method="POST",progress=FALSE); print(r$location); c(r$ok, identical(fhir_read(con,r$location[1])$subject$reference, sub("/_history.*","",r$location[2])))})
+ver("buscar", {x <- fhir_search(con,"Patient",family=m,progress=FALSE); length(x)>=2})
+ver("paginar", {x <- fhir_search(con,"Patient",family=m,`_count`=1,progress=FALSE); print(length(x)); length(x)==3})
+ver("count enorme", {x <- fhir_search(con,"Patient",family=m,`_count`=100000,progress=FALSE); length(x)==3})
+ver("parametro desconocido", {x <- fhir_search(con,"Patient",family=m,inventado="1",progress=FALSE); length(x)==3})
+ver("include", {x <- fhir_search(con,"Observation",subject=paste0("Patient/",m,"-p1"),`_include`="Observation:subject",progress=FALSE); print(x); length(x)==2})
+ver("contar", {x <- fhir_count(con,"Patient",family=m); print(x); x==3})
+p <- fhir_read(con,"Patient",paste0(m,"-p2"))
+ver("actualizar con version", {p$birthDate <- "1990-01-01"; qq <- fhir_update(con,p,version=TRUE); qq$birthDate=="1990-01-01"})
+ver("version vieja rechazada", inherits(tryCatch(fhir_update(con,p,version=TRUE),error=identity),"fhirviews_error_version"))
+ver("leer version", is.null(fhir_read(con,"Patient",p$id,version=p$meta$versionId)$birthDate))
+ver("crear", {n1 <<- fhir_create(con,pac(9)); is.character(n1$id)})
+cond <- list(identifier=paste0(s,"|",m,"-9"))
+ver("condicional", identical(attr(fhir_create(con,pac(9),if_none_exist=cond),"created"),FALSE))
+ver("parche", fhir_patch(con,"Patient",n1$id,patch=list(list(op="replace",path="/gender",value="male")))$gender=="male")
+ver("everything", {x <- fhir_get_everything(con,"Patient",paste0(m,"-p1"),progress=FALSE); print(length(x)); length(x)>=2})
+ver("validar", {v <- fhir_validate(con,n1); print(v); attr(v,"valid")})
+ver("validar malo", {v <- fhir_validate(con,list(resourceType="Patient",gender="mujer")); print(v); !isTRUE(attr(v,"valid"))})
+ver("borrar", fhir_delete(con,"Patient",n1$id))
+ver("leer borrado 410", inherits(tryCatch(fhir_read(con,"Patient",n1$id),error=identity),"fhirviews_error_http_410"))
+ver("historial", {h <- fhir_history(con,"Patient",n1$id,progress=FALSE); print(h[,1:7]); c(h$deleted[1],is.null(h$resource[[1]]),sum(!h$deleted)==length(attr(h,"resources")%||%attr(h,"recursos")))})
+ver("historial paginado", {h <- fhir_history(con,"Patient",paste0(m,"-p2"),params=list(`_count`=1),progress=FALSE); print(nrow(h)); nrow(h)>=2})
+ver("vista", {x <- fhir_search(con,"Observation",subject=paste0("Patient/",m,"-p1"),progress=FALSE); t <- view_run(x,view_create("Observation",c(p="subject.getReferenceKey(Patient)",v="value.ofType(Quantity).value"))); print(t); t$v==91.5})
+ver("tildes", {z <- pac(8); z$name[[1]]$family <- "Muñoz Ñandú"; a <- fhir_update(con,z); fhir_read(con,"Patient",z$id)$name[[1]]$family=="Muñoz Ñandú"})
+ver("capacidades", nrow(fhir_capabilities(con))>10)

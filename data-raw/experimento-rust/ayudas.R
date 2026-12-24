@@ -83,7 +83,10 @@ crear_experimento <- function(archivo_plan, binario) {
   }
   # Copia de la funcion publica con entorno propio: no se altera el namespace.
   preparado <- interno("fhir_desde_tabla")
-  environment(preparado) <- list2env(list(validar_recurso_mapeado = validar_preparado), parent = ns)
+  environment(preparado) <- list2env(list(
+    validar_recurso_mapeado = function(r, tipo, fila) {
+      validar_preparado(r, list(tipo = tipo, prefijo = ""), fila)
+    }), parent = ns)
   mensajes <- c(
     obligatorio_eleccion = "Falta un campo obligatorio o hay tipos de eleccion incompatibles.",
     campo_desconocido = "Campo FHIR desconocido.", cardinalidad = "Cardinalidad FHIR incompatible.",
@@ -148,8 +151,9 @@ crear_experimento <- function(archivo_plan, binario) {
     textos <- if (completadas) interno("motor_actual")()$serializar_recursos(recursos) else character()
     validar_rust(textos)
     if (!is.null(error_primitivo)) stop(error_primitivo)
-    ids <- vapply(recursos, function(r) if (is.null(r$id)) "" else r$id, character(1))
-    if (any(!nzchar(ids)) || anyDuplicated(ids)) interno("error_mapeo")("Cada fila debe producir un id no vacio y unico.", campo = "id")
+    ids <- vapply(recursos, function(r) if (is.null(r[["id"]])) "" else r[["id"]], character(1))
+    malos <- which(!nzchar(ids) | duplicated(ids))
+    if (length(malos)) interno("error_mapeo")("Cada fila debe producir un id no vacio y unico.", malos[1], "id")
     fhirviews::fhir_recursos(textos)
   }
   list(original = interno("fhir_desde_tabla"), preparado = preparado,

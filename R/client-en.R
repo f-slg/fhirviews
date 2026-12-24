@@ -150,8 +150,8 @@ fhir_search <- function(con, resource, ..., params = list(), max_pages = Inf,
 #' version of it (`_history`).
 #'
 #' @param con Connection created with [fhir_connect()].
-#' @param resource Resource type (`"Patient"`) or full reference
-#'   (`"Patient/123"`).
+#' @param resource Resource type (`"Patient"`), full reference (`"Patient/123"`) or address on the
+#'   same server, such as the `location` given by [fhir_upload()].
 #' @param id Id of the resource; not needed if `resource` is a reference.
 #' @param version Optional version (`vid`) to read from the history.
 #' @param as_resources If `TRUE`, returns [fhir_resources()] with the original
@@ -209,9 +209,36 @@ fhir_get_everything <- function(con, resource = "Patient", id, params = list(),
 #' @param con Connection created with [fhir_connect()].
 #' @param resource To create or update: the resource as an R list, JSON text or
 #'   the path to a JSON file. To delete: the resource type (`"Patient"`), a
-#'   reference (`"Patient/123"`) or the resource itself.
+#'   reference (`"Patient/123"`), its address on the same server or the resource itself.
 #' @param id To delete, the id of the resource when `resource` is only the
 #'   type.
+#' @param if_none_exist Optional search to create the resource only if nothing
+#'   matches it (conditional create, header `If-None-Exist`): a named list of
+#'   parameters, as in [fhir_search()], for example
+#'   `list(identifier = "http://example.org/id|0102030405")`, or the text of the
+#'   query already encoded (`"identifier=..."`, without the resource type). Not
+#'   allowed with a `transaction` or `batch` Bundle, where the condition goes in
+#'   `entry[].request.ifNoneExist`.
+#' @param version Version expected on the server (header `If-Match`), so as not
+#'   to overwrite the changes of others. `TRUE` uses the `meta.versionId` of the
+#'   resource itself; the version can also be given as text or a number. With
+#'   `NULL` (the default) it is not checked.
+#'
+#' @section Safe writes:
+#' With `version`, the server rejects the update if the resource changed since
+#' it was read, and there is an error of class `fhirviews_error_version` (codes
+#' 409 or 412). Read the resource again, apply the changes and send it again.
+#'
+#' With `if_none_exist`, if a matching resource already exists the server does
+#' not create another one and the existing resource is returned; the attribute
+#' `created` of the result says whether it was created (`TRUE`) or already
+#' existed (`FALSE`). In the second case, some servers return only an
+#' `OperationOutcome`. If several match, there is an error of class
+#' `fhirviews_error_condicion` (code 412).
+#'
+#' Both depend on the server: one that ignores the headers writes without any
+#' check. See `versioning` and `conditionalCreate` in its
+#' `CapabilityStatement`.
 #'
 #' @return `fhir_create()` and `fhir_update()` return the resource as stored by
 #'   the server (with its id and `meta.versionId`); for a `transaction` or
@@ -232,15 +259,24 @@ fhir_get_everything <- function(con, resource = "Patient", id, params = list(),
 #' patient <- fhir_update(con, patient)
 #' patient$meta$versionId
 #'
+#' # Only if nobody changed it since it was read
+#' patient$active <- TRUE
+#' patient <- fhir_update(con, patient, version = TRUE)
+#'
 #' fhir_delete(con, patient)
-fhir_create <- function(con, resource) {
-  response_en(api_en(fhir_crear(con, resource)))
+fhir_create <- function(con, resource, if_none_exist = NULL) {
+  res <- response_en(api_en(fhir_crear(con, resource, si_no_existe = if_none_exist)))
+  if (!is.null(attr(res, "creado"))) {
+    attr(res, "created") <- attr(res, "creado")
+    attr(res, "creado") <- NULL
+  }
+  res
 }
 
 #' @rdname fhir_create
 #' @export
-fhir_update <- function(con, resource) {
-  response_en(api_en(fhir_actualizar(con, resource)))
+fhir_update <- function(con, resource, version = NULL) {
+  response_en(api_en(fhir_actualizar(con, resource, version = version)))
 }
 
 #' @rdname fhir_create

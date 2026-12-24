@@ -1,6 +1,4 @@
-skip_on_cran()
-skip_if_not_installed("duckdb", "1.5.5")
-skip_if_not_installed("DBI")
+skip_sin_json_duckdb()
 
 test_that("los dos motores aprueban todos los limites oficiales", {
   res <- vista_conformidad("fn_boundary.json", motor = "duckdb")

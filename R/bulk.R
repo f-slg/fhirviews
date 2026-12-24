@@ -72,7 +72,7 @@ fhir_exportar_estado <- function(x, esperar = FALSE, descargar = TRUE,
 #' @export
 fhir_exportar_cancelar <- function(x) {
   comprobar_exportacion(x)
-  peticion_json(x$con, "DELETE", x$url_estado)
+  peticion_json(x$con, "DELETE", x$url_estado, por_origen = TRUE)
   x$estado <- "cancelada"
   invisible(x)
 }
@@ -154,7 +154,7 @@ parametros_exportacion <- function(tipos, desde, filtros) {
 # que pide esperar el servidor (NA si no lo indica)
 consultar_exportacion <- function(x) {
   res <- tryCatch(
-    peticion_json(x$con, "GET", x$url_estado),
+    peticion_json(x$con, "GET", x$url_estado, por_origen = TRUE),
     fhirviews_error_http = function(e) {
       abortar(
         "La exportaci\u00f3n masiva fall\u00f3 en el servidor.",
@@ -335,43 +335,51 @@ descargar_archivo <- function(con, url, archivo, con_token,
             class = "fhirviews_error_exportacion", call = NULL)
   }
   mismo_origen <- identical(origen_url(url), origen_url(con$url))
-  req <- httr2::request(url)
-  req <- httr2::req_user_agent(req, agente())
-  req <- httr2::req_headers(req, Accept = "application/fhir+ndjson")
-  if (mismo_origen) {
-    req <- httr2::req_headers(req, !!!con$cabeceras)
-  }
   # Token fijo o, con autenticación SMART, el token OAuth vigente
   usa_token <- con_token && (!is.null(con$token) || !is.null(con$auth))
-  if (usa_token) {
+  oauth <- usa_token && is.null(con$token) && !is.null(con$auth)
+  if (usa_token && !mismo_origen) {
     # El token solo se envía a archivos del propio servidor
-    if (!mismo_origen) {
-      abortar(c(
-        "El archivo {.url {url}} requiere el token, pero est\u00e1 en otro
-         servidor.",
-        "i" = "Por seguridad, el token solo se env\u00eda a
-               {.url {origen_url(con$url)}}."
-      ), class = "fhirviews_error_exportacion", call = NULL)
-    }
-    token <- con$token %||% token_acceso(con)
-    req <- httr2::req_auth_bearer_token(req, token)
-  }
-  # Sin tiempo total: los archivos pueden ser grandes. Se corta si la
-  # descarga se detiene durante `con$tiempo` segundos.
-  req <- httr2::req_options(req, connecttimeout = con$tiempo,
-                            low_speed_time = con$tiempo, low_speed_limit = 1L)
-  req <- httr2::req_retry(req, max_tries = 3L, is_transient = function(resp) {
-    httr2::resp_status(resp) %in% c(429L, 503L)
-  })
-  req <- httr2::req_error(req, is_error = function(resp) FALSE)
-  resp <- tryCatch(httr2::req_perform(req, path = archivo), error = function(e) {
-    unlink(archivo)
     abortar(c(
-      "No se pudo descargar un archivo de la exportaci\u00f3n.",
-      "x" = "GET {url_mensaje(url)}",
-      "i" = "{limpiar_mensaje(conditionMessage(e))}"
-    ), class = c("fhirviews_error_conexion", "fhirviews_error"), call = NULL)
-  })
+      "El archivo {.url {url}} requiere el token, pero est\u00e1 en otro
+       servidor.",
+      "i" = "Por seguridad, el token solo se env\u00eda a
+             {.url {origen_url(con$url)}}."
+    ), class = "fhirviews_error_exportacion", call = NULL)
+  }
+  ejecutar_descarga <- function(renovar = FALSE) {
+    req <- httr2::request(url)
+    req <- httr2::req_user_agent(req, agente())
+    req <- httr2::req_headers(req, Accept = "application/fhir+ndjson")
+    if (mismo_origen) {
+      req <- httr2::req_headers(req, !!!con$cabeceras)
+    }
+    if (usa_token) {
+      token <- if (oauth) token_acceso(con, renovar) else con$token
+      req <- httr2::req_auth_bearer_token(req, token)
+    }
+    # Sin tiempo total: los archivos pueden ser grandes. Se corta si la
+    # descarga se detiene durante `con$tiempo` segundos.
+    req <- httr2::req_options(req, connecttimeout = con$tiempo,
+                              low_speed_time = con$tiempo, low_speed_limit = 1L)
+    req <- httr2::req_retry(req, max_tries = 3L, is_transient = function(resp) {
+      httr2::resp_status(resp) %in% c(429L, 503L)
+    })
+    req <- httr2::req_error(req, is_error = function(resp) FALSE)
+    tryCatch(httr2::req_perform(req, path = archivo), error = function(e) {
+      unlink(archivo)
+      abortar(c(
+        "No se pudo descargar un archivo de la exportaci\u00f3n.",
+        "x" = "GET {url_mensaje(url)}",
+        "i" = "{limpiar_mensaje(conditionMessage(e))}"
+      ), class = c("fhirviews_error_conexion", "fhirviews_error"), call = NULL)
+    })
+  }
+  resp <- ejecutar_descarga(renovar = FALSE)
+  if (oauth && httr2::resp_status(resp) == 401L) {
+    unlink(archivo)
+    resp <- ejecutar_descarga(renovar = TRUE)
+  }
   if (!file.exists(archivo)) {
     # Respuestas guardadas en memoria (por ejemplo, simuladas)
     writeBin(if (httr2::resp_has_body(resp)) httr2::resp_body_raw(resp) else
@@ -385,7 +393,7 @@ descargar_archivo <- function(con, url, archivo, con_token,
       ""
     }
     unlink(archivo)
-    datos <- tryCatch(jsonlite::parse_json(texto),
+    datos <- tryCatch(jsonlite::parse_json(texto, simplifyVector = FALSE),
                       error = function(e) NULL)
     error_http("GET", url, estado, httr2::resp_status_desc(resp), datos, texto)
   }
@@ -410,7 +418,7 @@ validar_archivo_exportacion <- function(archivo, tipo = NULL, conteo = NULL) {
                           encoding = "UTF-8")
       if (!length(lineas)) break
       for (linea in lineas) {
-        recurso <- tryCatch(jsonlite::parse_json(linea),
+        recurso <- tryCatch(jsonlite::parse_json(linea, simplifyVector = FALSE),
                             error = function(e) NULL)
         if (!is.list(recurso) || !es_texto(recurso$resourceType) ||
             !nzchar(recurso$resourceType) ||

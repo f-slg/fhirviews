@@ -6,9 +6,9 @@
 \alias{fhir_delete}
 \title{Create, update and delete resources}
 \usage{
-fhir_create(con, resource)
+fhir_create(con, resource, if_none_exist = NULL)
 
-fhir_update(con, resource)
+fhir_update(con, resource, version = NULL)
 
 fhir_delete(con, resource, id = NULL)
 }
@@ -17,7 +17,20 @@ fhir_delete(con, resource, id = NULL)
 
 \item{resource}{To create or update: the resource as an R list, JSON text or
 the path to a JSON file. To delete: the resource type (\code{"Patient"}), a
-reference (\code{"Patient/123"}) or the resource itself.}
+reference (\code{"Patient/123"}), its address on the same server or the resource itself.}
+
+\item{if_none_exist}{Optional search to create the resource only if nothing
+matches it (conditional create, header \code{If-None-Exist}): a named list of
+parameters, as in \code{\link[=fhir_search]{fhir_search()}}, for example
+\code{list(identifier = "http://example.org/id|0102030405")}, or the text of the
+query already encoded (\code{"identifier=..."}, without the resource type). Not
+allowed with a \code{transaction} or \code{batch} Bundle, where the condition goes in
+\verb{entry[].request.ifNoneExist}.}
+
+\item{version}{Version expected on the server (header \code{If-Match}), so as not
+to overwrite the changes of others. \code{TRUE} uses the \code{meta.versionId} of the
+resource itself; the version can also be given as text or a number. With
+\code{NULL} (the default) it is not checked.}
 
 \item{id}{To delete, the id of the resource when \code{resource} is only the
 type.}
@@ -39,6 +52,24 @@ or creates it with that id if the server allows it.
 \item \code{fhir_delete()} deletes it (\verb{DELETE [base]/[type]/[id]}).
 }
 }
+\section{Safe writes}{
+
+With \code{version}, the server rejects the update if the resource changed since
+it was read, and there is an error of class \code{fhirviews_error_version} (codes
+409 or 412). Read the resource again, apply the changes and send it again.
+
+With \code{if_none_exist}, if a matching resource already exists the server does
+not create another one and the existing resource is returned; the attribute
+\code{created} of the result says whether it was created (\code{TRUE}) or already
+existed (\code{FALSE}). In the second case, some servers return only an
+\code{OperationOutcome}. If several match, there is an error of class
+\code{fhirviews_error_condicion} (code 412).
+
+Both depend on the server: one that ignores the headers writes without any
+check. See \code{versioning} and \code{conditionalCreate} in its
+\code{CapabilityStatement}.
+}
+
 \examples{
 \dontshow{if (interactive() && fhir_available("http://localhost:8080/fhir")) withAutoprint(\{ # examplesIf}
 # With a local HAPI server
@@ -53,6 +84,10 @@ patient$id
 patient$telecom <- list(list(system = "phone", value = "0991234567"))
 patient <- fhir_update(con, patient)
 patient$meta$versionId
+
+# Only if nobody changed it since it was read
+patient$active <- TRUE
+patient <- fhir_update(con, patient, version = TRUE)
 
 fhir_delete(con, patient)
 \dontshow{\}) # examplesIf}

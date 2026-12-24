@@ -73,6 +73,7 @@ about omitted or aggregated columns.
 
 | Version or component | Status and use |
 |---|---|
+| **`0.6.0.9000`** | Development version. SQL → FHIR for 143 R4 resource types, with contained resources. Not on CRAN. |
 | **`0.6.0`** | Every function, argument, help page and vignette is available in English. The Spanish names still work. Also shows messages in English, or in Spanish if R runs in Spanish. Fixes the tests and the error message where DuckDB does not allow loading extensions, and the example clinical case. The CRAN badge at the top shows the version available there. |
 | **`0.5.1`** | First version published on [CRAN](https://CRAN.R-project.org/package=fhirviews), on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalog views; the DuckDB engine requires duckdb >= 1.5.5. Version DOI: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
 | **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending. |
@@ -82,8 +83,8 @@ about omitted or aggregated columns.
 | **Federation and R4/R6** | Planned work, currently unavailable. [Remaining work and priorities](#remaining-work-and-priorities). |
 
 The priority is to close R4 with the installed candidate and an external pilot.
-The reader and views can handle other R4 resources; construction from SQL remains
-available for the seven types listed above; project profiles require additional validation.
+The reader and views can handle other R4 resources; construction from SQL
+supports 143 R4 types, listed by `fhir_mapping_resources()`; project profiles require additional validation.
 GitHub or Zenodo publication is independent of CRAN acceptance.
 
 ## Contents
@@ -126,7 +127,11 @@ errors, such as `fhirviews_error_vista`, are the same in both.
 | Read NDJSON and gzip without holding the whole output in memory | `view_run_batches()` |
 | Run a SQL-translatable view on NDJSON or Parquet | `view_run_duckdb()` — experimental |
 | Query several tables with SQL | `view_duckdb()` — views evaluated with V8 and stored in one transaction |
-| Build seven R4 resource types from SQL queries or tables | `fhir_mapping()`, `fhir_from_table()`, `fhir_from_sql()` |
+| Build 143 R4 resource types from SQL queries or tables | `fhir_mapping()`, `fhir_from_table()`, `fhir_from_sql()` |
+| Convert large queries in batches | `fhir_from_sql_batches()` |
+| Find the fields and codes of a resource, and review a table before building | `fhir_mapping_fields()`, `fhir_mapping_codes()`, `fhir_mapping_check()` |
+| Group resources in a Bundle and upload them to a server | `fhir_bundle()`, `fhir_upload()` |
+| See earlier versions, change part of a resource and count results | `fhir_history()`, `fhir_patch()`, `fhir_count()` |
 | Select the optional external Rust structural validator | `fhir_rust_component()` and the `component` argument |
 | Save resources preserving original JSON decimals | `fhir_write()` — JSON or NDJSON |
 | Start from public health views | `view_catalog()`, `view_template()` |
@@ -853,10 +858,25 @@ perfil = "canonical-URL")` to check profiles, invariants and terminologies
 with your selected server.
 
 `fhir_from_sql()` collects the full query result in memory and leaves the
-connection open for its caller to close. Automatic row grouping, `contained` resources, bulk upload
-and `StructureMap` translation are outside this first version. An executable
+connection open for its caller to close; `fhir_from_sql_batches()` works in blocks.
+Automatic row grouping and `StructureMap` translation are not included. An executable
 example is installed at `system.file("examples", "sql-to-fhir.R", package =
 "fhirviews")`.
+
+### Prepare, review and upload
+
+```r
+# What can be filled in, and with which codes
+fhir_mapping_fields("Observation", required = TRUE)
+fhir_mapping_codes("Observation", "status")
+
+# All the rows with problems, instead of stopping at the first one
+fhir_mapping_check(data, mapping)
+
+# One row per resource, with the answer of the server
+result <- fhir_upload(con_fhir, fhir_from_table(data, mapping))
+result[!result$ok, ]
+```
 
 ### Encounters and diagnoses from SQL
 
@@ -1765,13 +1785,12 @@ evidence. The following work remains:
 | 1 | **External R4 pilot** | An independent participant installs the identified candidate, repeats the tasks and records understanding, assistance and findings using the [R4 protocol](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md). CI does not replace this assessment. |
 | 2 | **Stable R4 delivery** | Address findings, select the version and artifact, check that exact archive and verify its citation. CRAN publication follows its own process. |
 | 3 | **Further Rust evaluation** | The API, R fallback and ZIPs for four platforms have separate tests. Evaluate other loads, machines and memory. Existing API timings used the GNU Linux executable and do not measure the new ZIPs. Native linking within the R package would require separate ABI, toolchain, vendoring and licence work. |
-| 4 | **More R4 constructors** | `Specimen` and `DiagnosticReport` are included. Medication and actor resources follow as needed; each group needs metadata, collections, references and a SQL → FHIR → profiles → tables round trip. |
+| 4 | **More verified R4 constructors** | 143 types can be built and 19 are verified with SQL examples and base profiles. Others move to that level as needed, with a SQL → FHIR → profiles → tables round trip. |
 | 5 | **Federation across R4 servers** | Preserve origin and provenance, distinguish repeated ids across servers, review references and compare joint queries. |
 | 6 | **R4/R6 adapters** | Select resources and version-specific rules, preserve originals and document losses or unmapped fields before export. |
 
 The new `allergies` view extends **AllergyIntolerance** extraction; SQL → FHIR
-construction supports seven types. An allergy view does not enable
-another constructor or replace profile validation.
+construction also supports this type. Neither replaces profile validation.
 
 ## Pilot and local documentation
 
@@ -1933,6 +1952,7 @@ the external pilot kit includes equivalent English and Spanish guides.
 | [Getting started](https://f-slg.github.io/fhirviews/articles/fhirviews.html) | Client, resources and first views with the clinical case |
 | [ViewDefinition in detail](https://f-slg.github.io/fhirviews/articles/views.html) | Columns, collections, filters, types and SQL |
 | [Servers and large volumes](https://f-slg.github.io/fhirviews/articles/servers-and-volume.html) | SMART, bulk export and DuckDB |
+| [From an SQL table to a FHIR server](https://f-slg.github.io/fhirviews/articles/sql-to-fhir.html) | Vaccinations and laboratory results from a database: review, build and upload |
 | [Rates by canton](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html) | Indicators with FHIR and Ecuador's population |
 | [Architecture](https://f-slg.github.io/fhirviews/articles/arquitectura.html) | Engines, batch evaluation and security |
 | [Function reference](https://f-slg.github.io/fhirviews/reference/) | Signatures, arguments and API examples |

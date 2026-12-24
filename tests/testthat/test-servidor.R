@@ -378,6 +378,34 @@ test_that("Specimen y DiagnosticReport desde SQL, perfiles R4 y retorno a tablas
   }
 })
 
+test_that("los doce recursos nuevos desde SQL cumplen los perfiles R4", {
+  con <- fhir_conectar(servidor_escritura(), panel = FALSE)
+  skip_if_not_installed("DBI")
+  skip_if_not_installed("RSQLite")
+  creados <- list()
+  on.exit(for (r in rev(creados)) try(fhir_borrar(con, r), silent = TRUE), add = TRUE)
+  for (ejemplo in ejemplos_sql_r4) {
+    recursos <- ejecutar_ejemplo_sql(ejemplo)
+    archivo <- withr_tempfile(".ndjson")
+    fhir_escribir(recursos, archivo)
+    textos <- readLines(archivo, encoding = "UTF-8")
+    for (i in seq_along(textos)) {
+      tipo <- recursos[[i]]$resourceType
+      v <- fhir_validar(con, textos[i],
+        perfil = paste0("http://hl7.org/fhir/StructureDefinition/", tipo))
+      expect_true(attr(v, "valido"),
+        info = paste(tipo, paste(v$severidad, v$mensaje, collapse = " | ")))
+      creado <- fhir_actualizar(con, textos[i])
+      creados <- c(creados, list(creado))
+      expect_identical(creado$id, recursos[[i]]$id)
+    }
+  }
+  # Control negativo: el servidor aplica las reglas del perfil
+  invalido <- recursos[[3]]
+  invalido$intent <- "inventado"
+  expect_false(isTRUE(attr(fhir_validar(con, invalido), "valido")))
+})
+
 test_that("ciclo completo de escritura en un servidor de pruebas", {
   con <- fhir_conectar(servidor_escritura(), panel = FALSE)
   marca <- marca_prueba()
@@ -445,6 +473,104 @@ test_that("ciclo completo de escritura en un servidor de pruebas", {
   fhir_borrar(con, creados[[3]])
   expect_error(fhir_leer(con, "Patient", creados[[3]]$id),
                class = "fhirviews_error_http_410")
+})
+
+test_that("escritura condicional con If-Match e If-None-Exist", {
+  con <- fhir_conectar(servidor_escritura(), panel = FALSE)
+  valor <- marca_prueba()
+  condicion <- list(identifier = paste0(sis_prueba, "|", valor))
+  nuevo <- list(resourceType = "Patient", gender = "female",
+                identifier = list(list(system = sis_prueba, value = valor)))
+  uno <- fhir_crear(con, nuevo, si_no_existe = condicion)
+  on.exit(try(fhir_borrar(con, "Patient", uno$id), silent = TRUE), add = TRUE)
+  expect_true(attr(uno, "creado"))
+  otra_vez <- fhir_crear(con, nuevo, si_no_existe = condicion)
+  expect_false(attr(otra_vez, "creado"))
+  expect_identical(otra_vez$id, uno$id)
+
+  # El resultado se puede modificar y enviar tal cual
+  uno$birthDate <- "1985-03-12"
+  dos <- fhir_actualizar(con, uno, version = TRUE)
+  expect_false(identical(dos$meta$versionId, uno$meta$versionId))
+  uno$birthDate <- "1990-01-01"
+  expect_error(fhir_actualizar(con, uno, version = TRUE),
+               class = "fhirviews_error_version")
+  expect_identical(fhir_leer(con, "Patient", uno$id)$birthDate, "1985-03-12")
+
+  copia <- fhir_crear(con, nuevo)
+  on.exit(try(fhir_borrar(con, "Patient", copia$id), silent = TRUE), add = TRUE)
+  expect_error(fhir_crear(con, nuevo, si_no_existe = condicion),
+               class = "fhirviews_error_condicion")
+})
+
+test_that("historial, parche JSON, conteo y lectura de una version", {
+  con <- fhir_conectar(servidor_escritura(), panel = FALSE)
+  marca <- marca_prueba()
+  nuevo <- sprintf(paste0(
+    '{"resourceType":"Patient","gender":"unknown",',
+    '"identifier":[{"system":"%s","value":"%s"}],',
+    '"name":[{"family":"%s","given":["Ana"]}],"extension":[',
+    '{"url":"http://example.org/peso","valueDecimal":72.50}]}'),
+    sis_prueba, marca, marca)
+  uno <- fhir_crear(con, nuevo)
+  otro <- fhir_crear(con, nuevo)
+  on.exit(for (p in list(uno, otro)) try(fhir_borrar(con, p), silent = TRUE),
+          add = TRUE)
+  condicion <- list(identifier = paste0(sis_prueba, "|", marca))
+  expect_equal(fhir_contar(con, "Patient", parametros = condicion), 2)
+  expect_equal(fhir_contar(con, "Patient", family = marca, gender = "male",
+                           `_count` = 1, `_sort` = "family"), 0)
+
+  dos <- fhir_parchar(con, uno, parche = list(
+    list(op = "test", path = "/gender", value = "unknown"),
+    list(op = "replace", path = "/gender", value = "female"),
+    list(op = "add", path = "/name/0/given/-", value = "Eva"),
+    list(op = "add", path = "/telecom",
+         value = list(list(system = "phone", value = "0991234567")))
+  ), version = TRUE)
+  expect_identical(dos$gender, "female")
+  expect_identical(dos$name[[1]]$given, list("Ana", "Eva"))
+  expect_identical(dos$telecom[[1]]$value, "0991234567")
+  # `uno` sigue en la versión 1
+  expect_error(fhir_parchar(con, uno, version = TRUE, parche = list(
+    list(op = "remove", path = "/gender"))), class = "fhirviews_error_version")
+  tres <- fhir_parchar(con, "Patient", uno$id, parche = paste0(
+    '[{"op":"remove","path":"/telecom"},',
+    '{"op":"replace","path":"/extension/0/valueDecimal","value":80.25}]'))
+  expect_null(tres$telecom)
+  expect_identical(tres$extension[[1]]$valueDecimal, 80.25)
+  fhir_borrar(con, uno)
+
+  # Una entrada por página obliga a seguir los enlaces next
+  h <- fhir_historial(con, "Patient", uno$id, parametros = list(`_count` = 1),
+                      progreso = FALSE)
+  expect_identical(h$version, c("4", "3", "2", "1"))
+  expect_identical(h$borrado, c(TRUE, FALSE, FALSE, FALSE))
+  expect_identical(h$metodo[c(1, 4)], c("DELETE", "POST"))
+  expect_identical(unique(h$tipo), "Patient")
+  expect_identical(unique(h$id), uno$id)
+  expect_false(anyNA(h$estado))
+  # HAPI no informa la fecha de los borrados
+  expect_false(anyNA(h$actualizado[-1]))
+  expect_null(h$recurso[[1]])
+  expect_identical(h$recurso[[4]]$gender, "unknown")
+  expect_length(attr(h, "recursos"), 3L)
+  archivo <- withr_tempfile(".ndjson")
+  fhir_escribir(attr(h, "recursos"), archivo)
+  expect_match(readLines(archivo)[3], "72.50", fixed = TRUE)
+
+  # Tipo y servidor completo, desde que se creó el primero
+  for (tipo in list("Patient", NULL)) {
+    todo <- fhir_historial(con, tipo, desde = uno$meta$lastUpdated,
+                           progreso = FALSE)
+    expect_true(all(c(uno$id, otro$id) %in% todo$id))
+    expect_identical(sum(todo$id == uno$id), 4L)
+  }
+  expect_identical(nrow(fhir_historial(con, "Patient", progreso = FALSE,
+                                       desde = Sys.time() + 3600)), 0L)
+
+  expect_identical(fhir_leer(con, "Patient", uno$id, version = 2)$gender,
+                   "female")
 })
 
 test_that("transaccion, vistas con V8 y DuckDB y fhir_tabla con datos reales", {
@@ -538,6 +664,73 @@ test_that("transaccion, vistas con V8 y DuckDB y fhir_tabla con datos reales", {
   dx <- vista_ejecutar_duckdb(todo, vista_plantilla("diagnosticos"))
   expect_identical(nrow(dx), 1L)
   expect_identical(dx, vista_ejecutar(todo, vista_plantilla("diagnosticos")))
+})
+
+test_that("carga por lotes con fhir_subir y Bundles de fhir_crear_bundle", {
+  con <- fhir_conectar(servidor_escritura(), panel = FALSE)
+  marca <- marca_prueba()
+  id <- function(x) paste0(marca, "-", x)
+  paciente_c <- function(x) list(
+    resourceType = "Patient", id = id(x), gender = "female",
+    identifier = list(list(system = sis_prueba, value = id(x))))
+  observacion <- function(x, de) sprintf(paste0(
+    '{"resourceType":"Observation","id":"%s","status":"final",',
+    '"code":{"text":"Peso"},"subject":{"reference":"Patient/%s"},',
+    '"valueQuantity":{"value":91.50,"unit":"kg"}}'), id(x), id(de))
+  borrar <- character()
+  on.exit(for (r in rev(borrar)) try(fhir_borrar(con, r), silent = TRUE), add = TRUE)
+
+  # Las observaciones van primero en la entrada y una apunta a un paciente que
+  # no existe: HAPI rechaza solo esa
+  recursos <- fhir_recursos(c(
+    observacion("o1", "p1"), observacion("o2", "nadie"), observacion("o3", "p2"),
+    vapply(c("p1", "p2"), function(x) {
+      as.character(jsonlite::toJSON(paciente_c(x), auto_unbox = TRUE))
+    }, "")))
+  borrar <- paste0(rep(c("Patient/", "Observation/"), c(2, 3)),
+                   id(c("p1", "p2", "o1", "o2", "o3")))
+  expect_warning(res <- fhir_subir(con, recursos, tamano_lote = 2, progreso = FALSE),
+                 "1 de 5")
+  expect_identical(res$id, id(c("o1", "o2", "o3", "p1", "p2")))
+  expect_identical(res$ok, c(TRUE, FALSE, TRUE, TRUE, TRUE))
+  expect_identical(res$estado[-2], rep(201L, 4))
+  expect_gte(res$estado[[2]], 400L)
+  expect_match(res$mensaje[[2]], id("nadie"), fixed = TRUE)
+  expect_match(res$ubicacion[[4]], paste0("Patient/", id("p1")), fixed = TRUE)
+  leida <- fhir_leer(con, "Observation", id("o1"), como_recursos = TRUE)
+  expect_match(attr(leida, "fuente"), "91.50", fixed = TRUE)
+
+  # Repetir la carga no duplica; la transaccion con la referencia mala no
+  # guarda nada
+  res <- fhir_subir(con, recursos[-2], progreso = FALSE)
+  expect_true(all(res$ok))
+  expect_identical(res$estado, rep(200L, 4))
+  expect_warning(res <- fhir_subir(con, c(recursos[2], fhir_recursos(paciente_c("p3"))),
+                                   tipo = "transaction", progreso = FALSE), "2 de 2")
+  expect_false(any(res$ok))
+  expect_error(fhir_leer(con, "Patient", id("p3")), class = "fhirviews_error_http")
+
+  # Dos pacientes que se referencian entre si
+  a <- paciente_c("c1")
+  b <- paciente_c("c2")
+  a$link <- list(list(other = list(reference = paste0("Patient/", b$id)), type = "seealso"))
+  b$link <- list(list(other = list(reference = paste0("Patient/", a$id)), type = "seealso"))
+  res <- fhir_subir(con, list(a, b), tipo = "transaction", progreso = FALSE)
+  expect_true(all(res$ok))
+
+  # Con POST el servidor asigna los ids y resuelve las referencias
+  res <- fhir_subir(con, recursos[c(1, 4)], tipo = "transaction", metodo = "POST",
+                    progreso = FALSE)
+  rutas <- sub("/_history/.*$", "", res$ubicacion)
+  borrar <- c(borrar, rutas[2:1])
+  expect_true(all(res$ok))
+  expect_false(any(endsWith(rutas, res$id)))
+  expect_identical(fhir_leer(con, rutas[[1]])$subject$reference, rutas[[2]])
+
+  bundle <- fhir_crear_bundle(recursos[-2])
+  r <- fhir_crear(con, bundle)
+  expect_identical(r$type, "transaction-response")
+  expect_length(r$entry, 4L)
 })
 
 test_that("terminologia del servidor: $expand y $validate-code en lote", {

@@ -13,7 +13,7 @@ options(fhirviews.idioma = "es")
 Este artículo describe el diseño interno de fhirviews para quien quiera
 entender sus resultados, evaluar si sirve para un proyecto o contribuir al
 código. Para empezar a usarlo, mejor la viñeta
-[*Primeros pasos*](../fhirviews.html).
+[*Primeros pasos*](fhirviews.html).
 
 ```{r}
 library(fhirviews)
@@ -69,7 +69,7 @@ El paquete separa las siguientes responsabilidades:
 | Recursos | `R/recursos.R` | Reunir recursos de cualquier fuente y conservar su JSON original |
 | Motor de vistas | `R/vista.R`, `R/validar.R` | Validar y ejecutar `ViewDefinition`, armar la tabla |
 | Motor de FHIRPath | `R/motor.R`, `inst/js/fhirviews.js` | Evaluar expresiones FHIRPath por lotes |
-| SQL a FHIR | `R/fhir-desde-sql.R`, `inst/schema/mapeo-r4.json` | Mapear columnas a siete tipos R4, comprobar estructura y escribir JSON/NDJSON |
+| SQL a FHIR | `R/fhir-desde-sql.R`, `inst/schema/mapeo-r4.json` | Mapear columnas a 143 tipos R4, comprobar estructura y escribir JSON/NDJSON |
 | Componente Rust opcional | `R/componente-rust.R`, `componentes/rust/` | Validar recursos construidos y tipificados por R mediante una CLI con contrato versionado y respaldo R explícito |
 | Decimales | `R/sql-limites.R`, `inst/js/lossless-json/` | Conservar los literales numericos y calcular limites con su escala |
 

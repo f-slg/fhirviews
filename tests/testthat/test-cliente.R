@@ -347,6 +347,120 @@ test_that("leer conserva opcionalmente el JSON original y la escala decimal", {
   expect_error(fhir_leer(con, "Observation", "o1", como_recursos = NA), class = "fhirviews_error")
 })
 
+test_that("fhir_actualizar envia If-Match solo si se pide", {
+  p <- simular(function(req, ruta) respuesta_fhir(paciente("p1")))
+  con <- con_simulada()
+  x <- paciente("p1")
+  x$meta <- list(versionId = "7")
+  fhir_actualizar(con, x)
+  fhir_actualizar(con, x, version = TRUE)
+  fhir_actualizar(con, x, version = "3")
+  fhir_actualizar(con, x, version = 100000)
+  cab <- lapply(p$lista, function(r) httr2::req_get_headers(r, "reveal")[["If-Match"]])
+  expect_null(cab[[1]])
+  expect_identical(unlist(cab[2:4]), c("W/\"7\"", "W/\"3\"", "W/\"100000\""))
+  expect_error(fhir_actualizar(con, paciente("p1"), version = TRUE), "versionId",
+               class = "fhirviews_error")
+  for (malo in list(FALSE, NA, "", "W/\"3\"", "3\r\nX: 1", "3\n", c("1", "2"), list(1))) {
+    expect_error(fhir_actualizar(con, x, version = malo), class = "fhirviews_error")
+  }
+  expect_length(p$lista, 4L)
+})
+
+test_that("un conflicto de version tiene clase propia y conserva las http", {
+  estado <- 412L
+  simular(function(req, ruta) respuesta_fhir(oo("Paredes 0102030405"), estado))
+  con <- con_simulada()
+  for (estado in c(409L, 412L)) {
+    e <- expect_error(fhir_actualizar(con, paciente("p1"), version = "3"),
+                      class = "fhirviews_error_version")
+    expect_s3_class(e, paste0("fhirviews_error_http_", estado))
+    expect_s3_class(e, "fhirviews_error_http")
+    expect_identical(e$estado, estado)
+    expect_identical(e$outcome$resourceType, "OperationOutcome")
+    expect_match(conditionMessage(e), "otra persona")
+    expect_no_match(conditionMessage(e), "0102030405")
+    # Sin `version` el error es el de siempre
+    e <- expect_error(fhir_actualizar(con, paciente("p1")),
+                      class = paste0("fhirviews_error_http_", estado))
+    expect_false(inherits(e, "fhirviews_error_version"))
+  }
+  estado <- 422L
+  e <- expect_error(fhir_actualizar(con, paciente("p1"), version = "3"),
+                    class = "fhirviews_error_http_422")
+  expect_false(inherits(e, "fhirviews_error_version"))
+})
+
+test_that("fhir_crear con si_no_existe envia If-None-Exist codificado", {
+  estado <- 201L
+  p <- simular(function(req, ruta) respuesta_fhir(paciente("p1"), estado))
+  con <- con_simulada()
+  nuevo <- list(resourceType = "Patient")
+  r <- fhir_crear(con, nuevo, si_no_existe = list(
+    identifier = "http://ej.org/ci|01", family = "Nu\u00f1ez & R\u00edo"))
+  expect_true(attr(r, "creado"))
+  estado <- 200L
+  r <- fhir_crear(con, nuevo, si_no_existe = "?identifier=a%7C1&active=true")
+  expect_false(attr(r, "creado"))
+  expect_identical(r$id, "p1")
+  sin <- fhir_crear(con, nuevo)
+  expect_null(attr(sin, "creado"))
+  cab <- lapply(p$lista, function(r) {
+    httr2::req_get_headers(r, "reveal")[["If-None-Exist"]]
+  })
+  expect_identical(cab[[1]], paste0("identifier=http%3A%2F%2Fej.org%2Fci%7C01",
+                                    "&family=Nu%C3%B1ez%20%26%20R%C3%ADo"))
+  expect_identical(cab[[2]], "identifier=a%7C1&active=true")
+  expect_null(cab[[3]])
+  # El atributo no viaja al reenviar el recurso
+  fhir_actualizar(con, r)
+  expect_no_match(cuerpo_req(p$lista[[4]]), "creado")
+})
+
+test_that("si el recurso ya existia y no viene en el cuerpo, se lee", {
+  p <- simular(function(req, ruta) {
+    if (req$method == "POST") {
+      return(respuesta_fhir(NULL, 200L, list(
+        Location = paste0(base, "/Patient/p9/_history/2"))))
+    }
+    respuesta_fhir(paciente("p9"))
+  })
+  r <- fhir_crear(con_simulada(), list(resourceType = "Patient"),
+                  si_no_existe = list(identifier = "a|1"))
+  expect_identical(r$id, "p9")
+  expect_false(attr(r, "creado"))
+  expect_match(p$lista[[2]]$url, "Patient/p9$")
+})
+
+test_that("si_no_existe rechaza condiciones invalidas sin repetir su valor", {
+  p <- simular(function(req, ruta) respuesta_fhir(oo("0102030405"), 412L))
+  con <- con_simulada()
+  nuevo <- list(resourceType = "Patient")
+  for (malo in list(list(), list("a"), list(identifier = character()),
+                    list(identifier = NA), list(identifier = ""), "", "?",
+                    "identifier", "identifier=", "a=1&&b=2",
+                    "Patient?identifier=1", "family=A B", "a=1\r\nX: 1",
+                    c("a=1", "b=2"), NA_character_, 1)) {
+    expect_error(fhir_crear(con, nuevo, si_no_existe = malo),
+                 class = "fhirviews_error")
+  }
+  e <- expect_error(fhir_crear(con, nuevo, si_no_existe = "family=Paredes B"))
+  expect_no_match(conditionMessage(e), "Paredes")
+  for (tipo in c("transaction", "batch")) {
+    expect_error(fhir_crear(con, list(resourceType = "Bundle", type = tipo),
+                            si_no_existe = list(identifier = "a|1")),
+                 "ifNoneExist", class = "fhirviews_error")
+  }
+  expect_length(p$lista, 0L)
+  e <- expect_error(fhir_crear(con, nuevo,
+                               si_no_existe = list(identifier = "a|0102030405")),
+                    class = "fhirviews_error_condicion")
+  expect_s3_class(e, "fhirviews_error_http_412")
+  expect_no_match(conditionMessage(e), "0102030405")
+  e <- expect_error(fhir_crear(con, nuevo), class = "fhirviews_error_http_412")
+  expect_false(inherits(e, "fhirviews_error_condicion"))
+})
+
 test_that("los id y versiones numericos grandes no usan notacion cientifica", {
   p <- simular(function(req, ruta) respuesta_fhir(paciente("100000")))
   fhir_leer(con_simulada(), "Patient", 100000, version = 200000)
@@ -383,4 +497,23 @@ test_that("una escritura sin id valido nunca llega a otro recurso", {
   }
   expect_error(fhir_borrar(con, "Patient/1?_x=delete"), class = "fhirviews_error")
   expect_length(p$lista, 0L)
+})
+
+test_that("la version y la condicion de escritura se comprueban", {
+  p <- simular(function(req, ruta) respuesta_fhir(paciente("p1")))
+  con <- con_simulada()
+  for (v in list(Inf, -1, 1.5)) {
+    expect_error(fhir_actualizar(con, paciente("p1"), version = v),
+                 "version", class = "fhirviews_error")
+  }
+  for (b in list(list("_count" = 1), "_count=1", "a=1#x", "a=%zz")) {
+    expect_error(fhir_crear(con, paciente("p1"), si_no_existe = b),
+                 class = "fhirviews_error")
+  }
+  expect_length(p$lista, 0L)
+  fhir_actualizar(con, c(paciente("p1"), list(meta = list(versionId = 3L))),
+                  version = TRUE)
+  expect_match(p$lista[[1]]$headers[["If-Match"]], "3", fixed = TRUE)
+  fhir_crear(con, paciente("p1"), si_no_existe = "identifier=a%7C1")
+  expect_length(p$lista, 2L)
 })

@@ -8,7 +8,11 @@ fhir_recursos <- function(x) {
     return(nuevo_fhir_recursos(list()))
   }
   if (is.character(x)) {
-    return(recursos_desde_texto(x))
+    if (all(is.na(x))) {
+      abortar("{.arg x} no tiene ning\u00fan texto.",
+              class = "fhirviews_error")
+    }
+    return(recursos_desde_texto(quitar_bom(x)))
   }
   if (inherits(x, "fhir_respuesta")) {
     texto <- attr(x, "texto")
@@ -30,20 +34,30 @@ fhir_recursos <- function(x) {
 
 # `fuente` guarda el texto JSON del que salieron los recursos (si se leyeron
 # de texto o de archivos) para que el motor lo use sin volver a convertirlos
-# a JSON. Cualquier modificación de la lista lo descarta.
+# a JSON. Modificar la lista lo descarta; extraer un subconjunto con `[`
+# conserva el texto de cada recurso (ver fuente_por_recurso()).
 #
 # `alineada` indica que cada texto de `fuente` es exactamente un recurso, en
-# el mismo orden (no un Bundle ni un arreglo), y que se puede escribir tal cual
-# como una línea de NDJSON.
+# el mismo orden (no un Bundle ni un arreglo por separar), y que se puede
+# escribir tal cual como una línea de NDJSON. El Bundle de fhir_crear_bundle()
+# cuenta como un solo recurso.
+#
+# Con Bundles o arreglos, `fuente_textos` es un entorno donde se guarda el texto
+# de cada recurso la primera vez que hace falta. Al ser un entorno, lo comparten
+# las copias del objeto (un bucle de x[i] separa los Bundles una sola vez) y se
+# libera con ellas.
 nuevo_fhir_recursos <- function(x, fuente = NULL, alineada = FALSE) {
   if (is.null(x)) x <- list()
   structure(unname(x), class = c("fhir_recursos", "list"), fuente = fuente,
-            fuente_alineada = if (!is.null(fuente)) isTRUE(alineada))
+            fuente_alineada = if (!is.null(fuente)) isTRUE(alineada),
+            fuente_textos = if (!is.null(fuente) && !isTRUE(alineada))
+              new.env(parent = emptyenv()))
 }
 
 sin_fuente <- function(x) {
   attr(x, "fuente") <- NULL
   attr(x, "fuente_alineada") <- NULL
+  attr(x, "fuente_textos") <- NULL
   x
 }
 
@@ -55,6 +69,23 @@ fuente_alineada <- function(x) {
     return(NULL)
   }
   fuente
+}
+
+# Texto JSON de cada recurso, separando los Bundles y arreglos de `fuente` si
+# hace falta, o NULL si no hay fuente o no corresponde con los recursos
+fuente_por_recurso <- function(x) {
+  textos <- fuente_alineada(x)
+  memoria <- attr(x, "fuente_textos")
+  if (!is.null(textos) || is.null(memoria)) {
+    return(textos)
+  }
+  if (is.null(memoria$listo)) {
+    textos <- tryCatch(motor_actual()$recursos_json(attr(x, "fuente")),
+                       error = function(e) NULL)
+    if (length(textos) == length(x)) memoria$textos <- textos
+    memoria$listo <- TRUE
+  }
+  memoria$textos
 }
 
 # Un recurso que no es Bundle (un texto que da exactamente ese recurso)
@@ -123,6 +154,33 @@ recursos_desde_texto <- function(x) {
                       alineada = es_recurso_suelto(datos))
 }
 
+# Textos JSON (recursos, Bundles o arreglos) de los que recursos_desde_texto()
+# sacaria los recursos, sin interpretarlos. NULL si la entrada no es clara o no
+# es valida: en ese caso fhir_recursos() decide o da el error.
+textos_json <- function(x) {
+  x <- x[!is.na(x)]
+  es_json <- grepl("^\\s*[[{]", x)
+  if (length(x) == 0L) {
+    return(NULL)
+  }
+  if (all(es_json)) {
+    return(x)
+  }
+  if (any(es_json) || !all(file.exists(x)) || any(dir.exists(x))) {
+    return(NULL)
+  }
+  partes <- lapply(x, function(ruta) {
+    lineas <- leer_lineas(ruta)
+    lineas <- lineas[nzchar(trimws(lineas))]
+    if (!length(lineas) ||
+        grepl("\\.ndjson(\\.gz)?$", ruta, ignore.case = TRUE)) {
+      return(lineas)
+    }
+    paste(lineas, collapse = "\n")
+  })
+  unlist(partes)
+}
+
 # Un recurso JSON por elemento (o por línea de NDJSON)
 recursos_ndjson <- function(lineas) {
   lineas <- lineas[nzchar(trimws(lineas))]
@@ -134,7 +192,7 @@ recursos_ndjson <- function(lineas) {
 }
 
 recursos_desde_archivo <- function(ruta) {
-  lineas <- readLines(ruta, encoding = "UTF-8", warn = FALSE)
+  lineas <- leer_lineas(ruta)
   if (!any(nzchar(trimws(lineas)))) {
     return(nuevo_fhir_recursos(list(), fuente = character(), alineada = TRUE))
   }
@@ -144,9 +202,50 @@ recursos_desde_archivo <- function(ruta) {
   recursos_desde_texto(paste(lineas, collapse = "\n"))
 }
 
+# FHIR exige UTF-8. Otra codificacion da aqui un error claro, con su linea, y no
+# uno del motor o textos con las tildes cambiadas.
+leer_lineas <- function(ruta) {
+  con <- gzfile(ruta, open = "rb")
+  inicio <- tryCatch(readBin(con, "raw", 4L), finally = close(con))
+  # Un texto UTF-16 o UTF-32 empieza por FF FE, FE FF o tiene bytes nulos
+  if (any(inicio == as.raw(0L)) ||
+      (length(inicio) > 1L && all(inicio[1:2] >= as.raw(0xfe)))) {
+    error_codificacion(ruta, 1)
+  }
+  lineas <- comprobar_utf8(readLines(ruta, encoding = "UTF-8", warn = FALSE), ruta)
+  lineas[seq_len(min(1L, length(lineas)))] <- quitar_bom(utils::head(lineas, 1L))
+  lineas
+}
+
+# Marca que algunos programas de Windows ponen al inicio de un archivo UTF-8. Se
+# compara por bytes: con patrones de texto fallaria si R no usa UTF-8.
+quitar_bom <- function(x) {
+  con_bom <- which(grepl("^\xef\xbb\xbf", x, useBytes = TRUE))
+  for (i in con_bom) {
+    x[i] <- rawToChar(charToRaw(x[i])[-(1:3)])
+    Encoding(x[i]) <- "UTF-8"
+  }
+  x
+}
+
+comprobar_utf8 <- function(lineas, ruta, previas = 0) {
+  malas <- which(!validUTF8(lineas))
+  if (length(malas)) error_codificacion(ruta, previas + malas[1L])
+  lineas
+}
+
+error_codificacion <- function(ruta, linea) {
+  linea <- format(linea, scientific = FALSE)
+  abortar(c(
+    "El archivo {.file {ruta}} no est\u00e1 en UTF-8, la codificaci\u00f3n que exige FHIR.",
+    "x" = "Primer problema: l\u00ednea {linea}.",
+    "i" = "Convi\u00e9rtelo antes, por ejemplo con {.fn iconv}, desde su codificaci\u00f3n original."
+  ), class = c("fhirviews_error_codificacion", "fhirviews_error"), call = NULL)
+}
+
+# parse_json() y no fromJSON(), que descarga el texto si es una URL
 parsear_json <- function(texto) {
   tryCatch(
-    # No fromJSON(), que descarga el texto si es una URL
     jsonlite::parse_json(texto),
     error = function(e) {
       abortar(c(
@@ -174,7 +273,11 @@ print.fhir_recursos <- function(x, ...) {
 
 #' @export
 `[.fhir_recursos` <- function(x, i) {
-  nuevo_fhir_recursos(unclass(sin_fuente(x))[i])
+  fuente <- fuente_por_recurso(x)[i]
+  # Un indice fuera de rango da recursos NULL, sin texto que conservar
+  if (anyNA(fuente)) fuente <- NULL
+  nuevo_fhir_recursos(unclass(sin_fuente(x))[i], fuente = fuente,
+                      alineada = TRUE)
 }
 
 #' @export
@@ -205,6 +308,14 @@ c.fhir_recursos <- function(...) {
   partes <- Filter(function(p) length(p) > 0L, partes)
   if (!length(partes)) return(fhir_recursos(NULL))
   fuentes <- lapply(partes, attr, "fuente")
+  sin_texto <- vapply(fuentes, is.null, logical(1))
+  # Una parte creada en R no debe quitar a las demas sus decimales (`91.50`)
+  if (any(sin_texto) && !all(sin_texto)) {
+    partes[sin_texto] <- lapply(partes[sin_texto], function(p) {
+      nuevo_fhir_recursos(unclass(p), fuente = textos_carga(p), alineada = TRUE)
+    })
+    fuentes <- lapply(partes, attr, "fuente")
+  }
   fuente <- if (all(!vapply(fuentes, is.null, logical(1)))) unlist(fuentes)
   alineada <- all(vapply(partes, function(p) isTRUE(attr(p, "fuente_alineada")),
                          logical(1)))

@@ -45,7 +45,11 @@ navbar:
         href: articles/views.html
       - text: Real servers and large volumes
         href: articles/servers-and-volume.html
+      - text: From an SQL table to a FHIR server
+        href: articles/sql-to-fhir.html
       - text: -------
+      - text: "From an SQL table to a FHIR server (in Spanish)"
+        href: articles/de-sql-a-fhir.html
       - text: "From FHIR to a map of rates (in Spanish)"
         href: articles/tasas-pobecu.html
       - text: How it works inside (in Spanish)
@@ -57,10 +61,15 @@ reference:
   contents:
   - fhir_connect
   - fhir_search
+  - fhir_count
   - fhir_read
+  - fhir_history
   - fhir_get_everything
   - fhir_export
   - fhir_create
+  - fhir_patch
+  - fhir_upload
+  - fhir_bundle
   - fhir_validate
   - fhir_capabilities
   - fhir_send_request
@@ -94,9 +103,14 @@ reference:
   - view_json
   - view_duckdb
 - title: From SQL to FHIR
-  desc: Build seven R4 resource types from R or DBI, checked in R or by an optional Rust component.
+  desc: Build FHIR R4 resources from R or DBI, checked in R or by an optional Rust component.
   contents:
   - fhir_mapping
+  - fhir_from_sql_batches
+  - fhir_mapping_resources
+  - fhir_mapping_fields
+  - fhir_mapping_codes
+  - fhir_mapping_check
   - fhir_write
   - fhir_rust_component
 - title: Catalog of views
