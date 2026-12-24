@@ -1,28 +1,33 @@
-# fhirviews 0.5.2
+# fhirviews 0.6.0
 
-* Los mensajes, avisos, errores y resumenes en pantalla salen en ingles salvo
-  que R este en espanol, como pidio CRAN. `options(fhirviews.idioma = "es")` o
-  `"en"` elige el idioma sin cambiar el de R. Los nombres de funciones,
-  argumentos y columnas, y las clases de error, no cambian. El codigo que
-  busque texto en los mensajes debe usar las clases (por ejemplo
-  `fhirviews_error_http`) o fijar el idioma.
-* Messages, warnings, errors and printed summaries are now in English unless R
-  runs in Spanish. Use `options(fhirviews.idioma = "en")` or `"es"` to choose.
-* Las dos pruebas que ejecutaban el motor DuckDB en CRAN se omiten alli y
-  donde no se puede cargar la extension `json`. Fallaban en Linux con duckdb
-  compilado con libc++, que desactiva las extensiones.
-* `vista_ejecutar_duckdb()` explica en el error si la instalacion de duckdb
-  tiene desactivadas las extensiones, en lugar de atribuirlo a la falta de
-  internet, y remite a `vista_ejecutar()`, que no las necesita.
-* El caso clinico de ejemplo (`inst/extdata/caso_clinico.ndjson`) sigue la
-  version corregida del taller aprende-fhir: la vacuna se llama dT y es un
-  refuerzo contra tetanos y difteria, el cancer de mama usa el codigo C50.4 de
-  la CIE-10 y el oncologo prescribe la quimioterapia. Las vacunas se
-  aplican el 28 de marzo de 2025, dentro de la campana. Los ids no cambian.
-
-* `vista_ejecutar_lotes()` y la comprobacion de los archivos de
-  `fhir_exportar()` leen bien las tildes cuando R no usa UTF-8.
-* `citation("fhirviews")` usa el DOI de concepto de Zenodo.
+* Every function now has an English name, with English arguments, results and
+  documentation: `view_run()` for `vista_ejecutar()`, `fhir_connect()` for
+  `fhir_conectar()`, etc. The Spanish names still work and are not deprecated; see
+  `?spanish_names` for the full list. The two sets of functions can be mixed.
+* The English functions return English columns and fields (`fhir_validate()$severity`,
+  `fhir_export()$files`), and `view_catalog()` and `view_template()` use a catalog of views
+  with English names and columns (`"patients"`, `"vital_signs"`...).
+* Errors raised by the English functions mention their names and arguments. The classes of
+  objects and errors do not change.
+* The help pages, the vignettes and the main README are now in English.
+* Messages, warnings, errors and printed summaries are in English unless R runs in Spanish,
+  as requested by CRAN. Use `options(fhirviews.language = "en")` or `"es"` to choose. Code
+  that looks for text in the messages should use the classes instead (for example
+  `fhirviews_error_http`).
+* Options have English names: `fhirviews.language`, `fhirviews.show_query`,
+  `fhirviews.show_details`, `fhirviews.engine`, `fhirviews.sql_depth` and
+  `fhirviews.addin_pages`. The Spanish ones still work.
+* The two tests that ran the DuckDB engine on CRAN are skipped there and wherever the `json`
+  extension cannot be loaded. They failed on Linux with 'duckdb' built with libc++, which
+  disables extensions. `view_run_duckdb()` now explains this case in its error message.
+* `view_run_batches()` and the check of the files of `fhir_export()` read accented characters
+  correctly when R does not use UTF-8.
+* The example of `fhir_disponible()` no longer sends a request to a public server.
+* The example clinical case (`inst/extdata/caso_clinico.ndjson`) follows the corrected version of
+  the aprende-fhir workshop: the vaccine is Td (dT in Ecuador), given as a booster against tetanus
+  and diphtheria, the breast cancer uses the ICD-10 code C50.4 and the oncologist prescribes the
+  chemotherapy. Ids do not change.
+* `citation("fhirviews")` uses the concept DOI of Zenodo.
 
 # fhirviews 0.5.1
 

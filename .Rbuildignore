@@ -16,7 +16,7 @@
 ^vignettes/articles$
 ^reports$
 ^paper$
-^README\.en\.md$
+^README\.es\.md$
 ^conformidad$
 ^CITATION\.cff$
 ^\.zenodo\.json$

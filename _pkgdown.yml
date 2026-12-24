@@ -1,5 +1,5 @@
 url: https://f-slg.github.io/fhirviews/
-lang: es
+lang: en
 
 template:
   bootstrap: 5
@@ -11,127 +11,121 @@ template:
     code_font: {google: "JetBrains Mono"}
 
 home:
-  title: "fhirviews: FHIR desde R y vistas tabulares con SQL on FHIR"
+  title: "fhirviews: HL7 FHIR client and SQL on FHIR view engine"
   description: >
-    Cliente HL7 FHIR R4 para R y RStudio y motor de ViewDefinition (SQL on
-    FHIR) que convierte recursos FHIR en data.frames.
+    HL7 FHIR R4 client for R and RStudio and ViewDefinition engine (SQL on
+    FHIR) that converts FHIR resources into data frames.
   sidebar:
     structure: [links, license, citation, authors, dev]
   links:
-  - text: Especificación SQL on FHIR
+  - text: SQL on FHIR specification
     href: https://sql-on-fhir.org/
   - text: HL7 FHIR R4
     href: https://hl7.org/fhir/R4/
-  - text: Taller aprende-fhir
+  - text: aprende-fhir workshop (Spanish)
     href: https://github.com/f-slg/aprende-fhir
 
 navbar:
   bg: primary
   structure:
     left: [intro, reference, articles, news]
-    right: [english, search, github]
+    right: [spanish, search, github]
   components:
-    english:
-      text: English
+    spanish:
+      text: Español
       icon: fa-language
-      href: https://github.com/f-slg/fhirviews/blob/main/README.en.md
-      aria-label: README in English
-    reference:
-      text: Funciones
-      href: reference/index.html
+      href: https://github.com/f-slg/fhirviews/blob/main/README.es.md
+      aria-label: README en español
     articles:
-      text: Artículos
+      text: Articles
       menu:
-      - text: Primeros pasos
+      - text: Getting started
         href: articles/fhirviews.html
-      - text: ViewDefinition en detalle
-        href: articles/vistas.html
-      - text: "Ejemplo completo: de FHIR a un mapa de tasas"
-        href: articles/tasas-pobecu.html
-      - text: Servidores reales y grandes volúmenes
-        href: articles/servidores-y-volumen.html
+      - text: ViewDefinition in detail
+        href: articles/views.html
+      - text: Real servers and large volumes
+        href: articles/servers-and-volume.html
       - text: -------
-      - text: Cómo funciona por dentro
+      - text: "From FHIR to a map of rates (in Spanish)"
+        href: articles/tasas-pobecu.html
+      - text: How it works inside (in Spanish)
         href: articles/arquitectura.html
-    news:
-      text: Novedades
-      href: news/index.html
 
 reference:
-- title: Cliente FHIR
-  desc: Conectarse a un servidor FHIR R4 y hacer peticiones, como en Postman.
+- title: FHIR client
+  desc: Connect to a FHIR R4 server and send requests, as in Postman.
   contents:
-  - fhir_conectar
-  - fhir_buscar
-  - fhir_leer
-  - fhir_everything
-  - fhir_exportar
-  - fhir_crear
-  - fhir_validar
-  - fhir_capacidades
-  - fhir_peticion
-  - fhir_ejecutar_texto
-  - fhir_vista
-  - fhir_disponible
-- title: Autenticación SMART on FHIR
+  - fhir_connect
+  - fhir_search
+  - fhir_read
+  - fhir_get_everything
+  - fhir_export
+  - fhir_create
+  - fhir_validate
+  - fhir_capabilities
+  - fhir_send_request
+  - fhir_run_text
+  - fhir_view
+  - fhir_available
+- title: SMART on FHIR authentication
   desc: >
-    OAuth2 para servidores protegidos: client credentials, SMART Backend
-    Services (JWT firmado) e inicio de sesión en el navegador con PKCE.
+    OAuth2 for protected servers: client credentials, SMART Backend Services
+    (signed JWT) and login in the browser with PKCE.
   contents:
   - fhir_auth
-  - fhir_smart_configuracion
+  - fhir_smart_configuration
 - title: RStudio
-  desc: Panel Connections, conexión activa y addins.
+  desc: Connections pane, active connection and addins.
   contents:
-  - fhir_conexion_activa
-  - addin_peticion
-- title: Recursos FHIR
+  - fhir_active_connection
+  - addin_request
+- title: FHIR resources
   contents:
-  - fhir_recursos
-  - fhir_tabla
-- title: Vistas SQL on FHIR
-  desc: Convertir recursos FHIR en tablas con un ViewDefinition.
+  - fhir_resources
+  - fhir_table
+- title: SQL on FHIR views
+  desc: Convert FHIR resources into tables with a ViewDefinition.
   contents:
-  - vista_ejecutar
-  - vista_ejecutar_lotes
-  - vista_crear
-  - vista_leer
-  - vista_validar
-  - vista_json
-  - vista_duckdb
-- title: De SQL a FHIR
-  desc: Construir siete tipos de recurso R4 desde R o DBI, con validacion R o un componente Rust opcional.
+  - view_run
+  - view_run_batches
+  - view_create
+  - view_read
+  - view_validate
+  - view_json
+  - view_duckdb
+- title: From SQL to FHIR
+  desc: Build seven R4 resource types from R or DBI, checked in R or by an optional Rust component.
   contents:
-  - fhir_mapa
-  - fhir_escribir
-  - fhir_componente_rust
-- title: Catálogo de vistas
-  desc: ViewDefinition listos para vigilancia y salud pública.
+  - fhir_mapping
+  - fhir_write
+  - fhir_rust_component
+- title: Catalog of views
+  desc: ViewDefinition ready for surveillance and public health.
   contents:
-  - vista_catalogo
-  - vista_plantilla
-- title: Motor DuckDB (experimental)
-  desc: Traducir vistas a SQL y ejecutarlas sobre NDJSON o Parquet sin cargar
-    los recursos en R.
+  - view_catalog
+  - view_template
+- title: DuckDB engine (experimental)
+  desc: Translate views to SQL and run them on NDJSON or Parquet without loading the resources in R.
   contents:
-  - vista_ejecutar_duckdb
-  - vista_sql
-- title: Terminologías
+  - view_run_duckdb
+  - view_sql
+- title: Terminologies
   desc: >
-    Expandir ValueSets, buscar y validar códigos en un servidor de
-    terminología, y usar las expansiones en las vistas.
+    Expand ValueSets, look up and validate codes on a terminology server, and use the expansions
+    in views.
   contents:
-  - tx_expandir
-  - tx_buscar_codigo
-  - tx_validar_codigo
-  - vista_con_valueset
-- title: Conformidad
+  - tx_expand
+  - tx_lookup
+  - tx_validate_code
+  - view_with_valueset
+- title: Conformance
   contents:
-  - vista_conformidad
+  - view_conformance
 - title: FHIRPath
   contents:
-  - vista_fhirpath
-  - fhirviews_motor
-- title: Paquete
+  - view_fhirpath
+  - fhirviews_engine
+- title: Package
   contents:
   - fhirviews-package
+  - spanish_names

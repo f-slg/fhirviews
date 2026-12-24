@@ -5,7 +5,7 @@ doi_zenodo <- "10.5281/zenodo.24238725"
 bibentry(
   bibtype = "Manual",
   key = "fhirviews",
-  title = "fhirviews: FHIR desde R y vistas tabulares con SQL on FHIR",
+  title = "fhirviews: HL7 FHIR Client and SQL on FHIR View Engine",
   author = person("Ronald Fabricio", "Salas Guerrero",
                   email = "fabriciosalasguerrero@gmail.com",
                   comment = c(ORCID = "0000-0001-5077-1522")),

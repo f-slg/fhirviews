@@ -4,8 +4,8 @@ message: >-
   10.5281/zenodo.24238725 identifica el proyecto; cada version archivada en
   Zenodo tiene ademas su propio DOI.
 type: software
-title: "fhirviews: FHIR desde R y vistas tabulares con SQL on FHIR"
-version: 0.5.2
+title: "fhirviews: HL7 FHIR Client and SQL on FHIR View Engine"
+version: 0.6.0
 authors:
   - family-names: "Salas Guerrero"
     given-names: "Ronald Fabricio"
