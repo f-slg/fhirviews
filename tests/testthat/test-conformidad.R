@@ -60,3 +60,16 @@ test_that("descarga el banco desde GitHub", {
   skip_if(is.null(descargado), "GitHub did not respond (API limit)")
   expect_true(all(descargado$aprobada))
 })
+
+test_that("un fallo de la descarga da un error del paquete", {
+  local_mocked_bindings(
+    fromJSON = function(url, ...) {
+      if (grepl("/contents/", url)) {
+        data.frame(name = "basic.json", download_url = "file:///no/existe.json")
+      } else {
+        list(sha = "abc")
+      }
+    }, .package = "jsonlite")
+  expect_no_warning(expect_error(
+    descargar_banco_sof("main", tempfile("sof-")), class = "fhirviews_error"))
+})

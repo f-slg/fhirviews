@@ -260,9 +260,9 @@ repo_sof <- "FHIR/sql-on-fhir.js"
 
 descargar_banco_sof <- function(ref, destino) {
   api <- "https://api.github.com/repos/"
-  leer_api <- function(url) {
+  proteger <- function(codigo) {
     tryCatch(
-      jsonlite::fromJSON(url, simplifyVector = TRUE),
+      suppressWarnings(codigo),
       error = function(e) {
         abortar(c(
           "No se pudo descargar el banco de pruebas de SQL on FHIR.",
@@ -273,15 +273,16 @@ descargar_banco_sof <- function(ref, destino) {
       }
     )
   }
+  leer_api <- function(url) proteger(jsonlite::fromJSON(url, simplifyVector = TRUE))
   commit <- leer_api(paste0(api, repo_sof, "/commits/", ref))
   sha <- commit$sha
   contenido <- leer_api(paste0(api, repo_sof, "/contents/tests?ref=", sha))
   json <- contenido[grepl("\\.json$", contenido$name), ]
   dir.create(destino, showWarnings = FALSE, recursive = TRUE)
   for (i in seq_len(nrow(json))) {
-    utils::download.file(json$download_url[i],
-                         file.path(destino, json$name[i]),
-                         quiet = TRUE, mode = "wb")
+    proteger(utils::download.file(json$download_url[i],
+                                  file.path(destino, json$name[i]),
+                                  quiet = TRUE, mode = "wb"))
   }
   fecha <- commit$commit$committer$date
   writeLines(c(paste0("repositorio: https://github.com/", repo_sof),
