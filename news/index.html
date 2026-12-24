@@ -56,6 +56,10 @@
 <li>The example of <code><a href="../reference/spanish_names.html">fhir_disponible()</a></code> no longer sends a request to a public server.</li>
 <li>The example clinical case (<code>inst/extdata/caso_clinico.ndjson</code>) follows the corrected version of the aprende-fhir workshop: the vaccine is dT, given as a booster against tetanus and diphtheria, the breast cancer uses the ICD-10 code C50.4 and the oncologist prescribes the chemotherapy. Ids do not change.</li>
 <li>
+<code><a href="../reference/fhir_create.html">fhir_update()</a></code> and <code><a href="../reference/fhir_create.html">fhir_delete()</a></code> reject a resource without a valid <code>id</code> before sending any request. A resource with <code>identifier</code> but no <code>id</code> could reach another resource. Numeric ids such as <code>100000</code> are no longer written as <code>1e+05</code>.</li>
+<li>Requests that create or patch resources are no longer repeated after a 503, because the server may have processed the first one. They are still repeated after a 429.</li>
+<li>Text received as JSON is never treated as an address to download.</li>
+<li>
 <code>citation("fhirviews")</code> uses the concept DOI of Zenodo.</li>
 </ul></div>
     <div class="section level2">

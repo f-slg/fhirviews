@@ -81,6 +81,7 @@ Todas las peticiones pasan por una sola función interna,
   la conexión (los enlaces [`next`](https://rdrr.io/r/base/Control.html)
   que apunten a otro dominio no lo reciben);
 - reintenta hasta tres veces ante 429 y 503, respetando `Retry-After`;
+  al crear o parchar recursos solo ante 429, para no duplicar datos;
 - convierte cualquier respuesta de error en una condición de R con clase
   `fhirviews_error_http_<código>`, el estado y el `OperationOutcome`
   completo, y un mensaje con sus `issue`:
@@ -311,7 +312,7 @@ vista <- vista_crear("Patient", c(sistema = "system", valor = "value"),
                      por_cada = "telecom")
 system.time(vista_ejecutar(caso, vista))
 #>    user  system elapsed 
-#>   0.013   0.001   0.013
+#>   0.013   0.000   0.013
 ```
 
 ### Orden de columnas y de filas

@@ -49,6 +49,16 @@
   given as a booster against tetanus and diphtheria, the breast cancer
   uses the ICD-10 code C50.4 and the oncologist prescribes the
   chemotherapy. Ids do not change.
+- [`fhir_update()`](https://f-slg.github.io/fhirviews/reference/fhir_create.md)
+  and
+  [`fhir_delete()`](https://f-slg.github.io/fhirviews/reference/fhir_create.md)
+  reject a resource without a valid `id` before sending any request. A
+  resource with `identifier` but no `id` could reach another resource.
+  Numeric ids such as `100000` are no longer written as `1e+05`.
+- Requests that create or patch resources are no longer repeated after a
+  503, because the server may have processed the first one. They are
+  still repeated after a 429.
+- Text received as JSON is never treated as an address to download.
 - `citation("fhirviews")` uses the concept DOI of Zenodo.
 
 ## fhirviews 0.5.1
