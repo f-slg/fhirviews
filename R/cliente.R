@@ -108,8 +108,8 @@ print.fhir_respuesta <- function(x, ..., lineas = 40L) {
     resumen <- paste0("Bundle (", x$type %||% "?",
                       if (!is.null(x$total)) paste0(", total ", x$total),
                       ", ", length(x$entry), tr(" entradas)"))
-  } else if (!is.null(x$id)) {
-    resumen <- paste0(tipo, "/", x$id)
+  } else if (!is.null(x[["id"]])) {
+    resumen <- paste0(tipo, "/", x[["id"]])
   }
   cat(tr("<fhir_respuesta> "), estado %||% "", " \u00b7 ", resumen, "\n", sep = "")
   if (length(x) > 0L) {
@@ -144,7 +144,7 @@ fhir_leer <- function(con, recurso, id = NULL, version = NULL,
     abortar("{.arg como_recursos} debe ser TRUE o FALSE.", class = "fhirviews_error")
   }
   ruta <- ruta_recurso(recurso, id)
-  if (!is.null(version)) ruta <- paste0(ruta, "/_history/", version)
+  if (!is.null(version)) ruta <- paste0(ruta, "/_history/", texto_id(version))
   res <- peticion_json(con, "GET", ruta)
   if (como_recursos) return(fhir_recursos(nueva_respuesta(res)))
   res$datos
@@ -186,7 +186,7 @@ fhir_actualizar <- function(con, recurso) {
       "i" = "Para un recurso nuevo usa {.fn fhir_crear}."
     ), class = "fhirviews_error")
   }
-  res <- peticion_json(con, "PUT", paste0(datos$tipo, "/", datos$id),
+  res <- peticion_json(con, "PUT", ruta_recurso(datos$tipo, datos$id),
                        cuerpo = datos$json,
                        cabeceras = list(Prefer = "return=representation"))
   representacion(con, res)
@@ -197,7 +197,11 @@ fhir_actualizar <- function(con, recurso) {
 fhir_borrar <- function(con, recurso, id = NULL) {
   comprobar_conexion(con)
   if (is.list(recurso)) {
-    ruta <- ruta_recurso(recurso$resourceType, recurso$id)
+    if (is.null(recurso[["id"]])) {
+      abortar("El recurso no tiene {.field id}: no se sabe cu\u00e1l borrar.",
+              class = "fhirviews_error")
+    }
+    ruta <- ruta_recurso(recurso$resourceType, recurso[["id"]])
   } else {
     ruta <- ruta_recurso(recurso, id)
   }
@@ -212,6 +216,7 @@ fhir_validar <- function(con, recurso, perfil = NULL) {
   datos <- leer_recurso(recurso)
   parametros <- if (!is.null(perfil)) list(profile = perfil) else list()
   res <- peticion_json(con, "POST", paste0(datos$tipo, "/$validate"),
+                       reintentar = c(429L, 503L),
                        cuerpo = datos$json, parametros = parametros,
                        permitir = c(400L, 412L, 422L))
   oo <- res$datos
@@ -320,19 +325,27 @@ agente <- function() {
 # Envía la petición y devuelve estado, cabeceras, datos (lista) y texto. Si
 # el servidor responde con error (y el código no está en `permitir`), lanza
 # un error con el OperationOutcome.
+# Un 429 rechaza la petición sin procesarla. Un 503 puede llegar de un
+# intermediario cuando el servidor ya la procesó: repetir un POST crearía el
+# recurso dos veces, y repetir un parche lo aplicaría otra vez.
+estados_reintento <- function(metodo) {
+  if (metodo %in% c("GET", "HEAD", "PUT", "DELETE")) c(429L, 503L) else 429L
+}
+
 peticion_json <- function(con, metodo, ruta, cuerpo = NULL,
                           parametros = list(), cabeceras = list(),
-                          permitir = integer()) {
+                          permitir = integer(),
+                          reintentar = estados_reintento(metodo)) {
   url <- url_completa(con, ruta)
   # El token solo se envía al servidor de la conexión, no a otras URL
   oauth <- !is.null(con$auth) && is.null(con$token) && mismo_servidor(con, url)
   resp <- enviar_peticion(con, metodo, url, cuerpo, parametros, cabeceras,
-                          oauth = oauth)
+                          oauth = oauth, reintentar = reintentar)
   # Token rechazado (revocado o caducado antes de tiempo): se pide otro y se
   # reintenta una vez
   if (oauth && httr2::resp_status(resp) == 401L) {
     resp <- enviar_peticion(con, metodo, url, cuerpo, parametros, cabeceras,
-                            oauth = oauth, renovar = TRUE)
+                            oauth = oauth, reintentar = reintentar, renovar = TRUE)
   }
 
   estado <- httr2::resp_status(resp)
@@ -343,7 +356,7 @@ peticion_json <- function(con, metodo, ruta, cuerpo = NULL,
   }
   datos <- NULL
   if (nzchar(trimws(texto))) {
-    datos <- tryCatch(jsonlite::fromJSON(texto, simplifyVector = FALSE),
+    datos <- tryCatch(jsonlite::parse_json(texto),
                       error = function(e) NULL)
   }
   if (estado >= 400L && !estado %in% permitir) {
@@ -385,7 +398,8 @@ codificar <- function(x) {
 }
 
 enviar_peticion <- function(con, metodo, url, cuerpo, parametros, cabeceras,
-                            oauth = FALSE, renovar = FALSE) {
+                            oauth = FALSE, renovar = FALSE,
+                            reintentar = estados_reintento(metodo)) {
   if (length(parametros) > 0L) {
     url <- agregar_consulta(url, parametros)
   }
@@ -406,7 +420,7 @@ enviar_peticion <- function(con, metodo, url, cuerpo, parametros, cabeceras,
   }
   req <- httr2::req_timeout(req, con$tiempo)
   req <- httr2::req_retry(req, max_tries = 3L, is_transient = function(resp) {
-    httr2::resp_status(resp) %in% c(429L, 503L)
+    httr2::resp_status(resp) %in% reintentar
   })
   req <- httr2::req_error(req, is_error = function(resp) FALSE)
 
@@ -603,9 +617,37 @@ ruta_recurso <- function(recurso, id = NULL) {
                {.code fhir_leer(con, \"Patient/123\")}."
       ), class = "fhirviews_error", call = NULL)
     }
-    return(recurso)
+    partes <- strsplit(recurso, "/", fixed = TRUE)[[1]]
+    return(paste(c(partes[1], vapply(partes[-1], texto_id, character(1))),
+                 collapse = "/"))
   }
-  paste0(recurso, "/", texto_simple(as.character(id), "id"))
+  paste0(texto_tipo(recurso), "/", texto_id(id))
+}
+
+# Un id forma parte de la dirección: con otros caracteres, como "/" o "?", la
+# petición podría llegar a otro recurso. El mensaje no repite el valor.
+texto_id <- function(id) {
+  # Por encima de 2^53 un número ya no distingue un id del siguiente
+  if (is.numeric(id) && length(id) == 1L && !is.na(id) && id == floor(id) &&
+      abs(id) < 2^53) {
+    id <- texto_parametro(id)
+  }
+  if (!es_texto(id) || !grepl("\\A[A-Za-z0-9._-]+\\z", id, perl = TRUE) ||
+      grepl("^[.]+$", id)) {
+    abortar(c(
+      "El {.field id} del recurso no es v\u00e1lido.",
+      "i" = "Solo puede tener letras sin tilde, n\u00fameros, guiones y puntos."
+    ), class = "fhirviews_error", call = NULL)
+  }
+  id
+}
+
+texto_tipo <- function(tipo) {
+  if (!es_texto(tipo) || !grepl("\\A[A-Za-z]+\\z", tipo, perl = TRUE)) {
+    abortar("{.field resourceType} debe ser un tipo de recurso, como {.val Patient}.",
+            class = "fhirviews_error", call = NULL)
+  }
+  tipo
 }
 
 # Recurso a enviar: lista, texto JSON o archivo -> tipo, id y JSON
@@ -631,7 +673,7 @@ leer_recurso <- function(recurso) {
             class = "fhirviews_error", call = NULL)
   }
   tipo_bundle <- datos$type
-  list(tipo = datos$resourceType, id = datos$id,
+  list(tipo = datos$resourceType, id = datos[["id"]],
        tipo_bundle = if (is.character(tipo_bundle)) tipo_bundle,
        json = json)
 }

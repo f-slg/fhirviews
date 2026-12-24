@@ -346,3 +346,41 @@ test_that("leer conserva opcionalmente el JSON original y la escala decimal", {
   expect_equal(vista_fhirpath(recursos, "value.ofType(Quantity).value"), 80)
   expect_error(fhir_leer(con, "Observation", "o1", como_recursos = NA), class = "fhirviews_error")
 })
+
+test_that("los id y versiones numericos grandes no usan notacion cientifica", {
+  p <- simular(function(req, ruta) respuesta_fhir(paciente("100000")))
+  fhir_leer(con_simulada(), "Patient", 100000, version = 200000)
+  expect_match(p$lista[[1]]$url, "/Patient/100000/_history/200000$")
+})
+
+test_that("un texto que es una URL no se descarga como si fuera JSON", {
+  p <- simular(function(req, ruta) respuesta_fhir(paciente("p1")))
+  testthat::local_mocked_bindings(fromJSON = function(...) stop("descarga"),
+                                  .package = "jsonlite")
+  expect_error(fhir_actualizar(con_simulada(), "http://127.0.0.1:9/x.json"),
+               "JSON", class = "fhirviews_error")
+  expect_length(p$lista, 0L)
+})
+
+test_that("un 503 no repite las peticiones que crean o parchan recursos", {
+  expect_identical(estados_reintento("POST"), 429L)
+  expect_identical(estados_reintento("PATCH"), 429L)
+  expect_identical(estados_reintento("PUT"), c(429L, 503L))
+  expect_identical(estados_reintento("GET"), c(429L, 503L))
+})
+
+test_that("una escritura sin id valido nunca llega a otro recurso", {
+  p <- simular(function(req, ruta) respuesta_fhir(paciente("p1")))
+  con <- con_simulada()
+  r <- list(resourceType = "Composition", identifier = list(value = "77"))
+  expect_error(fhir_borrar(con, r), "id", class = "fhirviews_error")
+  expect_error(fhir_actualizar(con, r), "id", class = "fhirviews_error")
+  for (id in list("../Group/1", "1?_x=delete", "", "1#a", "..", NA, 1.5e300, "a b")) {
+    r$id <- id
+    expect_error(fhir_actualizar(con, r), class = "fhirviews_error")
+    expect_error(fhir_borrar(con, r), class = "fhirviews_error")
+    expect_error(fhir_borrar(con, "Composition", id), class = "fhirviews_error")
+  }
+  expect_error(fhir_borrar(con, "Patient/1?_x=delete"), class = "fhirviews_error")
+  expect_length(p$lista, 0L)
+})

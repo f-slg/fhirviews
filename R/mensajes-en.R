@@ -802,5 +802,13 @@ mensajes_en <- matrix(c(
   "Tipo no admitido",
     "Unsupported type",
   "Resultado numerico no finito",
-    "Non-finite numeric result"
+    "Non-finite numeric result",
+  "El {.field id} del recurso no es v\u00e1lido.",
+    "The {.field id} of the resource is not valid.",
+  "Solo puede tener letras sin tilde, n\u00fameros, guiones y puntos.",
+    "It can only have unaccented letters, numbers, hyphens and dots.",
+  "{.field resourceType} debe ser un tipo de recurso, como {.val Patient}.",
+    "{.field resourceType} must be a resource type, such as {.val Patient}.",
+  "El recurso no tiene {.field id}: no se sabe cu\u00e1l borrar.",
+    "The resource has no {.field id}: it is not clear which one to delete."
 ), ncol = 2L, byrow = TRUE)

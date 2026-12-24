@@ -23,6 +23,10 @@ blocks failed in non-UTF-8 locales (ISO8859-15 and C), a test needed 'rstudioapi
 without checking that it was installed, and one example sent a request to a
 public server.
 
+5. Three fixes in the FHIR client: updates and deletions without a valid resource
+id are rejected, creations are not repeated after a 503, and text is never treated
+as a URL to download when JSON is expected.
+
 Some tests set `options(fhirviews.idioma = "es")` because they check the messages
 in both languages, so a test log may contain Spanish text.
 

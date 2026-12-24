@@ -95,7 +95,7 @@ construir_fila_mapeada <- function(datos, mapa, i) {
 }
 
 finalizar_recursos_mapeados <- function(recursos, textos = NULL) {
-  ids <- vapply(recursos, function(r) r$id %||% "", character(1))
+  ids <- vapply(recursos, function(r) r[["id"]] %||% "", character(1))
   if (any(!nzchar(ids)) || anyDuplicated(ids)) {
     error_mapeo("Cada fila debe producir un id no vacio y unico.", campo = "id")
   }

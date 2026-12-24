@@ -146,7 +146,8 @@ recursos_desde_archivo <- function(ruta) {
 
 parsear_json <- function(texto) {
   tryCatch(
-    jsonlite::fromJSON(texto, simplifyVector = FALSE),
+    # No fromJSON(), que descarga el texto si es una URL
+    jsonlite::parse_json(texto),
     error = function(e) {
       abortar(c(
         "No se pudo leer el texto como JSON.",

@@ -82,7 +82,8 @@ que:
   cuerpo), un `User-Agent` propio y las cabeceras de la conexión;
 - agrega el token *bearer* **solo** si la URL pertenece al servidor de la
   conexión (los enlaces `next` que apunten a otro dominio no lo reciben);
-- reintenta hasta tres veces ante 429 y 503, respetando `Retry-After`;
+- reintenta hasta tres veces ante 429 y 503, respetando `Retry-After`; al crear o
+  parchar recursos solo ante 429, para no duplicar datos;
 - convierte cualquier respuesta de error en una condición de R con clase
   `fhirviews_error_http_<código>`, el estado y el `OperationOutcome`
   completo, y un mensaje con sus `issue`:

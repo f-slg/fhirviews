@@ -199,3 +199,9 @@ test_that("las referencias comprueban destinos R4 declarados y literales", {
   expect_identical(fhir_desde_tabla(data.frame(id = "p1", profesional = "pr1"), profesional)[[1]]$generalPractitioner[[1]]$reference,
     "Practitioner/pr1")
 })
+
+test_that("un id ausente no se confunde con identifier", {
+  mapa <- fhir_mapa("Patient", c(id = "id", "identifier[0].value" = "doc"))
+  expect_error(fhir_desde_tabla(data.frame(id = NA_character_, doc = "1"), mapa),
+               class = "fhirviews_error_mapeo")
+})

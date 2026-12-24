@@ -318,7 +318,8 @@ validar_en_lote <- function(con, ruta, vs, parametros) {
   no_admite <- function(...) {
     rlang::abort(tr("El servidor no admite batch."), class = "fhirviews_error_lote")
   }
-  res <- tryCatch(peticion_json(con, "POST", "", cuerpo = cuerpo_json(bundle)),
+  res <- tryCatch(peticion_json(con, "POST", "", cuerpo = cuerpo_json(bundle),
+                                 reintentar = c(429L, 503L)),
                   fhirviews_error_http = no_admite)
   respuesta <- res$datos
   if (!identical(respuesta$resourceType, "Bundle") ||
@@ -343,7 +344,7 @@ operacion_tx <- function(con, ruta, vs, parametros) {
     return(peticion_json(con, "GET", ruta,
                          parametros = c(list(url = vs$url), parametros)))
   }
-  peticion_json(con, "POST", ruta,
+  peticion_json(con, "POST", ruta, reintentar = c(429L, 503L),
                 cuerpo = cuerpo_json(parameters_tx(vs, parametros)))
 }
 
