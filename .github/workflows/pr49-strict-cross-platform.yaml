@@ -1,0 +1,68 @@
+name: Strict candidate Windows and macOS CRAN checks
+on:
+  push:
+    branches: [qa/pr49-strict-cross-platform]
+    paths: ['.github/workflows/pr49-strict-cross-platform.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: strict-cross-platform
+  cancel-in-progress: true
+jobs:
+  as-cran:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      _R_CHECK_CRAN_INCOMING_REMOTE_: false
+      _R_CHECK_SYSTEM_CLOCK_: false
+      _R_CHECK_FORCE_SUGGESTS_: true
+      _R_CHECK_CRAN_INCOMING_: true
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgload
+          needs: check
+      - name: Record runtime and optional DuckDB JSON capability
+        shell: Rscript {0}
+        run: |
+          cat("PLATFORM,", R.version.string, ",", R.version$platform, "\n", sep="")
+          cat("RUST_BIN_SET,",nzchar(Sys.getenv("FHIRVIEWS_RUST_BIN")), "\n",sep="")
+          for(p in c("duckdb","DBI","V8","jsonlite","testthat")) {
+            if(requireNamespace(p,quietly=TRUE)) cat("PACKAGE,",p,",",as.character(packageVersion(p)),"\n",sep="")
+          }
+          pkgload::load_all()
+          capability <- tryCatch({
+            con <- fhirviews:::conectar_duckdb()
+            on.exit(DBI::dbDisconnect(con),add=TRUE)
+            fhirviews:::cargar_json_duckdb(con)
+            isTRUE(DBI::dbGetQuery(con, "SELECT json_valid('{}') AS ok")$ok)
+          },error=function(e) FALSE)
+          cat("DUCKDB_JSON_CAPABILITY,",capability,"\n",sep="")
+      - name: Build exact source and ordinary as-CRAN check
+        shell: bash
+        run: |
+          set -euo pipefail
+          R CMD build .
+          tarball=fhirviews_0.6.0.9000.tar.gz
+          test -f "$tarball"
+          status=0
+          R CMD check --as-cran --no-manual "$tarball" || status=$?
+          cat fhirviews.Rcheck/00check.log
+          if test -f fhirviews.Rcheck/tests/testthat.Rout; then
+            tail -n 100 fhirviews.Rcheck/tests/testthat.Rout
+          elif test -f fhirviews.Rcheck/tests/testthat.Rout.fail; then
+            tail -n 100 fhirviews.Rcheck/tests/testthat.Rout.fail
+          fi
+          exit "$status"
