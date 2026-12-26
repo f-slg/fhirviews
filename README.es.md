@@ -14,9 +14,14 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24238725.svg)](https://doi.org/10.5281/zenodo.24238725)
 <!-- badges: end -->
 
-> **Sobre los nombres.** Desde la versión 0.6.0, la ayuda y las viñetas están en inglés y cada
-> función tiene también un nombre en inglés. Los nombres en español de esta página siguen
-> funcionando igual; `?spanish_names` muestra la equivalencia.
+> **Elige tu versión.** CRAN publica **0.5.1** (23 de diciembre de 2026)
+> con nombres de funciones en español. Esta documentación también describe
+> el código correctivo **0.6.0 de GitHub**, preparado y verificado, pero
+> no enviado a CRAN. Los alias en inglés conservan la API en español.
+> Empieza por el [ejemplo estable sin conexión](#inicio-rápido-cran-051-api-en-español)
+> o [instala un commit verificado](#instalación). El candidato experimental
+> de 143 constructores **no** forma parte de esas dos versiones.
+> Estado verificado el 26 de diciembre de 2026.
 
 **fhirviews** consulta servidores **HL7 FHIR R4** y transforma sus recursos en
 `data.frame` mediante **SQL on FHIR** y **FHIRPath**. Define una vista una vez,
@@ -73,8 +78,9 @@ necesitan decisiones propias.
 
 | Versión o componente | Estado y uso |
 |---|---|
-| **`0.6.0`** | Funciones, argumentos, ayuda y viñetas en inglés; los nombres en español siguen funcionando (`?spanish_names`). Muestra los mensajes en inglés, o en español si R está en español. Corrige las pruebas y el mensaje de error donde DuckDB no permite cargar extensiones, y el caso clínico de ejemplo. La insignia de CRAN, al inicio, muestra la versión disponible allí. |
-| **`0.5.1`** | Primera versión publicada en [CRAN](https://CRAN.R-project.org/package=fhirviews), el 23 de diciembre de 2026. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb >= 1.5.5 para el motor DuckDB. DOI de versión: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
+| **Código correctivo `0.6.0` de GitHub (congelado; no enviado)** | [Fuente exacta `364106e`](https://github.com/f-slg/fhirviews/tree/364106e780db7719f5d8e84be09b21ceddd60be9); API, ayuda y viñetas en inglés, alias en español, mensajes según idioma y corrección del error de extensión DuckDB. La preparación del código no equivale a una publicación en CRAN. Consulta la [evidencia de preparación](#preparación-de-versiones-y-validación-independiente). |
+| **`0.5.1` (publicada en CRAN)** | API en español (sin alias en inglés). Primera versión publicada en [CRAN](https://CRAN.R-project.org/package=fhirviews), el 23 de diciembre de 2026. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb >= 1.5.5 para el motor DuckDB. DOI de versión: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
+| **PR #49 experimental / `0.6.0.9000`** | [PR #49 original](https://github.com/f-slg/fhirviews/pull/49) y [candidato separado con lectura JSON estricta `8c5f480`](https://github.com/f-slg/fhirviews/tree/8c5f4805699398f66080965fe4de7cf87510d8de). 143 tipos ordinarios R4 con evidencia de construcción local; Binary, Bundle y Parameters tienen rutas separadas. No incluido en 0.5.1 ni en 0.6.0. |
 | **Candidato de piloto `0.5.0.9003`** | El kit actualizado incluye los siete constructores R4 y evaluación bilingüe por alcance; siete tipos exige la tarea Specimen → Observation → DiagnosticReport. No requiere Rust. |
 | **Archivo `0.5.0.9000`** | Código anterior preservado en [Zenodo](https://doi.org/10.5281/zenodo.24238726). Su DOI identifica ese archivo concreto. |
 | **`0.5.0`** | [Lanzamiento de GitHub](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), enviado a CRAN el 7 de noviembre de 2026 y devuelto para corregir el formato de la descripción; lo sustituye 0.5.1. No incluye SQL → FHIR. |
@@ -86,9 +92,85 @@ La lectura y las vistas pueden trabajar con otros recursos R4; la construcción
 desde SQL admite los siete tipos indicados; los perfiles propios necesitan validación adicional.
 Publicar en GitHub o Zenodo y ser aceptado por CRAN son procesos independientes.
 
+## Preparación de versiones y validación independiente
+
+### Versión correctiva: fuente exacta, sin envío a CRAN
+
+| Evidencia | Qué demuestra | Límite |
+|---|---|---|
+| [Listado de CRAN](https://CRAN.R-project.org/package=fhirviews) | 0.5.1 publicada al 26 de diciembre de 2026. | El código correctivo 0.6.0 se prepara por separado; no se ha establecido su aceptación en CRAN. |
+| [R CMD checks correctivos, fuente exacta](https://github.com/f-slg/fhirviews/actions/runs/51649719971) | Windows x86_64, macOS Intel, Linux release y R-devel: Status OK; R 4.1.3 tuvo una nota por DuckDB sugerido no disponible. | No demuestra el resultado del Fedora oficial de CRAN. |
+| [Prueba correctiva LLVM 23/libc++](https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md) | DuckDB 2.0.1 realmente desactivó extensiones JSON; se verificó el diagnóstico y alternativa V8. 137 comprobaciones dirigidas, 3 omisiones por capacidad (incluidas las dos pruebas que antes fallaban). R-devel as-CRAN/no-manual: 1719 aprobadas, 27 omitidas, cero errores/advertencias/notas. | Aproximación de la ABI crítica con Ubuntu, **no Fedora oficial de CRAN**. Verificaciones remotas de recepción y reloj desactivadas. |
+| [Congelación final y manifiesto de cinco paquetes](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) · [CI 52006642444](https://github.com/f-slg/fhircore/actions/runs/52006642444) | Tarball de fuente exacta 0.6.0 construido y verificado junto con cuatro paquetes, pruebas sintéticas R4/R5, aislamiento sin salida a la red y controles de archivos/contenido. | Preparación local; sin lanzamiento, envío a CRAN, aceptación, verificaciones remotas completas ni validación productiva. |
+
+Fuente congelada: `364106e780db7719f5d8e84be09b21ceddd60be9`. El archivo preparado
+`fhirviews_0.6.0.tar.gz` ocupa 2.040.560 bytes y tiene SHA256
+`1f70beba95470bdb3f9649100ebe5ab482f18effd631a884bc518f9de6d644d1`.
+El [manifiesto durable](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) registra las identidades exactas y
+la conservación del artefacto; los artefactos de GitHub caducan y una nueva
+construcción puede cambiar su huella. Actualizar la documentación de la rama
+principal **no cambia** el commit congelado ni su tarball. La corrección de CRAN
+tiene plazo antes del 14 de enero de 2027. Siguen siendo independientes la revisión
+final de reglas de envío, manual/PDF, verificaciones remotas, permisos de marca
+y el resultado oficial.
+
+### Amplitud R4 experimental: construcción, lectura y validación son distintas
+
+Sólo en el candidato fijado `0.6.0.9000`, no en 0.5.1 ni en 0.6.0:
+
+| Control | Evidencia observada |
+|---|---|
+| Construcción local | [QA integrada estricta](https://github.com/f-slg/fhirviews/blob/45141bc8b5ed767ef2a733266e22412bbbb681d1/docs/STRICT-INTEGRATION-OBSERVED-51995036500.md): 143 declaraciones de recursos ordinarios construibles desde filas, 139 ejemplos normalizados exactos de 135 tipos distintos, 8 casos sintéticos de dominio. Binary, Bundle y Parameters se prueban aparte; 2 recursos abstractos excluidos. |
+| Lectura estricta | 110 comprobaciones en `8c5f480`, con `fhir_resources_strict()` / `fhir_recursos_estrictos()` opcionales, rechazo de miembros JSON duplicados, NUL y entradas malformadas, conservación léxica de entradas admitidas sin cambios. No se modifica el lector genérico anterior. |
+| Validación base independiente HAPI sin conexión externa | [145/146](https://github.com/f-slg/fhirviews/blob/351a4e70b89be012c5177ff15c9860fc2d7b8292/docs/STRICT-HAPI-UNION-OBSERVED-51998782973.md) casos seleccionados aceptados sin error/fatal; Parameters conservó un error en su envoltorio de operación. 412 advertencias en 144 casos. Sin afirmación de validez clínica ni de cobertura completa de terminología/perfiles. |
+| Diagnóstico independiente con Validator oficial HL7 | [59/146](https://github.com/f-slg/fhircore/blob/d05d96dac2b83f350d8f138b1a23ec57ac0c0cb1/docs/OFFICIAL-VALIDATOR-R4-ALL-146.md) casos seleccionados sin error/fatal; 87 con errores (485 errores y 526 advertencias en total). Se conservan los diagnósticos de referencias, terminología, extensiones y políticas de ejemplos sin resolver. Validar estáticamente Parameters no ejecuta la operación HAPI. |
+
+Los resultados del Validator y HAPI corresponden a metodologías distintas;
+ninguno certifica clínicamente y ninguno sustituye los fallos del otro.
+La evidencia de construcción local no equivale a validar todas las
+combinaciones de campos, versiones FHIR, terminologías ni perfiles nacionales.
+
+## Familia de paquetes y sus límites
+
+Los cinco paquetes congelados son proyectos R independientes. Sólo fhirviews
+publicada está disponible automáticamente desde CRAN. Instalar fhirviews
+no instala ni activa toda la familia.
+
+| Repositorio | Función |
+|---|---|
+| [fhircore](https://github.com/f-slg/fhircore) | Metadatos de versiones exactas, identidad/referencia, procedencia y contratos estructurales. |
+| [fhirbuild](https://github.com/f-slg/fhirbuild) | Mapeos explícitos y construcción experimental desde formatos/versiones; no convierte universalmente. |
+| **fhirviews** | Cliente, FHIRPath, análisis SQL on FHIR y construcción explícita R4 desde tablas. No es un servidor FHIR. |
+| [fhiretl](https://github.com/f-slg/fhiretl) | Extracción acotada, ETL con puntos de control/reconciliación y adaptadores probados; los previstos no son conexiones operativas. |
+| [fhirstack](https://github.com/f-slg/fhirstack) | Compatibilidad/versiones explícitas, integración sintética y diagnósticos. |
+| [fhiromopflow](https://github.com/f-slg/fhiromopflow) | Vista previa sintética provisional FHIR R4 a OMOP CDM 5.4; fuera de la congelación de cinco fuentes, sin validación como CDM de investigación. |
+
+```mermaid
+flowchart LR
+    Entrada["Fuente autorizada"] --> ETL["fhiretl"]
+    ETL --> Build["fhirbuild"]
+    Build --> Recursos["Recursos FHIR"]
+    Recursos --> Views["fhirviews"]
+    Views --> Tablas["Tablas R / análisis SQL"]
+    Core["fhircore: contratos"] -.-> ETL
+    Core -.-> Build
+    Stack["fhirstack: versiones verificadas"] -.-> Core
+    Stack -.-> Views
+    Recursos -. "experimento sintético" .-> OMOP["fhiromopflow"]
+```
+
+Las combinaciones exactas y versiones de modelos constan en el
+[manifiesto final](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md). La prueba estructural R5 utiliza el flujo
+de modelos y ETL de los paquetes complementarios, **no implica soporte R5
+nativo del lector o constructor de fhirviews publicado**. Para flujos
+institucionales o de investigación, conserva identidad/versiones y procedencia
+terminológica, valida contra la guía requerida y prueba localmente antes de
+usar datos reales.
+
 ## Contenido
 
-- **Empezar:** [Qué puedes hacer](#qué-puedes-hacer) · [Instalación](#instalación) · [Inicio rápido](#inicio-rápido-de-fhir-a-una-tabla).
+- **Empezar:** [Qué puedes hacer](#qué-puedes-hacer) · [Instalación](#instalación) · [Inicio rápido estable](#inicio-rápido-cran-051-api-en-español) · [Ejemplo clínico ficticio](#inicio-rápido-de-fhir-a-una-tabla).
+- **Preparación y familia:** [Evidencia y validación](#preparación-de-versiones-y-validación-independiente) · [Paquetes](#familia-de-paquetes-y-sus-límites).
 - **Extraer y consultar:** [Servidor FHIR](#consultar-un-servidor-fhir) · [Autenticación y Bulk Data](#autenticación-y-exportación-masiva) · [Archivos por bloques](#procesar-archivos-por-bloques) · [DuckDB](#trabajar-con-duckdb).
 - **Construir recursos:** [SQL → FHIR](#de-sql-a-fhir) · [Reglas del mapeo](#reglas-del-mapeo) · [Recursos admitidos](#recursos-admitidos-y-próximos-grupos).
 - **Comprender las vistas:** [Arquitectura](#arquitectura-y-secuencia-de-procesamiento) · [Semántica](#semántica-de-una-vista) · [Elegir el motor](#elegir-cómo-procesar-los-datos) · [Catálogo y terminologías](#vistas-de-salud-pública-y-terminologías).
@@ -127,21 +209,30 @@ publicada en CRAN:
 install.packages("fhirviews")
 ```
 
-Si el mantenedor te entregó un `.tar.gz` para el piloto, usa las instrucciones de
-[instalación local](#piloto-y-documentación-local). Para probar la versión en
-desarrollo, instala desde GitHub:
+Comprueba la versión con `packageVersion("fhirviews")`. CRAN 0.5.1 usa
+la API en español. En una biblioteca R separada, un evaluador puede instalar
+opcionalmente la fuente correctiva exacta de GitHub:
 
 ```r
 install.packages("pak")  # una sola vez
-pak::pak("f-slg/fhirviews")
+# Opcional: API en inglés y español preparada, NO publicación en CRAN
+pak::pak("f-slg/fhirviews@364106e780db7719f5d8e84be09b21ceddd60be9")
+packageVersion("fhirviews") # 0.6.0
 ```
 
-La rama principal recibe cambios. Para reproducir un análisis, instala un
-commit concreto y conserva `sessionInfo()` junto con la vista y los datos:
+Sólo para pruebas locales experimentales, puedes fijar el candidato
+independiente con JSON estricto en lugar de la versión correctiva:
 
 ```r
-pak::pak("f-slg/fhirviews@<SHA-del-commit>")
+# Opcional; no es la versión estable ni la correctiva
+pak::pak("f-slg/fhirviews@8c5f4805699398f66080965fe4de7cf87510d8de")
 ```
+
+Elige una versión en una biblioteca aislada. Conserva `sessionInfo()`, commit
+e identidad de los datos y vistas. Si dispones de un tarball verificado, sigue
+la [instalación local](#piloto-y-documentación-local) y revisa las huellas del
+[manifiesto congelado](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md). Instalar desde GitHub no equivale a publicar
+en CRAN.
 
 FHIRPath se ejecuta con [fhirpath.js](https://github.com/HL7/fhirpath.js),
 incluido en el paquete, a través de [V8](https://cran.r-project.org/package=V8).
@@ -163,6 +254,30 @@ Instala las dependencias opcionales según tu flujo:
 # Ejemplo: habilitar DuckDB
 install.packages(c("DBI", "duckdb"))
 ```
+
+## Inicio rápido: CRAN 0.5.1 (API en español)
+
+Dos pacientes ficticios con identificadores inventados, constructor explícito
+Patient y V8, sin servidor, paquetes opcionales ni datos reales.
+
+```r
+library(fhirviews)
+
+datos <- data.frame(pid = c("demo-p1", "demo-p2"),
+                    sexo = c("female", "male"))
+mapa <- fhir_mapa("Patient", c(id = "pid", gender = "sexo"))
+recursos <- fhir_desde_tabla(datos, mapa)
+
+vista <- vista_crear("Patient", c(sexo = "gender"))
+tabla <- vista_ejecutar(recursos, vista)
+
+stopifnot(identical(tabla$id, datos$pid),
+          identical(tabla$sexo, datos$sexo))
+tabla
+```
+
+Esto reconcilia los dos identificadores y el campo mapeado; no demuestra
+equivalencia general de ida y vuelta ni validación de perfiles.
 
 ## Inicio rápido: de FHIR a una tabla
 
@@ -2014,4 +2129,5 @@ incluidos se detallan en [`inst/COPYRIGHTS`](https://github.com/f-slg/fhirviews/
 
 fhirviews es un proyecto independiente. FHIR® y HL7® son marcas registradas de
 Health Level Seven International; su uso no implica respaldo institucional.
+Consulta la [licencia y marcas de HL7 FHIR R4](https://hl7.org/fhir/R4/license.html). El permiso escrito de marca para el nombre del producto es un requisito separado; no queda demostrado por esta documentación, publicación previa o pruebas.
 Todos los datos de ejemplo incluidos son ficticios.
