@@ -16,8 +16,8 @@ local({
             grepl("V8",conditionMessage(e2),fixed=TRUE))
   cat("CORRECTIVE_DIAGNOSTIC,TRUE\n")
 })
-x <- view_run(list(list(resourceType="Patient",id="qa-patient")),view_create("Patient",c(id="id")))
-stopifnot(identical(x$id,"qa-patient"))
+x <- view_run(list(list(resourceType="Patient",id="qa-patient")),view_create("Patient",c(patient_id="id")))
+stopifnot(identical(x$patient_id,"qa-patient"))
 cat("V8_FALLBACK,TRUE\n")
 # Run two formerly failing test files and test-sql error regression with NOT_CRAN=true;
 # genuine runtime capability gate must skip only extension-dependent cases.
