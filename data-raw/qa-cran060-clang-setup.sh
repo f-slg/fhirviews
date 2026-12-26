@@ -19,5 +19,5 @@ docker network disconnect bridge "$cid"
 [[ "$(docker inspect -f '{{len .NetworkSettings.Networks}}' "$cid")" == 0 ]]
 echo "QA_NETWORK,no_attached_container_network"
 uid="$(id -u)"; gid="$(id -g)"
-docker exec "$cid" chown -R "$uid:$gid" /tmp/qa-work /tmp/qa-home
+docker exec "$cid" chown -R "$uid:$gid" /tmp/qa-work /tmp/qa-home /tmp/qa-lib
 docker exec --user "$uid:$gid" -e HOME=/tmp/qa-home -e R_LIBS_USER=/tmp/qa-lib -e LANG=C.UTF-8 -e LC_ALL=C.UTF-8 -w /tmp/qa-work "$cid" bash data-raw/qa-cran060-clang-test.sh
