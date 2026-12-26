@@ -1,0 +1,6 @@
+resource,original_http_status,original_evidence,original_error_count,alternative_variant,alternative_http_status,alternative_evidence,fatal,error,warning,information
+CapabilityStatement,200,error,7,new_synthetic,200,accepted,0,0,1,0
+TerminologyCapabilities,200,error,1,new_synthetic,200,accepted,0,0,1,0
+Media,200,error,1,new_synthetic,200,accepted,0,0,1,0
+ValueSet,200,error,1,new_synthetic,200,accepted,0,0,1,0
+Parameters,400,not_validated,1,new_no_id_wrapped,200,error,0,1,0,2

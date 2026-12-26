@@ -1,0 +1,8 @@
+resource,variant,http_status,evidence,fatal,error,warning,information
+Patient,control_positive,200,accepted,0,0,1,0
+Observation,control_missing_required,200,error,0,2,4,0
+CapabilityStatement,new_synthetic,200,accepted,0,0,1,0
+TerminologyCapabilities,new_synthetic,200,accepted,0,0,1,0
+Media,new_synthetic,200,accepted,0,0,1,0
+ValueSet,new_synthetic,200,accepted,0,0,1,0
+Parameters,new_no_id_wrapped,200,error,0,1,0,2
