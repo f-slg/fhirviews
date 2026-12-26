@@ -2,7 +2,7 @@
 
 **From FHIR resources to reproducible tables in R, and from SQL to FHIR through explicit mappings.**
 
-**English** · [Español](https://github.com/f-slg/fhirviews/blob/main/README.es.md)
+**English** · [Español](README.es.md)
 
 <!-- badges: start -->
 [![CRAN](https://www.r-pkg.org/badges/version/fhirviews)](https://CRAN.R-project.org/package=fhirviews)
@@ -14,9 +14,12 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24238725.svg)](https://doi.org/10.5281/zenodo.24238725)
 <!-- badges: end -->
 
-> **About the names.** Functions, arguments, messages and documentation are in
-> English since version 0.6.0. The original Spanish names still work; see the
-> [table of names](#spanish-names). The example data come from Ecuador and are in Spanish.
+> **Choose your version first.** CRAN currently publishes **0.5.1**, with Spanish
+> public function names. The English API displayed on this branch is from the
+> GitHub **0.6.0 correction candidate**; it has not been accepted by CRAN.
+> Start with the [stable offline example](#quick-start-cran-051-spanish-api)
+> or [explicitly install the pinned English API](#installation). The separate
+> 143-resource development candidate is a draft, not a released feature.
 
 **fhirviews** queries **HL7 FHIR R4** servers and turns their resources into
 `data.frame`s using **SQL on FHIR** and **FHIRPath**. Define a view once, save it
@@ -73,8 +76,9 @@ about omitted or aggregated columns.
 
 | Version or component | Status and use |
 |---|---|
-| **`0.6.0`** | Every function, argument, help page and vignette is available in English. The Spanish names still work. Also shows messages in English, or in Spanish if R runs in Spanish. Fixes the tests and the error message where DuckDB does not allow loading extensions, and the example clinical case. The CRAN badge at the top shows the version available there. |
-| **`0.5.1`** | First version published on [CRAN](https://CRAN.R-project.org/package=fhirviews), on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalog views; the DuckDB engine requires duckdb >= 1.5.5. Version DOI: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
+| **GitHub `0.6.0` correction candidate** | At [exact main commit `364106e`](https://github.com/f-slg/fhirviews/tree/364106e780db7719f5d8e84be09b21ceddd60be9), not yet accepted by CRAN. Every function, argument, help page and vignette is available in English. The Spanish names still work. Also shows messages in English, or in Spanish if R runs in Spanish. Fixes the tests and the error message where DuckDB does not allow loading extensions, and the example clinical case. The CRAN badge at the top shows the version available there. |
+| **`0.5.1` (CRAN stable)** | Spanish API and documentation; English function aliases are not exported. First version published on [CRAN](https://CRAN.R-project.org/package=fhirviews), on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalog views; the DuckDB engine requires duckdb >= 1.5.5. Version DOI: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
+| **Draft PR #49, `0.6.0.9000`** | [Exact candidate `672ada2`](https://github.com/f-slg/fhirviews/pull/49) intended for a later 0.7.0 release, held until the 0.6.0 correction is accepted. 143 row-resource constructors (19 `verified`, 124 `general`); Bundle, Parameters and Binary are not row constructors. This is not blanket profile or clinical validation. |
 | **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending. |
 | **Archived `0.5.0.9000`** | Earlier source preserved in [Zenodo](https://doi.org/10.5281/zenodo.24238726). Its DOI identifies that specific archive. |
 | **`0.5.0`** | [GitHub release](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), submitted to CRAN on 7 November 2026 and returned to fix the description formatting; superseded by 0.5.1. Does not include SQL → FHIR. |
@@ -88,7 +92,8 @@ GitHub or Zenodo publication is independent of CRAN acceptance.
 
 ## Contents
 
-- **Get started:** [What you can do](#what-you-can-do) · [Installation](#installation) · [Quick start](#quick-start-from-fhir-to-a-table) · [Spanish names](#spanish-names).
+- **Get started:** [What you can do](#what-you-can-do) · [Installation](#installation) · [CRAN quick start](#quick-start-cran-051-spanish-api) · [English API](#quick-start-from-fhir-to-a-table) · [Spanish names](#spanish-names).
+- **Interoperability ecosystem:** [Five-package architecture, compatibility and evidence](#the-fhir-stack-for-r).
 - **Extract and query:** [FHIR servers](#querying-a-fhir-server) · [Authentication and Bulk Data](#authentication-and-bulk-export) · [Files in blocks](#processing-files-in-blocks) · [DuckDB](#working-with-duckdb).
 - **Construct resources:** [SQL → FHIR](#from-sql-to-fhir) · [Mapping rules](#mapping-rules) · [Supported resources](#supported-resources-and-next-groups).
 - **Understand views:** [Architecture](#architecture-and-processing-sequence) · [Semantics](#semantics-of-a-view) · [Choose the engine](#choosing-how-to-process-the-data) · [Catalog and terminology](#public-health-views-and-terminologies).
@@ -98,8 +103,10 @@ GitHub or Zenodo publication is independent of CRAN acceptance.
 
 ## Spanish names
 
-The package was first published with Spanish names. They still work, with the same
-behaviour, so existing code does not have to change. Both sets of functions can be mixed.
+The package was first published with Spanish names. CRAN 0.5.1 exports those
+names only. Both sets of functions can be mixed in GitHub 0.6.0 and the later
+draft candidate. The original functions remain available; existing Spanish
+code does not have to change.
 
 | English | Spanish |
 |---|---|
@@ -116,6 +123,9 @@ column names and the English ones return English column names. Classes of object
 errors, such as `fhirviews_error_vista`, are the same in both.
 
 ## What you can do
+
+The function names in this table refer to the GitHub 0.6.0 English API. For
+CRAN 0.5.1, use the equivalents listed above and in the [stable Spanish reference](https://cran.r-project.org/web/packages/fhirviews/refman/fhirviews.html).
 
 | Need | Tools |
 |---|---|
@@ -139,28 +149,40 @@ the transformation decisions explicit and easier to review.
 
 ## Installation
 
-The client and the V8 engine require **R ≥ 4.1.0**. Install the released
-version from CRAN:
+The client and the V8 engine require **R ≥ 4.1.0**. For the CRAN release
+(currently 0.5.1), use:
 
 ```r
 install.packages("fhirviews")
+packageVersion("fhirviews")
 ```
 
-If the maintainer gave you a `.tar.gz` file for the pilot, follow the
-[local installation](#pilot-and-local-documentation) instructions. To try the
-development version, install from GitHub:
+The stable release uses the Spanish API. Follow the [stable quick start](#quick-start-cran-051-spanish-api)
+below. For a fixed historical version, use a separate R library and an
+explicit version installer such as `remotes::install_version()`.
+If you received the pilot source archive, use the
+[local installation instructions](#pilot-and-local-documentation).
+
+For contributors evaluating the correction candidate in a **separate test
+library** only, install the pinned GitHub 0.6.0 revision (the English API):
 
 ```r
 install.packages("pak")  # once
-pak::pak("f-slg/fhirviews")
+pak::pak("f-slg/fhirviews@364106e780db7719f5d8e84be09b21ceddd60be9")
 ```
 
-The main branch keeps receiving changes. To reproduce an analysis, install a
-specific commit and keep `sessionInfo()` together with the view and the data:
+For testing the later **draft 0.6.0.9000** with 143 constructor declarations,
+use a different library and the exact [PR #49](https://github.com/f-slg/fhirviews/pull/49) revision:
 
 ```r
-pak::pak("f-slg/fhirviews@<commit-SHA>")
+pak::pak("f-slg/fhirviews@672ada20e29a878cd34ea05a5efcc4d6674c1f09")
 ```
+
+Neither GitHub installation is a CRAN release. Do not replace an institution's
+validated environment with a development installation. Start a fresh R session
+when switching versions; record the exact source commit, R and dependency
+versions (`sessionInfo()`) and an environment lockfile alongside test data.
+Do not select a floating branch for a reproducibility test.
 
 FHIRPath is evaluated with [fhirpath.js](https://github.com/HL7/fhirpath.js),
 bundled with the package, through [V8](https://cran.r-project.org/package=V8).
@@ -183,7 +205,56 @@ Install the optional dependencies that your workflow needs:
 install.packages(c("DBI", "duckdb"))
 ```
 
+## Quick start: CRAN 0.5.1 (Spanish API)
+
+A complete offline table-to-resource-to-table exercise. This uses two invented
+identifiers, an explicit map and the default R constructor, followed by the V8
+view engine. It neither reads a clinical database nor contacts a FHIR server.
+No optional packages are required.
+
+<!-- readme-smoke:cran-051 -->
+```r
+library(fhirviews)
+
+datos <- data.frame(pid = c("demo-p1", "demo-p2"),
+                    sexo = c("female", "male"))
+mapa <- fhir_mapa("Patient", c(id = "pid", gender = "sexo"))
+recursos <- fhir_desde_tabla(datos, mapa)
+
+vista <- vista_crear("Patient", c(sexo = "gender"))
+tabla <- vista_ejecutar(recursos, vista)
+
+stopifnot(identical(tabla$id, datos$pid),
+          identical(tabla$sexo, datos$sexo))
+tabla
+```
+<!-- /readme-smoke:cran-051 -->
+
+The identity and the mapped gender field are reconciled exactly. This illustrates
+one simple mapping, not general round-trip equivalence or clinical profile validation.
+
 ## Quick start: from FHIR to a table
+
+The following examples use the **GitHub 0.6.0 English API**.
+Here is the same offline exercise with its English names.
+
+<!-- readme-smoke:main-060 -->
+```r
+library(fhirviews)
+
+data <- data.frame(patient_id = c("demo-p1", "demo-p2"),
+                   sex = c("female", "male"))
+mapping <- fhir_mapping("Patient", c(id = "patient_id", gender = "sex"))
+resources <- fhir_from_table(data, mapping)
+
+view <- view_create("Patient", c(sex = "gender"))
+table <- view_run(resources, view)
+
+stopifnot(identical(table$id, data$patient_id),
+          identical(table$sex, data$sex))
+table
+```
+<!-- /readme-smoke:main-060 -->
 
 This example uses **fictitious data bundled with the package**. Once installed,
 it works offline and needs no optional dependencies.
@@ -225,6 +296,133 @@ view_text <- view_json(signs)
 writeLines(view_text, "vital-signs.json")
 reusable_view <- view_read("vital-signs.json")
 ```
+
+## The FHIR Stack for R
+
+fhirviews is the **FHIR access and analytics layer**: FHIR R4 REST access,
+declarative SQL-on-FHIR views, FHIRPath evaluation, optional DuckDB translation,
+and explicit tabular constructors. It is a client and engine, **not a FHIR
+server**.
+
+The independent companion repositories are development projects. Each has its
+own version, test scope and release process; installing fhirviews does not
+install or activate the others.
+
+| Package | Role | Boundary |
+|---|---|---|
+| [fhircore](https://github.com/f-slg/fhircore) | Shared exact-version catalog, identity/reference, provenance, loss and capability contracts. | An imported model or a field snapshot is not clinical conformance. |
+| [fhirbuild](https://github.com/f-slg/fhirbuild) | Explicit tabular resource construction/graphs and experimental source-format transformation. | Do not infer HL7 v2/v3/CDA or FHIR version-conversion completeness. |
+| **fhirviews** | Client, SQL on FHIR, FHIRPath and tabular R4 constructors. | Stable and correction candidate support R4; no implicit R6 switch or full profile validator. |
+| [fhiretl](https://github.com/f-slg/fhiretl) | Bounded source extraction, transactional analytics, checkpoints and reconciliation. | Database adapters and destinations have independent evidence; registry entries marked planned are not tested connections. |
+| [fhirstack](https://github.com/f-slg/fhirstack) | Optional manifest/diagnostics and pinned synthetic integration gates. | Coordinates tested combinations without promising that all active feature branches are compatible. |
+
+```mermaid
+flowchart LR
+    SOURCE["Approved synthetic sources"] --> ETL["fhiretl: extract/reconcile"]
+    ETL --> BUILD["fhirbuild: explicit resource mapping"]
+    BUILD --> FHIR["FHIR R4 JSON/NDJSON or authorized server"]
+    FHIR --> VIEWS["fhirviews: client + SQL on FHIR"]
+    VIEWS --> TABLE["Typed tables and analytics"]
+    CORE["fhircore: versioned contracts and model catalog"] -. "candidate integration" .-> BUILD
+    CORE -. "candidate integration" .-> ETL
+    CORE -. "candidate integration" .-> VIEWS
+    STACK["fhirstack: pinned compatibility and test orchestration"] -.-> VIEWS
+    STACK -.-> BUILD
+    STACK -.-> ETL
+    STACK -.-> CORE
+```
+
+Dotted arrows represent boundaries or staged adoption, not installed
+dependencies or completed integration across all branches. For a concrete
+example, the [fhirstack 10,000-Patient identity/replay gate](https://github.com/f-slg/fhirstack/actions/runs/51968754346)
+used the exact released fhirviews 0.5.1 and an earlier pinned companion
+baseline. It completed in 22.576 s on its recorded runner, for the identity-only
+pipeline, not a throughput guarantee for clinical data or the
+whole evolving stack.
+
+### Choose by evidence, not resource counts
+
+| Capability | CRAN 0.5.1 / GitHub 0.6.0 | Draft PR #49 |
+|---|---|---|
+| FHIR server client | R4; operations vary with server and permissions | R4; adds candidate history, PATCH, count and upload APIs |
+| Local ViewDefinition | V8 reference engine; experimental DuckDB subset | Same principle |
+| Explicit `Patient`/clinical table mappings | Seven R4 resource constructors | 143 R4 row-resource declarations |
+| `Bundle`, `Parameters`, `Binary` | Not ordinary row constructors | Three special R4 payload types, still not mapped one row per resource |
+| Structural checks | Supported local types/choices/cardinalities/references and locally enumerable bindings | Extended local model; 19 verified vs 124 general |
+| Clinical/national profile validation | Separate authorized conformant validator/terminology context | Still separate |
+| Federation / multiversion / non-FHIR transport | Not implemented as fhirviews released API | No general support claimed |
+
+Test the **draft only** after the exact pinned installation above; this query
+checks the resource registry, not clinical conformance:
+
+<!-- readme-smoke:pr49 -->
+```r
+library(fhirviews)
+stopifnot(as.character(packageVersion("fhirviews")) == "0.6.0.9000")
+types <- fhir_mapping_resources()
+
+stopifnot(nrow(types) == 143L,
+          sum(types$level == "verified") == 19L,
+          sum(types$level == "general") == 124L,
+          !any(c("Bundle", "Parameters", "Binary") %in% types$resource))
+table(types$level)
+```
+<!-- /readme-smoke:pr49 -->
+
+R4 has 146 concrete resource types; 143 here refers to ordinary row-resource
+constructor declarations, not all resources and not a certified clinical
+coverage percentage. The PR49 level names mean that documented SQL examples
+for 19 types were checked against HAPI base profiles and that the 124 general
+types use common metadata/checks, with usable official examples where available.
+The [draft PR](https://github.com/f-slg/fhirviews/pull/49)
+records the scope and test evidence. No national FHIR implementation guide is
+implicitly selected.
+
+### Interoperability with HAPI and Helios
+
+[HAPI FHIR](https://hapifhir.io/) and the open-source
+[Helios FHIR Server](https://github.com/HeliosSoftware/hfs) are complementary
+server implementations. Helios also has an SQL-on-FHIR engine and a separate
+[Helios Integration Engine](https://github.com/HeliosSoftware/hie) for data
+integration. fhirviews is an R-native consumer/analytics library; the products
+serve overlapping but different roles. A fair comparison needs the same
+ViewDefinition, inputs, engine versions, output contract and isolated hardware,
+with identical correctness checks before timing.
+
+- [HAPI 8.12.0 isolated integration CI](https://github.com/f-slg/fhirviews/actions/runs/51649720035)
+  passed at the exact 0.6.0 correction commit. It uses a pinned container
+  and fictitious R4 fixtures for server operations and the
+  SQL → FHIR → server → table flow.
+- [Helios 0.2.14 complementary integration CI](https://github.com/f-slg/fhirstack/actions/runs/51980487200)
+  passed in a separate no-network synthetic fhirstack gate using the exact
+  fhirviews 0.6.0 commit, with four R4 PUT entries, exact readback identities
+  and references, two decimal wire lexemes, local SQLite replay and typed
+  equality between the two engines' selected ViewDefinitions. See
+  [the experimental PR](https://github.com/f-slg/fhirstack/pull/2)
+  for exact versions and limitations.
+
+Neither test is an endorsement, production capacity measurement, or
+independent clinical certification. The Rust timings reported in
+[Performance](#performance) measure a historical, local constructor path,
+not Helios server throughput or complete ingestion pipelines. Do not compare
+those timings directly.
+
+### Institutional implementation checklist
+
+Start with an authorized, isolated test server and fictitious resources.
+Never send real data or write-test traffic to public servers, and do not put
+patient data, production connection details, credentials or real identifiers
+in examples, CI or issue reports. Use secure
+transport, a least-privilege account, an expressly permitted destination
+and independent profile/terminology validation. Pin the model and mapping
+versions, retain only appropriately protected reconciliation/audit evidence,
+test rollback and retry, and verify exact readback before any scale upgrade.
+Clinical, national and institutional governance requirements must be assessed
+separately; these packages are not a compliance certification.
+
+The [CRAN correction readiness audit](docs/CRAN-READINESS-0.6.0.md) records
+the current release boundary, test evidence and remaining checks without
+submitting anything to CRAN.
 
 ## Architecture and processing sequence
 
@@ -1288,6 +1486,7 @@ for the high boundary), preserving explicit offsets. The runner preserves
 the original numeric literals without changing expected outputs. V8 uses a
 portable JSON reader; DuckDB matches raw numeric tokens to `json_tree()` paths.
 Conformance refers to that suite and does not certify a clinical system.
+The bundled upstream revision is [6677c20c](https://github.com/FHIR/sql-on-fhir.js/tree/6677c20c00b540f16d88985199828c85d1b87447), recorded in [`inst/sof-tests/FUENTE`](https://github.com/f-slg/fhirviews/blob/364106e780db7719f5d8e84be09b21ceddd60be9/inst/sof-tests/FUENTE). The [SQL-on-FHIR implementation registry](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) lists fhirviews and its [public test result JSON](https://f-slg.github.io/fhirviews/sof-test-results.json); that public report currently has 144 passing cases. The registry listing and test report are not HL7 approval or evidence of every FHIR profile.
 
 ```r
 view_conformance()                   # V8 engine
@@ -1721,7 +1920,7 @@ does not publish a release, change its version or issue a DOI.
 | Profiles and terminology | HAPI checks base profiles; project profiles, invariants and external terminology require the agreed environment. |
 | DuckDB engine | Remains experimental, with the documented FHIRPath subset and comparison against V8. |
 | Rust component | Optional external CLI, with explicit R fallback. Executable distribution and native linking remain separate from the R package. |
-| Additional resources and versions | Medication and actor constructors, server federation and R4/R6 conversion remain pending. No multiversion API is enabled. |
+| Additional resources and versions | Medication and actor constructors are explored in draft PR #49; server federation and general R4/R6 conversion remain pending. No multiversion API is enabled in the released client. |
 
 Both acceptance profiles of the pilot require `r4_cinco_recursos`: six fictitious resources
 of five types, including two Immunization records. It checks references,
@@ -1765,7 +1964,7 @@ evidence. The following work remains:
 | 1 | **External R4 pilot** | An independent participant installs the identified candidate, repeats the tasks and records understanding, assistance and findings using the [R4 protocol](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md). CI does not replace this assessment. |
 | 2 | **Stable R4 delivery** | Address findings, select the version and artifact, check that exact archive and verify its citation. CRAN publication follows its own process. |
 | 3 | **Further Rust evaluation** | The API, R fallback and ZIPs for four platforms have separate tests. Evaluate other loads, machines and memory. Existing API timings used the GNU Linux executable and do not measure the new ZIPs. Native linking within the R package would require separate ABI, toolchain, vendoring and licence work. |
-| 4 | **More R4 constructors** | `Specimen` and `DiagnosticReport` are included. Medication and actor resources follow as needed; each group needs metadata, collections, references and a SQL → FHIR → profiles → tables round trip. |
+| 4 | **More R4 constructors** | `Specimen` and `DiagnosticReport` are included. Medication and actor resources are explored in draft PR #49. Promotion of each group needs metadata, collections, references and a SQL → FHIR → profiles → tables round trip; do not merge while the CRAN correction is pending. |
 | 5 | **Federation across R4 servers** | Preserve origin and provenance, distinguish repeated ids across servers, review references and compare joint queries. |
 | 6 | **R4/R6 adapters** | Select resources and version-specific rules, preserve originals and document losses or unmapped fields before export. |
 

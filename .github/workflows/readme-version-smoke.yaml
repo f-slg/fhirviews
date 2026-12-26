@@ -1,0 +1,55 @@
+name: README version smoke examples
+on:
+  push:
+    branches: [docs/ecosystem-readme-cran-readiness]
+    paths: ['README.md', 'README.es.md', 'docs/CRAN-READINESS-0.6.0.md', '.github/workflows/readme-version-smoke.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: readme-version-smoke
+  cancel-in-progress: true
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Extract and syntax-check marked README R examples
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, os
+          text = pathlib.Path("README.md").read_text(encoding="utf-8")
+          expected = ("cran-051", "main-060", "pr49")
+          for name in expected:
+              marker = "<!-- readme-smoke:" + name + " -->"
+              end = "<!-- /readme-smoke:" + name + " -->"
+              pattern = re.escape(marker) + r"\n```r\n(.*?)\n```\n" + re.escape(end)
+              matches = re.findall(pattern, text, flags=re.S)
+              assert len(matches) == 1, name
+              pathlib.Path(os.environ["RUNNER_TEMP"], name+".R").write_text(matches[0]+"\n",encoding="utf-8")
+          PY
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Test installed CRAN 0.5.1 stable API
+        shell: Rscript {0}
+        run: |
+          install.packages("remotes")
+          remotes::install_version("fhirviews", version = "0.5.1", dependencies = NA, upgrade = "never")
+          stopifnot(as.character(packageVersion("fhirviews")) == "0.5.1")
+          source(file.path(Sys.getenv("RUNNER_TEMP"), "cran-051.R"))
+      - name: Test the unchanged 0.6.0 package code from this branch
+        run: |
+          R CMD INSTALL .
+          Rscript --vanilla -e 'stopifnot(as.character(packageVersion("fhirviews")) == "0.6.0"); source(file.path(Sys.getenv("RUNNER_TEMP"), "main-060.R"))'
+      - name: Test the exact later draft constructor registry separately
+        shell: Rscript {0}
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          remotes::install_github("f-slg/fhirviews@672ada20e29a878cd34ea05a5efcc4d6674c1f09", dependencies = NA, upgrade = "never", build_vignettes = FALSE)
+          stopifnot(as.character(packageVersion("fhirviews")) == "0.6.0.9000", identical(packageDescription("fhirviews")$RemoteSha, "672ada20e29a878cd34ea05a5efcc4d6674c1f09"))
+          source(file.path(Sys.getenv("RUNNER_TEMP"), "pr49.R"))
