@@ -1,0 +1,59 @@
+name: PR49 R4 offline alternative fixtures
+on:
+  push:
+    branches: [qa/pr49-r4-offline-alternative-fixtures]
+    paths: ['data-raw/qa-r4-offline-alternative-fixtures.R', '.github/workflows/pr49-r4-offline-alternative-fixtures.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: pr49-r4-offline-alternative-fixtures
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install hard dependencies, then candidate
+        shell: bash
+        run: |
+          Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8"))'
+          R CMD INSTALL .
+      - name: Isolated offline HAPI R4 validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$(cat data-raw/hapi-image.txt)"
+          [[ "$image" =~ @sha256:[a-f0-9]{64}$ ]]
+          # Pull before isolation; no FHIR content has been sent.
+          docker pull "$image" >/dev/null
+          net="qa-isolated-${GITHUB_RUN_ID}"
+          cid=""
+          cleanup() {
+            if [[ -n "$cid" ]]; then docker rm -f --volumes "$cid" >/dev/null 2>&1 || true; fi
+            docker network rm "$net" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker network create --internal "$net" >/dev/null
+          [[ "$(docker network inspect -f '{{.Internal}}' "$net")" == true ]]
+          # No host ports/volumes, no public route, a single internal bridge only.
+          cid="$(docker run -d --network "$net" "$image")"
+          [[ "$(docker inspect -f '{{len .NetworkSettings.Networks}}' "$cid")" == 1 ]]
+          host="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$cid")"
+          [[ "$host" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          ready=0
+          for i in $(seq 1 90); do
+            if curl --noproxy '*' --max-time 2 --fail --silent "http://$host:8080/fhir/metadata" >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          [[ "$ready" == 1 ]] || { echo 'Offline HAPI unavailable; all 146 unvalidated'; exit 1; }
+          echo "Pinned image $image; internal bridge only; metadata ready."
+          export QA_HAPI_HOST="$host"
+          export TZ=UTC
+          Rscript --vanilla data-raw/qa-r4-offline-alternative-fixtures.R
