@@ -1,0 +1,21 @@
+name: Corrective 0.6.0 Clang libc++ approximation
+on:
+  push:
+    branches: [qa/cran060-clang-libcxx]
+    paths: ['data-raw/qa-cran060-clang-*.sh','data-raw/qa-cran060-clang-test.R','.github/workflows/cran060-clang-libcxx.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: cran060-clang-libcxx
+  cancel-in-progress: true
+jobs:
+  clang-libcxx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: R-devel LLVM 23 libc++ with exact DuckDB 2.0.1
+        shell: bash
+        run: timeout 1250 bash data-raw/qa-cran060-clang-setup.sh
