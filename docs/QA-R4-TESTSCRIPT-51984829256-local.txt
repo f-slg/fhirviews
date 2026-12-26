@@ -1,0 +1,5 @@
+TESTSCRIPT_NEGATIVE,missing_warningOnly,fhirviews_error_mapeo,test.action.assert.warningOnly
+TESTSCRIPT_CONDITION,missing_warningOnly,A required field is missing or there are incompatible choice types. Row 1. Target "test.action.assert.warningOnly".
+TESTSCRIPT_NEGATIVE,missing_encodeRequestUrl,fhirviews_error_mapeo,test.action.operation.encodeRequestUrl
+TESTSCRIPT_CONDITION,missing_encodeRequestUrl,A required field is missing or there are incompatible choice types. Row 1. Target "test.action.operation.encodeRequestUrl".
+TESTSCRIPT_LOCAL,positive,constructed_fields_match
