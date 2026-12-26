@@ -1,0 +1,17 @@
+resource,input_equality,outcome_counts_equal
+CapabilityStatement,byte_identical,TRUE
+ImplementationGuide,byte_identical,TRUE
+Library,byte_identical,TRUE
+MeasureReport,byte_identical,TRUE
+Media,byte_identical,TRUE
+Medication,byte_identical,TRUE
+MedicationStatement,byte_identical,TRUE
+MessageDefinition,byte_identical,TRUE
+Parameters,byte_identical,TRUE
+Questionnaire,byte_identical,TRUE
+RequestGroup,byte_identical,TRUE
+StructureMap,byte_identical,TRUE
+TerminologyCapabilities,byte_identical,TRUE
+TestScript,byte_identical,TRUE
+ValueSet,byte_identical,TRUE
+VisionPrescription,byte_identical,TRUE
