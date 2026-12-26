@@ -1,0 +1,12 @@
+resource,local_result,condition_class_if_present
+ImplementationGuide,constructed_fields_match,-
+Library,constructed_fields_match,-
+MeasureReport,constructed_fields_match,-
+Medication,constructed_fields_match,-
+MedicationStatement,constructed_fields_match,-
+MessageDefinition,constructed_fields_match,-
+Questionnaire,constructed_fields_match,-
+RequestGroup,constructed_fields_match,-
+StructureMap,constructed_fields_match,-
+TestScript,construction_error,fhirviews_error_mapeo
+VisionPrescription,constructed_fields_match,-
