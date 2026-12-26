@@ -1,0 +1,54 @@
+name: PR49 bounded strict JSON input policy
+on:
+  push:
+    branches: [qa/pr49-strict-json]
+    paths: ['R/strict-json.R','NAMESPACE','man/fhir_resources_strict.Rd','tests/testthat/test-strict-json.R','.github/workflows/pr49-strict-json.yaml']
+permissions:
+  contents: read
+concurrency:
+  group: pr49-strict-json
+  cancel-in-progress: true
+jobs:
+  strict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install dependencies
+        run: |
+          Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8","testthat"))'
+          R CMD INSTALL .
+      - name: Parse fixture and run in verified isolated namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          rscript="$(command -v Rscript)"
+          libs="$("$rscript" -e 'cat(paste(.libPaths(),collapse=":"))')"
+          "$rscript" --vanilla -e 'invisible(parse(file="R/strict-json.R")); invisible(parse(file="tests/testthat/test-strict-json.R")); cat("PARSE PASS\\n")'
+          host_ns="$(readlink /proc/self/ns/net)"
+          qa_user="$(id -un)"
+          qa_uid="$(id -u)"
+          cat > "$RUNNER_TEMP/strict-netns.sh" <<'SH'
+          set -euo pipefail
+          host_ns="$1"; shift
+          user="$1"; shift
+          uid_expected="$1"; shift
+          home="$1"; shift
+          path="$1"; shift
+          libs="$1"; shift
+          rscript="$1"; shift
+          actual_ns="$(readlink /proc/self/ns/net)"
+          [[ "$actual_ns" != "$host_ns" ]] || exit 80
+          [[ "$(ip -o link show | awk -F '[: ]+' '{print $2}')" == lo ]] || exit 81
+          [[ -z "$(ip -o route show)" ]] || exit 82
+          [[ -z "$(ip -6 -o route show)" ]] || exit 83
+          echo "NAMESPACE_NETWORK,distinct_inode,lo_only,no_IPv4_IPv6_routes"
+          runuser -u "$user" -- env -i HOME="$home" PATH="$path" R_LIBS_USER="$libs" R_LIBS_SITE="" LANG=C.UTF-8 LC_ALL=C.UTF-8 QA_HOST_NETNS="$host_ns" QA_EXPECT_UID="$uid_expected" "$rscript" --vanilla -e 'stopifnot(Sys.readlink("/proc/self/ns/net") != Sys.getenv("QA_HOST_NETNS"), identical(system2("id","-u",stdout=TRUE),Sys.getenv("QA_EXPECT_UID")), Sys.getenv("QA_EXPECT_UID")!="0"); library(fhirviews); testthat::test_file("tests/testthat/test-strict-json.R",stop_on_failure=TRUE,reporter="summary")'
+          SH
+          sudo unshare --net --fork -- bash "$RUNNER_TEMP/strict-netns.sh" "$host_ns" "$qa_user" "$qa_uid" "$HOME" "$PATH" "$libs" "$rscript"
