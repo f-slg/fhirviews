@@ -1,0 +1,103 @@
+name: PR49 strict JSON integration and CRAN candidate check
+on:
+  push:
+    branches: [qa/pr49-strict-integration]
+    paths: ['.github/workflows/pr49-strict-integration.yaml', 'data-raw/qa-r4-coverage.R', 'docs/QA-R4-COVERAGE-PR49.csv']
+permissions:
+  contents: read
+concurrency:
+  group: pr49-strict-json
+  cancel-in-progress: true
+jobs:
+  strict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Install dependencies
+        run: |
+          Rscript -e 'install.packages(c("cli","httr2","jsonlite","rlang","V8","testthat"))'
+          R CMD INSTALL .
+      - name: Parse fixture and run in verified isolated namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          rscript="$(command -v Rscript)"
+          libs="$("$rscript" -e 'cat(paste(.libPaths(),collapse=":"))')"
+          "$rscript" --vanilla -e 'invisible(parse(file="R/strict-json.R")); invisible(parse(file="tests/testthat/test-strict-json.R")); cat("PARSE PASS\\n")'
+          host_ns="$(readlink /proc/self/ns/net)"
+          qa_user="$(id -un)"
+          qa_uid="$(id -u)"
+          cat > "$RUNNER_TEMP/strict-netns.sh" <<'SH'
+          set -euo pipefail
+          host_ns="$1"; shift
+          user="$1"; shift
+          uid_expected="$1"; shift
+          home="$1"; shift
+          path="$1"; shift
+          libs="$1"; shift
+          rscript="$1"; shift
+          actual_ns="$(readlink /proc/self/ns/net)"
+          [[ "$actual_ns" != "$host_ns" ]] || exit 80
+          [[ "$(ip -o link show | awk -F '[: ]+' '{print $2}')" == lo ]] || exit 81
+          [[ -z "$(ip -o route show)" ]] || exit 82
+          [[ -z "$(ip -6 -o route show)" ]] || exit 83
+          echo "NAMESPACE_NETWORK,distinct_inode,lo_only,no_IPv4_IPv6_routes"
+          runuser -u "$user" -- env -i HOME="$home" PATH="$path" R_LIBS_USER="$libs" R_LIBS_SITE="" LANG=C.UTF-8 LC_ALL=C.UTF-8 QA_HOST_NETNS="$host_ns" QA_EXPECT_UID="$uid_expected" "$rscript" --vanilla -e 'stopifnot(Sys.readlink("/proc/self/ns/net") != Sys.getenv("QA_HOST_NETNS"), identical(system2("id","-u",stdout=TRUE),Sys.getenv("QA_EXPECT_UID")), Sys.getenv("QA_EXPECT_UID")!="0"); library(fhirviews); testthat::test_file("tests/testthat/test-strict-json.R",stop_on_failure=TRUE,reporter="summary"); source("data-raw/qa-r4-coverage.R")'
+          SH
+          sudo unshare --net --fork -- bash "$RUNNER_TEMP/strict-netns.sh" "$host_ns" "$qa_user" "$qa_uid" "$HOME" "$PATH" "$libs" "$rscript"
+
+  as-cran:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      _R_CHECK_CRAN_INCOMING_REMOTE_: false
+      _R_CHECK_FORCE_SUGGESTS_: true
+      _R_CHECK_CRAN_INCOMING_: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgload
+          needs: check
+      - name: Verify DuckDB JSON prerequisite before isolation
+        shell: Rscript {0}
+        run: |
+          pkgload::load_all()
+          con <- fhirviews:::conectar_duckdb()
+          fhirviews:::cargar_json_duckdb(con)
+          stopifnot(DBI::dbGetQuery(con, "SELECT json_valid('{}') AS ok")$ok)
+          DBI::dbDisconnect(con)
+      - name: Build and run as-CRAN check with no external routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          R CMD build .
+          tarball="$(realpath fhirviews_0.6.0.9000.tar.gz)"
+          hostns="$(readlink /proc/self/ns/net)"
+          cat > "$RUNNER_TEMP/cran-netns.sh" <<'SH'
+          set -euo pipefail
+          hostns="$1"; user="$2"; tarball="$3"
+          [[ "$(readlink /proc/self/ns/net)" != "$hostns" ]] || exit 80
+          [[ "$(ip -o link show | awk -F '[: ]+' '{print $2}')" == lo ]] || exit 81
+          ip link set lo up
+          [[ -z "$(ip -o route show)" ]] || exit 82
+          [[ -z "$(ip -6 -o route show)" ]] || exit 83
+          echo "CRAN_NETWORK,local_loopback_only,no_external_routes"
+          runuser -u "$user" -- R CMD check --as-cran --no-manual "$tarball"
+          SH
+          sudo --preserve-env=PATH,R_LIBS_USER,R_LIBS_SITE,R_HOME,_R_CHECK_CRAN_INCOMING_REMOTE_,_R_CHECK_FORCE_SUGGESTS_,_R_CHECK_CRAN_INCOMING_ unshare --net --fork -- bash "$RUNNER_TEMP/cran-netns.sh" "$hostns" "$(id -un)" "$tarball"
+          cat fhirviews.Rcheck/00check.log
