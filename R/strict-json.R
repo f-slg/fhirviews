@@ -189,3 +189,12 @@ fhir_resources_strict <- function(x, source = c("text", "file"),
     fuente = unname(vapply(parts, function(x) x$source, "")),
     alineada = all(vapply(parts, function(x) x$aligned, logical(1))))
 }
+
+#' @rdname fhir_resources_strict
+#' @param origen Same as \code{source}: explicit "text" or "file".
+#' @export
+fhir_recursos_estrictos <- function(x, origen = c("text", "file"),
+                                    max_bytes = 16777216L, max_depth = 64L) {
+  fhir_resources_strict(x, source = origen, max_bytes = max_bytes,
+                        max_depth = max_depth)
+}

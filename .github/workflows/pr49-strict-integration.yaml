@@ -2,7 +2,7 @@ name: PR49 strict JSON integration and CRAN candidate check
 on:
   push:
     branches: [qa/pr49-strict-integration]
-    paths: ['.github/workflows/pr49-strict-integration.yaml', 'data-raw/qa-r4-coverage.R', 'docs/QA-R4-COVERAGE-PR49.csv']
+    paths: ['.github/workflows/pr49-strict-integration.yaml', 'data-raw/qa-r4-coverage.R', 'docs/QA-R4-COVERAGE-PR49.csv', 'R/strict-json.R', 'R/names-en.R', 'tests/testthat/test-strict-json.R']
 permissions:
   contents: read
 concurrency:
@@ -101,3 +101,4 @@ jobs:
           SH
           sudo --preserve-env=PATH,R_LIBS_USER,R_LIBS_SITE,R_HOME,_R_CHECK_CRAN_INCOMING_REMOTE_,_R_CHECK_FORCE_SUGGESTS_,_R_CHECK_CRAN_INCOMING_ unshare --net --fork -- bash "$RUNNER_TEMP/cran-netns.sh" "$hostns" "$(id -un)" "$tarball"
           cat fhirviews.Rcheck/00check.log
+          test ! -f fhirviews.Rcheck/tests/testthat.Rout || tail -n 80 fhirviews.Rcheck/tests/testthat.Rout

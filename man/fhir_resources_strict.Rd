@@ -2,11 +2,18 @@
 % Please edit documentation in R/strict-json.R
 \name{fhir_resources_strict}
 \alias{fhir_resources_strict}
+\alias{fhir_recursos_estrictos}
 \title{Read FHIR JSON with an explicit bounded input policy}
 \usage{
 fhir_resources_strict(
   x,
   source = c("text", "file"),
+  max_bytes = 16777216L,
+  max_depth = 64L
+)
+fhir_recursos_estrictos(
+  x,
+  origen = c("text", "file"),
   max_bytes = 16777216L,
   max_depth = 64L
 )
@@ -16,6 +23,7 @@ fhir_resources_strict(
 \item{source}{Literal JSON/NDJSON text or explicit local \code{file} paths.}
 \item{max_bytes}{Aggregate input byte limit (default 16 MiB; maximum 64 MiB).}
 \item{max_depth}{Maximum inspected nesting depth (default 64; maximum 128).}
+\item{origen}{Same as \code{source}: explicit \code{text} or \code{file}.}
 }
 \value{
 A \code{fhir_recursos} object, with original source text for unchanged direct resource

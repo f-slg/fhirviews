@@ -90,3 +90,22 @@ test_that("strict NDJSON rejects malformed and duplicate later lines, handles Bu
   expect_identical(fhir_resources_strict(b)[[1]]$id,"a")
   expect_length(fhir_resources_strict(paste0("[",a,",",a,"]")),2L)
 })
+
+test_that("Spanish strict opt-in alias preserves result, refusal and default generic path", {
+  x <- '{"resourceType":"Patient","id":"synthetic"}'
+  expect_identical(fhir_recursos_estrictos(x), fhir_resources_strict(x))
+  expect_identical(fhir_recursos_estrictos(charToRaw(x)), fhir_resources_strict(charToRaw(x)))
+  p <- tempfile(fileext = ".json")
+  on.exit(unlink(p),add=TRUE)
+  writeLines(x,p)
+  expect_identical(fhir_recursos_estrictos(p,origen="file"),
+                   fhir_resources_strict(p,source="file"))
+  bad <- '{"resourceType":"Patient","id":"a","id":"b"}'
+  a <- tryCatch(fhir_recursos_estrictos(bad), error=identity)
+  b <- tryCatch(fhir_resources_strict(bad), error=identity)
+  expect_s3_class(a,"fhirviews_error_json_strict")
+  expect_identical(a$reason,b$reason)
+  expect_identical(a$input_index,b$input_index)
+  expect_identical(fhir_recursos(bad),fhir_resources(bad))
+  expect_length(fhir_recursos(bad),1L)
+})
