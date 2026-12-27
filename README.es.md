@@ -80,7 +80,7 @@ necesitan decisiones propias.
 |---|---|
 | **Código correctivo `0.6.0` de GitHub (congelado; no enviado)** | [Fuente exacta `364106e`](https://github.com/f-slg/fhirviews/tree/364106e780db7719f5d8e84be09b21ceddd60be9); API, ayuda y viñetas en inglés, alias en español, mensajes según idioma y corrección del error de extensión DuckDB. La preparación del código no equivale a una publicación en CRAN. Consulta la [evidencia de preparación](#preparación-de-versiones-y-validación-independiente). |
 | **`0.5.1` (publicada en CRAN)** | API en español (sin alias en inglés). Primera versión publicada en [CRAN](https://CRAN.R-project.org/package=fhirviews), el 23 de diciembre de 2026. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb >= 1.5.5 para el motor DuckDB. DOI de versión: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
-| **PR #49 experimental / `0.6.0.9000`** | [PR #49 original](https://github.com/f-slg/fhirviews/pull/49) y [candidato separado con lectura JSON estricta `8c5f480`](https://github.com/f-slg/fhirviews/tree/8c5f4805699398f66080965fe4de7cf87510d8de). 143 tipos ordinarios R4 con evidencia de construcción local; Binary, Bundle y Parameters tienen rutas separadas. No incluido en 0.5.1 ni en 0.6.0. |
+| **PR #49 experimental / `0.6.0.9000` (0.7.0 prevista)** | [PR #49 original](https://github.com/f-slg/fhirviews/pull/49) en [head exacto `672ada20`](https://github.com/f-slg/fhirviews/tree/672ada20e29a878cd34ea05a5efcc4d6674c1f09), y [candidato separado con lectura JSON estricta `8c5f480`](https://github.com/f-slg/fhirviews/tree/8c5f4805699398f66080965fe4de7cf87510d8de). 143 tipos ordinarios R4 con evidencia de construcción local; Binary, Bundle y Parameters tienen rutas separadas. No incluido en 0.5.1 ni en 0.6.0. |
 | **Candidato de piloto `0.5.0.9003`** | El kit actualizado incluye los siete constructores R4 y evaluación bilingüe por alcance; siete tipos exige la tarea Specimen → Observation → DiagnosticReport. No requiere Rust. |
 | **Archivo `0.5.0.9000`** | Código anterior preservado en [Zenodo](https://doi.org/10.5281/zenodo.24238726). Su DOI identifica ese archivo concreto. |
 | **`0.5.0`** | [Lanzamiento de GitHub](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), enviado a CRAN el 7 de noviembre de 2026 y devuelto para corregir el formato de la descripción; lo sustituye 0.5.1. No incluye SQL → FHIR. |
@@ -130,6 +130,19 @@ ninguno certifica clínicamente y ninguno sustituye los fallos del otro.
 La evidencia de construcción local no equivale a validar todas las
 combinaciones de campos, versiones FHIR, terminologías ni perfiles nacionales.
 
+### PR #49 exacto frente al descendiente estricto (26 de diciembre de 2026)
+
+La [CI 52025738599 con dos instalaciones](https://github.com/f-slg/fhirstack/blob/07004f543eaa2601f9a9c5d40a511cc436b20b32/benchmarks/PR49-HEAD-STRICT-COMPARE-OBSERVED.md) compara el head real del PR en borrador, `672ada20e29a878cd34ea05a5efcc4d6674c1f09`, con el descendiente estricto independiente `8c5f4805699398f66080965fe4de7cf87510d8de`. Ambos declaran **0.6.0.9000**; la versión 0.7.0 está prevista, no declarada ni publicada. El descendiente añade cuatro commits de lectura estricta, documentación y QA, sin modificar el núcleo del constructor. Solo 8c5f exporta el lector estricto. Evaluar el head original no equivale a adoptar el candidato estricto; el control de versiones de stack rechaza 672ada para la integración estricta.
+
+| Control reproducible adicional | Resultado observado |
+|---|---|
+| Ambos candidatos instalados | 143 tipos ordinarios; 139 ejemplos normalizados exactos (135 tipos distintos) y 8 casos ficticios faltantes = 147 registros de los 143 tipos. 19 etiquetas de verificación de origen / 124 generales; 3 tipos especiales y 2 abstractos tratados aparte. No valida perfiles completos. |
+| [Lectura estricta / ETL SQLite, CI 52026692069](https://github.com/f-slg/fhirstack/blob/6f762fa297a314dd4c7980f1db2128401cf86b5e/benchmarks/R4-STRICT-ETL-OBSERVED.md) | Solo 8c5f: 147 entradas JSON estrictas leídas, transacciones SQLite por tipo en 143 tablas, 147 filas proyectadas, repetición sin cambios y huellas/identidad/versiones verificadas. UTF-8 inválido, claves duplicadas y SHA de motor incorrecto rechazados sin reemplazar el estado anterior. No equivale a una transacción global, datos reales ni garantía para cualquier motor. |
+| [Repetición independiente de faltantes/prioritarios, CI 52026585999](https://github.com/f-slg/fhircore/blob/f596be16c7dbefd27a98e021f5aef8b4c508281e/docs/OFFICIAL-VALIDATOR-R4-STRICT-GAPS.md) | Validator oficial 7.0.11, R4. 7/8 casos sintéticos sin errores/fatales; DeviceUseStatement con 2 referencias sin resolver. Encounter, Immunization y Condition conservan 21 errores (20 de referencia y 1 terminológico). Los 11 SHA de entrada y conteos de severidad coinciden con inventario anterior; las huellas de OperationOutcome no. No se degradan errores. |
+| [Regresión canónica de seis proyectos, CI 52031657764](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md) | Revisión estricta 8c5f y compañeros exactos, fhircdm renombrado, dos instalaciones independientes, seis vistas previas OMOP sintéticas y proyección PCORnet DEMOGRAPHIC opcional. No reemplaza la congelación estable de cinco fuentes ni es una publicación. |
+
+PR #49 y [propuesta anterior #39](https://github.com/f-slg/fhirviews/pull/39) permanecen en borrador. No fusionar/promover hasta resolver las puertas del correctivo y publicación. Estos resultados no demuestran un servidor productivo, perfiles nacionales, terminología completa, todas las combinaciones de campos R4 ni construcción nativa R5/R6 de fhirviews publicado.
+
 ## Familia de paquetes y sus límites
 
 Los cinco paquetes congelados son proyectos R independientes. Sólo fhirviews
@@ -143,7 +156,7 @@ no instala ni activa toda la familia.
 | **fhirviews** | Cliente, FHIRPath, análisis SQL on FHIR y construcción explícita R4 desde tablas. No es un servidor FHIR. |
 | [fhiretl](https://github.com/f-slg/fhiretl) | Extracción acotada, ETL con puntos de control/reconciliación y adaptadores probados; los previstos no son conexiones operativas. |
 | [fhirstack](https://github.com/f-slg/fhirstack) | Compatibilidad/versiones explícitas, integración sintética y diagnósticos. |
-| [fhircdm](https://github.com/f-slg/fhircdm) | Paquete experimental independiente orientado a CDM; OMOP CDM 5.4 es el primer adaptador sintético acotado (tres tablas en main), fuera de la congelación de cinco fuentes, sin validación como CDM de investigación. |
+| [fhircdm](https://github.com/f-slg/fhircdm) | Paquete experimental independiente orientado a CDM; OMOP CDM 5.4 es el primer adaptador sintético acotado (tres tablas en main), fuera de la congelación de cinco fuentes, sin validación como CDM de investigación. Ramas de desarrollo verificadas aparte amplían a seis estructuras OMOP y DEMOGRAPHIC PCORnet acotado; [evidencia de seis proyectos](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md). |
 
 ```mermaid
 flowchart LR

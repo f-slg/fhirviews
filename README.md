@@ -80,7 +80,7 @@ about omitted or aggregated columns.
 |---|---|
 | **GitHub `0.6.0` corrective source (frozen; not submitted)** | [Exact source `364106e`](https://github.com/f-slg/fhirviews/tree/364106e780db7719f5d8e84be09b21ceddd60be9); English API, help and vignettes alongside Spanish aliases, locale-aware messages, corrective DuckDB-extension error and tests. The prepared source is distinct from CRAN publication. See [release evidence](#release-readiness-and-independent-validation). |
 | **`0.5.1` (published CRAN)** | Spanish API (English aliases not exported). First version published on [CRAN](https://CRAN.R-project.org/package=fhirviews), on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalog views; the DuckDB engine requires duckdb >= 1.5.5. Version DOI: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
-| **Experimental PR #49 / `0.6.0.9000`** | [Original PR #49](https://github.com/f-slg/fhirviews/pull/49) and separate [strict JSON integration candidate `8c5f480`](https://github.com/f-slg/fhirviews/tree/8c5f4805699398f66080965fe4de7cf87510d8de). 143 ordinary R4 row types have local assembly evidence; Binary, Bundle and Parameters have separate payload paths. Not present in 0.5.1 or 0.6.0. |
+| **Experimental PR #49 / `0.6.0.9000` (planned 0.7.0)** | [Original PR #49](https://github.com/f-slg/fhirviews/pull/49) at [exact head `672ada20`](https://github.com/f-slg/fhirviews/tree/672ada20e29a878cd34ea05a5efcc4d6674c1f09), and separate [strict JSON integration candidate `8c5f480`](https://github.com/f-slg/fhirviews/tree/8c5f4805699398f66080965fe4de7cf87510d8de). 143 ordinary R4 row types have local assembly evidence; Binary, Bundle and Parameters have separate payload paths. Not present in 0.5.1 or 0.6.0. |
 | **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending. |
 | **Archived `0.5.0.9000`** | Earlier source preserved in [Zenodo](https://doi.org/10.5281/zenodo.24238726). Its DOI identifies that specific archive. |
 | **`0.5.0`** | [GitHub release](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), submitted to CRAN on 7 November 2026 and returned to fix the description formatting; superseded by 0.5.1. Does not include SQL → FHIR. |
@@ -131,6 +131,19 @@ other's failures. Local construction evidence is not full base or national
 implementation-guide validation. No claim that every field combination, FHIR
 release or terminology is supported.
 
+### Exact PR #49 versus strict descendant (26 December 2026)
+
+[CI 52025738599, two installed lanes](https://github.com/f-slg/fhirstack/blob/07004f543eaa2601f9a9c5d40a511cc436b20b32/benchmarks/PR49-HEAD-STRICT-COMPARE-OBSERVED.md) compares the actual open draft head `672ada20e29a878cd34ea05a5efcc4d6674c1f09` against its separate strict descendant `8c5f4805699398f66080965fe4de7cf87510d8de`. Both report **0.6.0.9000**; 0.7.0 is planned, not their declared version or a release. The descendant has four additional commits for strict JSON, documentation and QA, without changes to mapping core. Only 8c5f exports the strict JSON input boundary. Reviewing the actual head is not equivalent to adopting the strict integration candidate; current exact stack pin handshake refuses 672ada for strict integration.
+
+| Additional reproducible gate | Observed result |
+|---|---|
+| Both installed R lanes | 143 ordinary types, 139 exact normalized upstream examples (135 distinct types) plus 8 synthetic gap fixtures = 147 records covering all 143 ordinary types. 19 upstream verified / 124 general; 3 special payloads and 2 abstract types handled separately. Not full profile tests. |
+| [Strict wire / SQLite ETL, CI 52026692069](https://github.com/f-slg/fhirstack/blob/6f762fa297a314dd4c7980f1db2128401cf86b5e/benchmarks/R4-STRICT-ETL-OBSERVED.md) | Exact 8c5f only: 147 strict wires parsed, 143 per-type SQLite managed transactions, 147 projected rows, unchanged replay, exact type/id/version and digest checks. Malformed UTF-8, duplicate keys and incorrect engine SHA rejected without replacement of prior state. No global cross-table transaction, real data, or database-general guarantee. |
+| [Independent actual gap/priority replay, CI 52026585999](https://github.com/f-slg/fhircore/blob/f596be16c7dbefd27a98e021f5aef8b4c508281e/docs/OFFICIAL-VALIDATOR-R4-STRICT-GAPS.md) | Official Validator 7.0.11, R4. 7/8 synthetic gaps zero error/fatal; DeviceUseStatement: 2 missing references. Encounter, Immunization and Condition together still have 21 errors (20 references, 1 terminology). All 11 wire hashes and severity counts match the prior inventory; raw outcome hashes differ. No error downgraded. |
+| [Six-project canonical development regression, CI 52031657764](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md) | Tested strict 8c5f and exact companion revisions with renamed fhircdm, two independent lanes including six synthetic OMOP table previews and an optional PCORnet DEMOGRAPHIC projection. Not the stable five-source freeze and not a release. |
+
+PR #49 and [earlier proposal #39](https://github.com/f-slg/fhirviews/pull/39) remain drafts. Do not merge or promote until corrective-source and release gates are resolved. No deployed FHIR server, national profile, complete terminology, all possible R4 field combinations, or native R5/R6 construction in released fhirviews is established by these results.
+
 ## Companion packages and their boundaries
 
 The five pinned source packages are independent R development projects; only
@@ -144,7 +157,7 @@ does not install or activate the complete ecosystem.
 | **fhirviews** | Client, FHIRPath, SQL-on-FHIR analytics, and explicit R4 table-to-resource mapping. Not a FHIR server. |
 | [fhiretl](https://github.com/f-slg/fhiretl) | Bounded extraction, checkpointed/reconciled ETL and tested source adapters. Planned drivers are not working connections. |
 | [fhirstack](https://github.com/f-slg/fhirstack) | Explicit compatibility/version gates, synthetic integration and diagnostics. |
-| [fhircdm](https://github.com/f-slg/fhircdm) | Independent experimental CDM-oriented package; OMOP CDM 5.4 is its first bounded synthetic adapter (three tables on main), outside the five-source freeze and not a validated research CDM. |
+| [fhircdm](https://github.com/f-slg/fhircdm) | Independent experimental CDM-oriented package; OMOP CDM 5.4 is its first bounded synthetic adapter (three tables on main), outside the five-source freeze and not a validated research CDM. Separate tested development branches add six OMOP shapes and a bounded PCORnet DEMOGRAPHIC preview; see [six-project evidence](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md). |
 
 ```mermaid
 flowchart LR
