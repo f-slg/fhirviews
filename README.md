@@ -144,7 +144,7 @@ does not install or activate the complete ecosystem.
 | **fhirviews** | Client, FHIRPath, SQL-on-FHIR analytics, and explicit R4 table-to-resource mapping. Not a FHIR server. |
 | [fhiretl](https://github.com/f-slg/fhiretl) | Bounded extraction, checkpointed/reconciled ETL and tested source adapters. Planned drivers are not working connections. |
 | [fhirstack](https://github.com/f-slg/fhirstack) | Explicit compatibility/version gates, synthetic integration and diagnostics. |
-| [fhiromopflow](https://github.com/f-slg/fhiromopflow) | Separate provisional synthetic FHIR R4 to OMOP CDM 5.4 preview; outside the five-source freeze and not a validated research CDM. |
+| [fhircdm](https://github.com/f-slg/fhircdm) | Independent experimental CDM-oriented package; OMOP CDM 5.4 is its first bounded synthetic adapter (three tables on main), outside the five-source freeze and not a validated research CDM. |
 
 ```mermaid
 flowchart LR
@@ -157,7 +157,7 @@ flowchart LR
     Core -.-> Build
     Stack["fhirstack: tested pins"] -.-> Core
     Stack -.-> Views
-    Payload -. "synthetic experiment" .-> OMOP["fhiromopflow"]
+    Payload -. "synthetic experiment" .-> OMOP["fhircdm: synthetic OMOP preview"]
 ```
 
 Exact source package combinations and model versions are recorded in the

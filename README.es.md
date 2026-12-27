@@ -143,7 +143,7 @@ no instala ni activa toda la familia.
 | **fhirviews** | Cliente, FHIRPath, análisis SQL on FHIR y construcción explícita R4 desde tablas. No es un servidor FHIR. |
 | [fhiretl](https://github.com/f-slg/fhiretl) | Extracción acotada, ETL con puntos de control/reconciliación y adaptadores probados; los previstos no son conexiones operativas. |
 | [fhirstack](https://github.com/f-slg/fhirstack) | Compatibilidad/versiones explícitas, integración sintética y diagnósticos. |
-| [fhiromopflow](https://github.com/f-slg/fhiromopflow) | Vista previa sintética provisional FHIR R4 a OMOP CDM 5.4; fuera de la congelación de cinco fuentes, sin validación como CDM de investigación. |
+| [fhircdm](https://github.com/f-slg/fhircdm) | Paquete experimental independiente orientado a CDM; OMOP CDM 5.4 es el primer adaptador sintético acotado (tres tablas en main), fuera de la congelación de cinco fuentes, sin validación como CDM de investigación. |
 
 ```mermaid
 flowchart LR
@@ -156,7 +156,7 @@ flowchart LR
     Core -.-> Build
     Stack["fhirstack: versiones verificadas"] -.-> Core
     Stack -.-> Views
-    Recursos -. "experimento sintético" .-> OMOP["fhiromopflow"]
+    Recursos -. "experimento sintético" .-> OMOP["fhircdm: vista previa OMOP sintética"]
 ```
 
 Las combinaciones exactas y versiones de modelos constan en el
