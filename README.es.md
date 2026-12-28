@@ -103,10 +103,13 @@ Publicar en GitHub o Zenodo y ser aceptado por CRAN son procesos independientes.
 | [Prueba correctiva LLVM 23/libc++](https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md) | DuckDB 2.0.1 realmente desactivó extensiones JSON; se verificó el diagnóstico y alternativa V8. 137 comprobaciones dirigidas, 3 omisiones por capacidad (incluidas las dos pruebas que antes fallaban). R-devel as-CRAN/no-manual: 1719 aprobadas, 27 omitidas, cero errores/advertencias/notas. | Aproximación de la ABI crítica con Ubuntu, **no Fedora oficial de CRAN**. Verificaciones remotas de recepción y reloj desactivadas. |
 | [Congelación final y manifiesto de cinco paquetes](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) · [CI 52006642444](https://github.com/f-slg/fhircore/actions/runs/52006642444) | Tarball de fuente exacta 0.6.0 construido y verificado junto con cuatro paquetes, pruebas sintéticas R4/R5, aislamiento sin salida a la red y controles de archivos/contenido. | Preparación local; sin lanzamiento, envío a CRAN, aceptación, verificaciones remotas completas ni validación productiva. |
 
-Fuente congelada: `364106e780db7719f5d8e84be09b21ceddd60be9`. El archivo preparado
-`fhirviews_0.6.0.tar.gz` ocupa 2.040.560 bytes y tiene SHA256
+Fuente congelada: `364106e780db7719f5d8e84be09b21ceddd60be9`. El archivo
+`fhirviews_0.6.0.tar.gz` preparado para CRAN ocupa 2.040.943 bytes y tiene SHA256
+`54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6`.
+Otra construcción del mismo commit, hecha en GitHub para la prueba de cinco
+paquetes, ocupa 2.040.560 bytes y tiene SHA256
 `1f70beba95470bdb3f9649100ebe5ab482f18effd631a884bc518f9de6d644d1`.
-El [manifiesto durable](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) registra las identidades exactas y
+El [manifiesto durable](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) registra esa construcción de GitHub, las identidades exactas y
 la conservación del artefacto; los artefactos de GitHub caducan y una nueva
 construcción puede cambiar su huella. Actualizar la documentación de la rama
 principal **no cambia** el commit congelado ni su tarball. La corrección de CRAN

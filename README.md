@@ -103,10 +103,13 @@ GitHub or Zenodo publication is independent of CRAN acceptance.
 | [LLVM 23/libc++ corrective check](https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md) | With DuckDB 2.0.1, actual disabled JSON-extension default reproduced, error diagnostic and V8 fallback verified; 137 targeted assertions, 3 capability skips (including the two former failing cases). R-devel as-CRAN/no-manual: 1719 pass, 27 skip, zero errors/warnings/notes. | Ubuntu approximation of the critical ABI, **not Fedora CRAN infrastructure**. Remote incoming and clock checks disabled. |
 | [Final five-source freeze and manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) · [CI 52006642444](https://github.com/f-slg/fhircore/actions/runs/52006642444) | Exact 0.6.0 source tarball built and verified together with four companion packages, R4/R5 synthetic interoperability smoke tests, private no-egress execution and file/content integrity gates. | Source staging only; no release, CRAN upload, acceptance, full remote checks or production validation. |
 
-Frozen source: `364106e780db7719f5d8e84be09b21ceddd60be9`. The staged
-`fhirviews_0.6.0.tar.gz` is 2,040,560 bytes with SHA256
+Frozen source: `364106e780db7719f5d8e84be09b21ceddd60be9`. The
+`fhirviews_0.6.0.tar.gz` prepared for CRAN is 2,040,943 bytes with SHA256
+`54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6`.
+A separate GitHub build of the same commit, used in the five-package check, is
+2,040,560 bytes with SHA256
 `1f70beba95470bdb3f9649100ebe5ab482f18effd631a884bc518f9de6d644d1`.
-The [durable manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) records reproducible source identities
+The [durable manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) records that GitHub build, its source identities
 and artifact retention; a GitHub artifact expires, and a new build may have a
 different archive hash. Documentation edits to the default branch are **not**
 a change to the frozen source commit or tarball. The CRAN corrective deadline
