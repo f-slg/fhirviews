@@ -70,11 +70,11 @@ array. Other repeated objects use explicit indices; neither FHIRPath nor R code 
 evaluated in the mapping.
 
 The extensions of a primitive field go in the same name with an underscore, as in FHIR JSON:
-\verb{_gender.extension[0].valueCoding.code} or \verb{name[0]._family.extension[0].valueString}. When an
+\verb{_gender.extension[0].valueCoding.code} or \verb{name[0]._family.extension[0].valueString}. When any
 extension takes data from columns, it is only written in the rows that have some; its constants,
 such as \code{url}, are not enough. In lists, values and extensions keep their positions:
-\verb{name[0]._prefix[0]} belongs to \verb{name[0].prefix[0]}. These rows are always checked in R, also
-when \code{component} is given.
+\verb{name[0]._prefix[0]} belongs to \verb{name[0].prefix[0]}. Mappings with extensions are always checked
+in R, also when \code{component} is given.
 
 \code{NA}, \code{NULL}, empty strings and empty lists are dropped. Indices without content are
 compacted; empty objects and \code{null} are never written. Each row must give a non-empty and

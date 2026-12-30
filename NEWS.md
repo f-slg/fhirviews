@@ -12,6 +12,9 @@
     * `fhir_mapping()` accepts the extensions of primitive fields, such as
       `_gender.extension[0].valueCoding.code` or `name[0]._family.extension[0].valueString`, used
       by the profiles of Germany and other countries.
+* An extension that takes its data from columns is left out of the rows without data, also when it
+  is not in a primitive field or is inside another extension. Before, those rows had an extension
+  with only its `url`, which FHIR does not allow.
 * New vignette `vignette("sql-to-fhir")`, a complete case from the tables of a database to a FHIR
   server, also in Spanish on the website.
 * Files and tables that are not in UTF-8 give a clear error with the line or the row (class

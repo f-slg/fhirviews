@@ -97,9 +97,10 @@ fhir_desde_tabla <- function(datos, mapa, componente = NULL) {
   if (!nrow(datos)) return(fhir_recursos(NULL))
   # El componente Rust no revisa recursos contained ni el campo resourceType de
   # ExampleScenario.instance: esos mapas se validan en R.
-  # Tampoco conoce las extensiones de campos primitivos ("_birthDate").
+  # Tampoco conoce las extensiones de campos primitivos ("_birthDate") ni omite
+  # las extensiones que se quedan sin dato en una fila.
   if (length(mapa$contenidos) || mapa$recurso == "ExampleScenario" ||
-      any(grepl("(^|/)_", vapply(mapa$rutas, `[[`, character(1), "normalizada")))) {
+      any(grepl("(^|/)(_|extension/|modifierExtension/)", vapply(mapa$rutas, `[[`, character(1), "normalizada")))) {
     componente <- NULL
   }
   if (!is.null(componente)) return(construir_con_componente(datos, mapa, componente))
@@ -169,7 +170,7 @@ preparar_construccion_mapeo <- function(datos, mapa) {
   necesita_compactar <- any(vapply(pasos, function(p) {
     any(vapply(p, function(s) is.integer(s) && s > 0L, logical(1)))
   }, logical(1)))
-  grupos_ext <- grupos_extension_primitiva(names(rutas), rutas, es_campo)
+  grupos_ext <- grupos_extension(rutas, es_campo)
   const_cache <- new.env(parent = emptyenv())
   const_cache$ok <- logical(n_dest)
   const_cache$valores <- vector("list", n_dest)
@@ -182,16 +183,19 @@ preparar_construccion_mapeo <- function(datos, mapa) {
   )
 }
 
-# Una extension de un campo primitivo ("_gender.extension[0]") cuyos datos vienen
-# de columnas solo se escribe en las filas que los tienen: sus constantes (url,
-# system) no bastan. Devuelve los destinos de cada una: `campos` y `constantes`.
-grupos_extension_primitiva <- function(destinos, rutas, es_campo) {
-  prefijo <- vapply(rutas, function(r) {
-    m <- regmatches(r$normalizada, regexpr("^(.*/)?_[^/]+(/[0-9]+)?/extension/[0-9]+", r$normalizada))
-    if (length(m)) m else NA_character_
-  }, character(1))
-  lapply(unique(prefijo[!is.na(prefijo) & es_campo]), function(p) {
-    propios <- which(prefijo %in% p)
+# Una extension ("extension[0]", "_gender.extension[0]") cuyos datos vienen de
+# columnas solo se escribe en las filas que los tienen: sus constantes (url,
+# system) no bastan y FHIR no admite una extension sin valor. Las anidadas forman
+# su propio grupo. Devuelve los destinos de cada una: `campos` y `constantes`.
+grupos_extension <- function(rutas, es_campo) {
+  normal <- vapply(rutas, `[[`, character(1), "normalizada")
+  prefijos <- unlist(lapply(normal[es_campo], function(r) {
+    m <- gregexpr("(^|/)(extension|modifierExtension)/[0-9]+(?=/)", r, perl = TRUE)[[1L]]
+    if (m[1L] < 0L) return(NULL)
+    substring(r, 1L, m + attr(m, "match.length") - 1L)
+  }))
+  lapply(unique(prefijos), function(p) {
+    propios <- which(startsWith(normal, paste0(p, "/")))
     list(campos = propios[es_campo[propios]], constantes = propios[!es_campo[propios]])
   })
 }

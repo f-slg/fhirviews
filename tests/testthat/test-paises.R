@@ -149,6 +149,31 @@ test_that("se rechazan extensiones de primitivos mal formadas", {
     class = "fhirviews_error_mapeo")
 })
 
+test_that("una extension sin dato en la fila no se escribe", {
+  datos <- data.frame(id = c("a", "b", "c"), x = c("uno", NA, ""), y = c("dos", "tres", NA))
+  una <- fhir_from_table(datos, fhir_mapping("Patient",
+    fields = c(id = "id", "extension[0].valueString" = "x"),
+    constants = list("extension[0].url" = "http://e.org/x")))
+  expect_identical(una[[1]]$extension[[1]]$valueString, "uno")
+  expect_null(una[[2]][["extension"]])
+  expect_null(una[[3]][["extension"]])
+  # Anidadas: cada parte se omite por separado, y el conjunto si no queda ninguna
+  dos <- fhir_from_table(datos, fhir_mapping("Patient",
+    fields = c(id = "id", "extension[0].extension[0].valueString" = "x",
+               "extension[0].extension[1].valueString" = "y"),
+    constants = list("extension[0].url" = "http://e.org/x",
+                     "extension[0].extension[0].url" = "uno",
+                     "extension[0].extension[1].url" = "dos")))
+  urls <- function(r) vapply(r$extension[[1]]$extension, `[[`, "", "url")
+  expect_identical(urls(dos[[1]]), c("uno", "dos"))
+  expect_identical(urls(dos[[2]]), "dos")
+  expect_null(dos[[3]][["extension"]])
+  # Una extension formada solo por constantes va en todas las filas
+  fija <- fhir_from_table(datos, fhir_mapping("Patient", fields = c(id = "id"),
+    constants = list("extension[0].url" = "http://e.org/x", "extension[0].valueCode" = "z")))
+  expect_true(all(vapply(fija, function(r) r$extension[[1]]$valueCode == "z", TRUE)))
+})
+
 skip_on_cran()
 skip_if_not_installed("DBI")
 skip_if_not_installed("duckdb", "1.5.5")
