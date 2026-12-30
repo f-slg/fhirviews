@@ -982,5 +982,19 @@ mensajes_en <- matrix(c(
   "Es posible que el servidor no admita esta operaci\u00f3n; consulta {.fn fhir_capacidades}.",
     "The server may not support this operation; see {.fn fhir_capacidades}.",
   "El servidor respondi\u00f3 a la b\u00fasqueda con avisos: puede haber ignorado alg\u00fan par\u00e1metro.",
-    "The server answered the search with warnings: it may have ignored a parameter."
+    "The server answered the search with warnings: it may have ignored a parameter.",
+  "{.arg servidor} debe ser la direcci\u00f3n del servidor FHIR.",
+    "{.arg servidor} must be the address of the FHIR server.",
+  "Por ejemplo, {.val https://servidor.org/fhir}.",
+    "For example, {.val https://server.org/fhir}.",
+  "Hay referencias a {length(bases)} servidores: {.url {mostrar}}.",
+    "There are references to {length(bases)} servers: {.url {mostrar}}.",
+  "El mismo id en dos servidores da la misma clave.",
+    "The same id on two servers gives the same key.",
+  "Indica el de tus datos con {.arg servidor}.",
+    "Give the one of your data with {.arg servidor}.",
+  "Quedaron sin clave las referencias a {n} recurso{?s} de otros servidores: {.url {mostrar}}.",
+    "The references to {n} resource{?s} on other servers have no key: {.url {mostrar}}.",
+  "La direcci\u00f3n completa est\u00e1 en {.field reference}.",
+    "The full address is in {.field reference}."
 ), ncol = 2L, byrow = TRUE)

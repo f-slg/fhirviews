@@ -156,6 +156,7 @@
 #' @param where Same argument as in the English function.
 #' @param vistas Same as `views` in the English function.
 #' @param sobrescribir Same as `overwrite` in the English function.
+#' @param servidor Same as `server` in the English function.
 #' @param validar Same as `validate` in the English function.
 #' @param tabla Same as `table` in the English function.
 #' @param diferido Same as `lazy` in the English function.

@@ -1421,19 +1421,26 @@ fp_funcion <- function(n, ctx) {
       hijo(base, "id", ctx)
     },
     getReferenceKey = {
+      # Mismo resultado que getReferenceKey() de inst/js/fhirviews.js
       aridad(0:1)
       v <- nueva_var(ctx)
       p <- nueva_var(ctx)
       q <- nueva_var(ctx)
-      condicion <- sprintf("len(%s) >= 2", p)
+      condicion <- sprintf("%s.i <> ''", p)
       if (narg == 1L) {
-        condicion <- sprintf("%s AND %s[-2] = %s", condicion, p,
+        condicion <- sprintf("%s AND %s.t = %s", condicion, p,
                              texto_sql(nombre_tipo_arg(args[[1]])))
       }
+      if (!is.null(ctx$servidor)) {
+        de <- paste0(p, ".b")
+        condicion <- sprintf("%s AND (%s = '' OR %s IN (%s))", condicion, de,
+                             normalizar_base_sql(de),
+                             paste(texto_sql(ctx$servidor), collapse = ", "))
+      }
       partes <- sprintf(
-        "list_transform(%s, lambda %s: string_split(split_part(json_extract_string(%s, '$.reference'), '/_history', 1), '/'))",
-        lista(), v, v)
-      coll(sprintf("list_transform(list_filter(%s, lambda %s: %s), lambda %s: to_json(%s[-1]))",
+        "list_transform(%s, lambda %s: regexp_extract(split_part(coalesce(json_extract_string(%s, '$.reference'), ''), '/_history', 1), %s, ['b', 't', 'i']))",
+        lista(), v, v, texto_sql(patron_referencia))
+      coll(sprintf("list_transform(list_filter(%s, lambda %s: %s), lambda %s: to_json(%s.i))",
                    partes, p, condicion, q, q), cadena = "texto")
     },
     startsWith = {

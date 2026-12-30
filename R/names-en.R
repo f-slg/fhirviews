@@ -92,7 +92,7 @@ argument_names <- c(
   progreso = "progress", propiedades = "properties",
   recurso = "resource", recursos = "resources", redireccion = "redirect_uri",
   referencias = "references", ruta = "path", secreto = "secret",
-  si_no_existe = "if_none_exist", simplificar = "simplify", sistema = "system", sobrescribir = "overwrite",
+  servidor = "server", si_no_existe = "if_none_exist", simplificar = "simplify", sistema = "system", sobrescribir = "overwrite",
   tabla = "table", tamano_lote = "batch_size", tamano_pagina = "page_size",
   texto = "text", tiempo = "timeout", tipo = "type", tipos = "types",
   url_autorizacion = "authorize_url", url_token = "token_url",

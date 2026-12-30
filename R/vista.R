@@ -1,7 +1,12 @@
 #' @rdname spanish_names
 #' @export
-vista_ejecutar <- function(recursos, vista, validar = TRUE) {
-  ejecutar_vista(recursos, vista, validar = validar)
+vista_ejecutar <- function(recursos, vista, validar = TRUE, servidor = NULL) {
+  servidor <- leer_servidor(servidor)
+  registro <- nuevo_registro()
+  tabla <- con_servidor(motor_actual(), servidor, registro,
+                        ejecutar_vista(recursos, vista, validar = validar))
+  avisar_servidores(servidor, registro$externas)
+  tabla
 }
 
 # Punto interno para validar valores antes de las conversiones de columnas.

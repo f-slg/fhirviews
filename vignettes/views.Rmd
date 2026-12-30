@@ -205,6 +205,10 @@ merge(patients, conditions, by.x = "id", by.y = "patient",
       suffixes = c("_patient", "_condition"))
 ```
 
+If the references have the full address of a server, give the one of your data in `server`, for
+example `view_run(case, view, server = "https://server.org/fhir")`. The references to other servers
+have no key, because the same `id` there is another resource, and a warning says how many they are.
+
 ## Validation
 
 `view_read()` and `view_run()` validate the view: structure, column names (letters, digits and

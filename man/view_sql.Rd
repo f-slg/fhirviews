@@ -4,7 +4,7 @@
 \alias{view_sql}
 \title{Translate a ViewDefinition to DuckDB SQL (experimental)}
 \usage{
-view_sql(view, from = "resources")
+view_sql(view, from = "resources", server = NULL)
 }
 \arguments{
 \item{view}{A \code{ViewDefinition} in any form accepted by \code{\link[=view_read]{view_read()}}.}
@@ -12,6 +12,9 @@ view_sql(view, from = "resources")
 \item{from}{Source of the resources: paths of NDJSON (also gzip compressed) or
 Parquet files, or the name of a DuckDB table or view with a \code{json} column (one
 FHIR resource per row).}
+
+\item{server}{Same as in \code{\link[=view_run]{view_run()}}, but this function only builds the text and
+gives no warning about other servers.}
 }
 \value{
 The text of the query (class \code{fhir_sql}).

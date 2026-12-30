@@ -4,7 +4,7 @@
 \alias{view_duckdb}
 \title{Store views in DuckDB}
 \usage{
-view_duckdb(resources, views, con_db = NULL, overwrite = TRUE)
+view_duckdb(resources, views, con_db = NULL, overwrite = TRUE, server = NULL)
 }
 \arguments{
 \item{resources}{FHIR resources in any form accepted by \code{\link[=fhir_resources]{fhir_resources()}}.}
@@ -18,6 +18,8 @@ an in-memory DuckDB database is created.}
 
 \item{overwrite}{If \code{TRUE} (default), replaces the tables that already exist;
 if \code{FALSE}, appends the rows.}
+
+\item{server}{Same as in \code{\link[=view_run]{view_run()}}, for all the views.}
 }
 \value{
 The DBI connection, invisibly, to query it with \code{\link[DBI:dbGetQuery]{DBI::dbGetQuery()}}.

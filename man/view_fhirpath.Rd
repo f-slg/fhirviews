@@ -4,7 +4,13 @@
 \alias{view_fhirpath}
 \title{Evaluate a FHIRPath expression}
 \usage{
-view_fhirpath(resources, expression, variables = list(), simplify = TRUE)
+view_fhirpath(
+  resources,
+  expression,
+  variables = list(),
+  simplify = TRUE,
+  server = NULL
+)
 }
 \arguments{
 \item{resources}{FHIR resources in any form accepted by \code{\link[=fhir_resources]{fhir_resources()}}.}
@@ -19,6 +25,8 @@ value, returns a vector (with \code{NA} where there is no value); if some resour
 gives several simple values, a list of vectors. If \code{FALSE}, or if the result
 includes complex elements, returns the list of results as given by FHIRPath,
 with one element per resource.}
+
+\item{server}{Same as in \code{\link[=view_run]{view_run()}}.}
 }
 \value{
 A vector or a list with one element per resource.

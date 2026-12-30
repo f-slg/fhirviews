@@ -204,7 +204,13 @@ vista_conformidad(
   motor = c("v8", "duckdb")
 )
 
-vista_duckdb(recursos, vistas, con_db = NULL, sobrescribir = TRUE)
+vista_duckdb(
+  recursos,
+  vistas,
+  con_db = NULL,
+  sobrescribir = TRUE,
+  servidor = NULL
+)
 
 fhir_mapa(
   recurso,
@@ -221,7 +227,13 @@ fhir_desde_sql(con_db, sql, mapa, parametros = NULL, componente = NULL)
 
 fhir_escribir(recursos, archivo, formato = c("ndjson", "json"))
 
-vista_fhirpath(recursos, expresion, variables = list(), simplificar = TRUE)
+vista_fhirpath(
+  recursos,
+  expresion,
+  variables = list(),
+  simplificar = TRUE,
+  servidor = NULL
+)
 
 fhirviews_motor()
 
@@ -246,7 +258,8 @@ vista_ejecutar_lotes(
   vista,
   procesar,
   tamano_lote = 10000L,
-  estricto = FALSE
+  estricto = FALSE,
+  servidor = NULL
 )
 
 fhir_mapa_campos(recurso, profundidad = 2, obligatorios = FALSE)
@@ -287,14 +300,15 @@ fhir_desde_sql_lotes(
   componente = NULL
 )
 
-vista_sql(vista, desde = "recursos")
+vista_sql(vista, desde = "recursos", servidor = NULL)
 
 vista_ejecutar_duckdb(
   archivos,
   vista,
   con_db = NULL,
   tabla = NULL,
-  diferido = FALSE
+  diferido = FALSE,
+  servidor = NULL
 )
 
 fhir_tabla(recursos, tipo = NULL, max_caracteres = 200L)
@@ -337,7 +351,7 @@ vista_crear(
 
 vista_json(vista, bonito = TRUE)
 
-vista_ejecutar(recursos, vista, validar = TRUE)
+vista_ejecutar(recursos, vista, validar = TRUE, servidor = NULL)
 }
 \arguments{
 \item{id}{Same argument as in the English function.}
@@ -453,6 +467,8 @@ vista_ejecutar(recursos, vista, validar = TRUE)
 \item{con_db}{Same argument as in the English function.}
 
 \item{sobrescribir}{Same as \code{overwrite} in the English function.}
+
+\item{servidor}{Same as \code{server} in the English function.}
 
 \item{campos}{Same as \code{fields} in the English function.}
 

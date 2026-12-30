@@ -28,6 +28,25 @@ var fhirviews = (function () {
 
   // Devuelve el id de una referencia relativa o absoluta. Con un tipo,
   // solo devuelve la clave si la referencia apunta a ese tipo de recurso.
+  // Las que no son Tipo/id (urn:uuid, #contenido, condicionales) no dan clave,
+  // ni las de otro servidor cuando se indica el de los datos.
+  // La expresion regular debe ser igual a la de R/referencias.R.
+  var patronReferencia = /^(?:([A-Za-z][A-Za-z0-9+.-]*:\/\/[^\/?#]+(?:\/[^?#]*)?)\/|[^:?#]*\/)?([A-Z][A-Za-z]*)\/([^\/?#]+)$/;
+  var servidor = null;                  // direcciones del servidor propio
+  var externas = Object.create(null);   // otros servidores: sus "Tipo/id"
+  var basesLeidas = Object.create(null);  // cache de normalizarBase()
+
+  function normalizarBase(base) {
+    var b = basesLeidas[base];
+    if (b === undefined) {
+      b = base.replace(/\/+$/, '').replace(/^[^:]+:\/\/[^\/]+/, function (x) {
+        return x.toLowerCase();
+      });
+      basesLeidas[base] = b;
+    }
+    return b;
+  }
+
   function getReferenceKey(entrada, tipo) {
     var nombre = tipo && tipo.name ? tipo.name : null;
     var salida = [];
@@ -35,15 +54,20 @@ var fhirviews = (function () {
       if (!ref || typeof ref.reference !== 'string') {
         return;
       }
-      var partes = ref.reference.split('/_history')[0].split('/');
-      if (partes.length < 2) {
+      var m = patronReferencia.exec(ref.reference.split('/_history')[0]);
+      if (m === null || (nombre !== null && nombre !== m[2])) {
         return;
       }
-      var id = partes[partes.length - 1];
-      var recurso = partes[partes.length - 2];
-      if (nombre === null || nombre === recurso) {
-        salida.push(id);
+      if (m[1] !== undefined) {
+        var base = normalizarBase(m[1]);
+        if (servidor === null) {
+          externas[base] = externas[base] || new Set();
+        } else if (servidor.indexOf(base) < 0) {
+          (externas[base] = externas[base] || new Set()).add(m[2] + '/' + m[3]);
+          return;
+        }
       }
+      salida.push(m[3]);
     });
     return salida;
   }
@@ -775,6 +799,21 @@ var fhirviews = (function () {
       nodos.length = desde;
       raices.length = desde;
       return nodos.length;
+    },
+
+    // Servidor de los datos (direcciones de leer_servidor() o null)
+    servidor: function (bases) {
+      servidor = bases;
+      externas = Object.create(null);
+      basesLeidas = Object.create(null);
+    },
+
+    externas: function () {
+      var res = {};
+      Object.keys(externas).forEach(function (b) {
+        res[b] = Array.from(externas[b]);
+      });
+      return res;
     },
 
     tamano: function () {

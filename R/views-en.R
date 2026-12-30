@@ -201,6 +201,29 @@ view_validate <- function(view) {
 #' @param view A `ViewDefinition` in any form accepted by [view_read()].
 #' @param validate If `TRUE` (default), validates the view with
 #'   [view_validate()] before running it.
+#' @param server Address of the FHIR server the resources come from, such as
+#'   `"https://server.org/fhir"`, or several addresses of the same server. With
+#'   it, `getReferenceKey()` gives no key to the references to other servers. See
+#'   the section *Keys of the references*.
+#'
+#' @section Keys of the references:
+#' `getReferenceKey()` gives the `id` of the resource, to join it with the
+#' `getResourceKey()` of another view. `https://a.org/fhir/Patient/1` and
+#' `https://b.org/fhir/Patient/1` have the same `id` and may be different people:
+#'
+#' * With `server`, relative references and those to that server have a key. Those
+#'   to other servers are empty, as SQL on FHIR asks for the references that cannot
+#'   be resolved, and a warning says how many resources they are.
+#' * Without `server`, all of them have a key, and there is a warning if the
+#'   references have the addresses of two or more servers.
+#'
+#' The warnings have the class `fhirviews_aviso_servidores`. The full address is
+#' always in `reference`, for example `subject.reference`. The references that are
+#' not `Type/id` (`urn:uuid:`, `#contained`, `Patient?identifier=...`) have no key.
+#'
+#' A resource does not say which server it comes from. To join data of several
+#' servers, run the view on each one with its `server` and add a column with the
+#' origin.
 #'
 #' @return A `data.frame` with one column per `column` of the view, in the order
 #'   defined by the specification. The R types follow the `type` of each column
@@ -247,8 +270,9 @@ view_validate <- function(view) {
 #'     ]}
 #'   ]
 #' }')
-view_run <- function(resources, view, validate = TRUE) {
-  api_en(vista_ejecutar(resources, view, validar = validate))
+view_run <- function(resources, view, validate = TRUE, server = NULL) {
+  api_en(vista_ejecutar(resources, view, validar = validate,
+                        servidor = server))
 }
 
 #' Run a view on NDJSON files in batches
@@ -276,6 +300,8 @@ view_run <- function(resources, view, validate = TRUE) {
 #'   conversions between text, numbers and logicals are not allowed. Missing
 #'   values are kept as `NA` of the declared type and empty collections as empty
 #'   vectors of that type. The default is `FALSE`.
+#' @param server Same as in [view_run()]. The warning about other servers is given
+#'   once, after the last batch, and does not stop the strict mode.
 #'
 #' @details
 #' The strict mode checks R types, cardinality and numeric limits: finite
@@ -316,10 +342,10 @@ view_run <- function(resources, view, validate = TRUE) {
 #' view_run_batches(file, view,
 #'   function(table, batch) cat(batch, nrow(table), "rows\n"), batch_size = 20)
 view_run_batches <- function(files, view, callback, batch_size = 10000L,
-                             strict = FALSE) {
+                             strict = FALSE, server = NULL) {
   totals <- api_en(vista_ejecutar_lotes(files, view, callback,
                                         tamano_lote = batch_size,
-                                        estricto = strict))
+                                        estricto = strict, servidor = server))
   invisible(rename_columns(totals, c(bloques = "batches",
                                      recursos = "resources", filas = "rows")))
 }
@@ -354,6 +380,7 @@ view_run_batches <- function(files, view, callback, batch_size = 10000L,
 #'   an in-memory DuckDB database is created.
 #' @param overwrite If `TRUE` (default), replaces the tables that already exist;
 #'   if `FALSE`, appends the rows.
+#' @param server Same as in [view_run()], for all the views.
 #'
 #' @return The DBI connection, invisibly, to query it with [DBI::dbGetQuery()].
 #'   Close it with `DBI::dbDisconnect(con_db)` when you finish.
@@ -392,9 +419,10 @@ view_run_batches <- function(files, view, callback, batch_size = 10000L,
 #'   FROM glucose g JOIN patient p ON g.patient = p.id
 #'   ORDER BY g.value DESC")
 #' DBI::dbDisconnect(db)
-view_duckdb <- function(resources, views, con_db = NULL, overwrite = TRUE) {
+view_duckdb <- function(resources, views, con_db = NULL, overwrite = TRUE,
+                        server = NULL) {
   invisible(api_en(vista_duckdb(resources, views, con_db = con_db,
-                                sobrescribir = overwrite)))
+                                sobrescribir = overwrite, servidor = server)))
 }
 
 #' Translate a ViewDefinition to DuckDB SQL (experimental)
@@ -452,6 +480,8 @@ view_duckdb <- function(resources, views, con_db = NULL, overwrite = TRUE) {
 #' @param from Source of the resources: paths of NDJSON (also gzip compressed) or
 #'   Parquet files, or the name of a DuckDB table or view with a `json` column (one
 #'   FHIR resource per row).
+#' @param server Same as in [view_run()], but this function only builds the text and
+#'   gives no warning about other servers.
 #'
 #' @return The text of the query (class `fhir_sql`).
 #' @seealso [view_run_duckdb()] to run it.
@@ -460,8 +490,8 @@ view_duckdb <- function(resources, views, con_db = NULL, overwrite = TRUE) {
 #' view <- view_create("Patient", c(sex = "gender",
 #'                                  family = "name.first().family"))
 #' view_sql(view, "patients.ndjson")
-view_sql <- function(view, from = "resources") {
-  api_en(vista_sql(view, desde = from))
+view_sql <- function(view, from = "resources", server = NULL) {
+  api_en(vista_sql(view, desde = from, servidor = server))
 }
 
 #' Run a ViewDefinition with DuckDB (experimental)
@@ -501,6 +531,10 @@ view_sql <- function(view, from = "resources") {
 #'   DuckDB and bring only the result to R with [dplyr::collect()]. Requires the
 #'   'dplyr' and 'dbplyr' packages. DuckDB reads the files again each time the
 #'   table is used.
+#' @param server Same as in [view_run()]. If the view has columns with
+#'   `getReferenceKey()`, the data are read once more to give the warning about other
+#'   servers. Keys inside a longer expression are not included in it, and with
+#'   `lazy = TRUE` there is no warning.
 #'
 #' @details
 #' With `lazy = TRUE` the table is tied to the connection: if `con_db` is `NULL`, a
@@ -526,9 +560,10 @@ view_sql <- function(view, from = "resources") {
 #' dplyr::count(patients, sex) |> dplyr::collect()
 #' DBI::dbDisconnect(dbplyr::remote_con(patients))
 view_run_duckdb <- function(files, view, con_db = NULL, table = NULL,
-                            lazy = FALSE) {
+                            lazy = FALSE, server = NULL) {
   result <- api_en(vista_ejecutar_duckdb(files, view, con_db = con_db,
-                                         tabla = table, diferido = lazy))
+                                         tabla = table, diferido = lazy,
+                                         servidor = server))
   if (is.null(table)) result else invisible(result)
 }
 
@@ -550,6 +585,7 @@ view_run_duckdb <- function(files, view, con_db = NULL, table = NULL,
 #'   gives several simple values, a list of vectors. If `FALSE`, or if the result
 #'   includes complex elements, returns the list of results as given by FHIRPath,
 #'   with one element per resource.
+#' @param server Same as in [view_run()].
 #'
 #' @return A vector or a list with one element per resource.
 #' @seealso [fhirviews_engine()] to know which engine and version of fhirpath.js are
@@ -571,9 +607,9 @@ view_run_duckdb <- function(files, view, con_db = NULL, table = NULL,
 #'               variables = list(cutoff = as.Date("2000-01-01")))
 #' view_fhirpath(patients, "name.given")
 view_fhirpath <- function(resources, expression, variables = list(),
-                          simplify = TRUE) {
+                          simplify = TRUE, server = NULL) {
   api_en(vista_fhirpath(resources, expression, variables = variables,
-                        simplificar = simplify))
+                        simplificar = simplify, servidor = server))
 }
 
 #' FHIRPath engine and version of fhirpath.js

@@ -103,6 +103,15 @@ motor_v8 <- function() {
   list(
     nombre = "v8",
     version = function() ct$eval("fhirviews.version()"),
+    servidor = function(bases) {
+      ct$eval(sprintf("fhirviews.servidor(%s)",
+                      if (is.null(bases)) "null" else a_json(I(bases))))
+      invisible(NULL)
+    },
+    externas = function() {
+      lapply(llamar("JSON.stringify(fhirviews.externas())"),
+             function(x) as.character(unlist(x)))
+    },
     recursos_json = function(textos, campo = NULL, enteros = FALSE) {
       ct$assign("fhirviews_entrada", I(textos))
       on.exit(ct$eval("fhirviews_entrada = null;"))

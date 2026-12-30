@@ -1,17 +1,21 @@
 #' @rdname spanish_names
 #' @export
 vista_fhirpath <- function(recursos, expresion, variables = list(),
-                           simplificar = TRUE) {
+                           simplificar = TRUE, servidor = NULL) {
   if (!is.character(expresion) || length(expresion) != 1L || is.na(expresion)) {
     abortar("{.arg expresion} debe ser un texto.",
             class = "fhirviews_error")
   }
+  servidor <- leer_servidor(servidor)
   recursos <- fhir_recursos(recursos)
   m <- motor_actual()
   inicio <- m$tamano()
   on.exit(m$liberar(inicio), add = TRUE)
   ids <- m$cargar(recursos)
-  res <- m$evaluar(ids, expresion, variables)
+  registro <- nuevo_registro()
+  res <- con_servidor(m, servidor, registro,
+                      m$evaluar(ids, expresion, variables))
+  avisar_servidores(servidor, registro$externas)
   if (simplificar) simplificar_valores(res) else res
 }
 

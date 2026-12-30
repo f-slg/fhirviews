@@ -4,7 +4,14 @@
 \alias{view_run_batches}
 \title{Run a view on NDJSON files in batches}
 \usage{
-view_run_batches(files, view, callback, batch_size = 10000L, strict = FALSE)
+view_run_batches(
+  files,
+  view,
+  callback,
+  batch_size = 10000L,
+  strict = FALSE,
+  server = NULL
+)
 }
 \arguments{
 \item{files}{Paths of NDJSON files, including \code{.ndjson.gz}.}
@@ -25,6 +32,9 @@ validated before converting it and before calling \code{callback}. Implicit
 conversions between text, numbers and logicals are not allowed. Missing
 values are kept as \code{NA} of the declared type and empty collections as empty
 vectors of that type. The default is \code{FALSE}.}
+
+\item{server}{Same as in \code{\link[=view_run]{view_run()}}. The warning about other servers is given
+once, after the last batch, and does not stop the strict mode.}
 }
 \value{
 Invisibly, a list with the totals \code{batches}, \code{resources} and \code{rows}.

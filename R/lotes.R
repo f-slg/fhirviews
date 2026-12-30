@@ -1,7 +1,7 @@
 #' @rdname spanish_names
 #' @export
 vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L,
-                                 estricto = FALSE) {
+                                 estricto = FALSE, servidor = NULL) {
   if (!is.character(archivos) || !length(archivos) || anyNA(archivos) ||
       any(!file.exists(archivos)) || any(dir.exists(archivos))) {
     abortar("{.arg archivos} debe contener rutas a archivos existentes.",
@@ -19,6 +19,8 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
     abortar("{.arg tamano_lote} debe ser un entero positivo.",
             class = "fhirviews_error")
   }
+  servidor <- leer_servidor(servidor)
+  registro <- nuevo_registro()
   totales <- list(bloques = 0, recursos = 0, filas = 0)
   indice_archivo <- 0L
   bloque <- 0L
@@ -101,9 +103,9 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
         }
       }
       n_recursos <- if (is.null(cargados)) length(recursos) else cargados$n
-      tabla <- paso(ejecutar_vista(recursos, vista, validar = FALSE,
-                                   convertir = convertir, cargados = cargados),
-                    "evaluacion")
+      tabla <- paso(con_servidor(m, servidor, registro, ejecutar_vista(
+        recursos, vista, validar = FALSE, convertir = convertir,
+        cargados = cargados)), "evaluacion")
       m$liberar(inicio)
       if (estricto && !identical(names(tabla), unname(columnas_vista(vista)))) fallar("esquema")
       paso(procesar(tabla, bloque), "procesar")
@@ -117,6 +119,8 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
     indice_archivo <- i
     leer_archivo(archivos[[i]])
   }
+  # Al final y una sola vez: no detiene el modo estricto
+  avisar_servidores(servidor, registro$externas)
   invisible(totales)
 }
 

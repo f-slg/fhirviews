@@ -1,7 +1,10 @@
 #' @rdname spanish_names
 #' @export
-vista_duckdb <- function(recursos, vistas, con_db = NULL, sobrescribir = TRUE) {
+vista_duckdb <- function(recursos, vistas, con_db = NULL, sobrescribir = TRUE,
+                         servidor = NULL) {
   rlang::check_installed("DBI", reason = tr("para guardar vistas en una base SQL."))
+  servidor <- leer_servidor(servidor)
+  registro <- nuevo_registro()
   vistas <- lista_vistas(vistas)
   propia <- is.null(con_db)
   completa <- FALSE
@@ -18,12 +21,14 @@ vista_duckdb <- function(recursos, vistas, con_db = NULL, sobrescribir = TRUE) {
     recursos, vapply(vistas, function(v) v$resource, character(1)), m)
   DBI::dbWithTransaction(con_db, {
     for (nombre in names(vistas)) {
-      df <- ejecutar_vista(NULL, vistas[[nombre]], cargados = cargados)
+      df <- con_servidor(m, servidor, registro, ejecutar_vista(
+        NULL, vistas[[nombre]], cargados = cargados))
       df <- preparar_tabla_sql(df)
       DBI::dbWriteTable(con_db, nombre, df, overwrite = sobrescribir,
                         append = !sobrescribir)
     }
   })
+  avisar_servidores(servidor, registro$externas)
   completa <- TRUE
   invisible(con_db)
 }

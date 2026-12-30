@@ -4,7 +4,7 @@
 \alias{view_run}
 \title{Run a ViewDefinition}
 \usage{
-view_run(resources, view, validate = TRUE)
+view_run(resources, view, validate = TRUE, server = NULL)
 }
 \arguments{
 \item{resources}{FHIR resources in any form accepted by \code{\link[=fhir_resources]{fhir_resources()}}.
@@ -14,6 +14,11 @@ Only those of the type given in \code{resource} are used.}
 
 \item{validate}{If \code{TRUE} (default), validates the view with
 \code{\link[=view_validate]{view_validate()}} before running it.}
+
+\item{server}{Address of the FHIR server the resources come from, such as
+\code{"https://server.org/fhir"}, or several addresses of the same server. With
+it, \code{getReferenceKey()} gives no key to the references to other servers. See
+the section \emph{Keys of the references}.}
 }
 \value{
 A \code{data.frame} with one column per \code{column} of the view, in the order
@@ -42,6 +47,28 @@ The engine evaluates each expression on all the resources at once (one call to
 FHIRPath per expression and level), so the time grows slowly with the number
 of resources.
 }
+\section{Keys of the references}{
+
+\code{getReferenceKey()} gives the \code{id} of the resource, to join it with the
+\code{getResourceKey()} of another view. \verb{https://a.org/fhir/Patient/1} and
+\verb{https://b.org/fhir/Patient/1} have the same \code{id} and may be different people:
+\itemize{
+\item With \code{server}, relative references and those to that server have a key. Those
+to other servers are empty, as SQL on FHIR asks for the references that cannot
+be resolved, and a warning says how many resources they are.
+\item Without \code{server}, all of them have a key, and there is a warning if the
+references have the addresses of two or more servers.
+}
+
+The warnings have the class \code{fhirviews_aviso_servidores}. The full address is
+always in \code{reference}, for example \code{subject.reference}. The references that are
+not \code{Type/id} (\verb{urn:uuid:}, \verb{#contained}, \code{Patient?identifier=...}) have no key.
+
+A resource does not say which server it comes from. To join data of several
+servers, run the view on each one with its \code{server} and add a column with the
+origin.
+}
+
 \examples{
 patients <- list(
   list(resourceType = "Patient", id = "p1", gender = "female",

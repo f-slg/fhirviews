@@ -1,8 +1,9 @@
 #' @rdname spanish_names
 #' @export
-vista_sql <- function(vista, desde = "recursos") {
+vista_sql <- function(vista, desde = "recursos", servidor = NULL) {
+  servidor <- leer_servidor(servidor)
   vista <- vista_leer(vista)
-  traducir_vista(vista, origen_sql(desde))$sql
+  traducir_vista(vista, origen_sql(desde), servidor)$sql
 }
 
 #' @export
@@ -14,7 +15,8 @@ print.fhir_sql <- function(x, ...) {
 #' @rdname spanish_names
 #' @export
 vista_ejecutar_duckdb <- function(archivos, vista, con_db = NULL,
-                                  tabla = NULL, diferido = FALSE) {
+                                  tabla = NULL, diferido = FALSE,
+                                  servidor = NULL) {
   rlang::check_installed(c("DBI", "duckdb"),
                          reason = tr("para ejecutar vistas con DuckDB."))
   if (!rlang::is_bool(diferido)) {
@@ -35,6 +37,7 @@ vista_ejecutar_duckdb <- function(archivos, vista, con_db = NULL,
       "i" = "Actualiza con {.code install.packages(\"duckdb\")}."
     ), class = "fhirviews_error")
   }
+  servidor <- leer_servidor(servidor)
   vista <- vista_leer(vista)
   propia <- is.null(con_db)
   completa <- FALSE
@@ -50,7 +53,8 @@ vista_ejecutar_duckdb <- function(archivos, vista, con_db = NULL,
     archivos <- escribir_ndjson_temporal(archivos)
     on.exit(if (!diferido || !completa) unlink(archivos), add = TRUE)
   }
-  trad <- traducir_vista(vista, origen_sql(archivos))
+  origen <- origen_sql(archivos)
+  trad <- traducir_vista(vista, origen, servidor)
   if (diferido) {
     final <- sql_final(con_db, trad, sprintf("(%s)", unclass(trad$sql)))
     res <- dplyr::tbl(con_db, dplyr::sql(final$sql))
@@ -58,6 +62,7 @@ vista_ejecutar_duckdb <- function(archivos, vista, con_db = NULL,
     return(res)
   }
   res <- ejecutar_traduccion(con_db, trad, tabla)
+  avisar_servidores(servidor, externas_duckdb(con_db, vista, origen, servidor))
   completa <- TRUE
   if (!is.null(tabla)) invisible(res) else res
 }
@@ -587,7 +592,7 @@ fp_analizar <- function(x) {
 # unionAll concatena las listas. La consulta final hace unnest de las filas
 # de cada recurso.
 
-traducir_vista <- function(vista, desde) {
+traducir_vista <- function(vista, desde, servidor = NULL) {
   constantes <- list()
   for (k in vista$constant) {
     constantes[[k$name]] <- literal_constante(k)
@@ -600,6 +605,7 @@ traducir_vista <- function(vista, desde) {
                                      ruta = vista$resource)),
          recurso = "r", indice = "0",
          constantes = constantes, tipo_recurso = vista$resource,
+         servidor = servidor,
          en_recurso = TRUE, n = new.env(parent = emptyenv()))
   }
 

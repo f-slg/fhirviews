@@ -4,7 +4,14 @@
 \alias{view_run_duckdb}
 \title{Run a ViewDefinition with DuckDB (experimental)}
 \usage{
-view_run_duckdb(files, view, con_db = NULL, table = NULL, lazy = FALSE)
+view_run_duckdb(
+  files,
+  view,
+  con_db = NULL,
+  table = NULL,
+  lazy = FALSE,
+  server = NULL
+)
 }
 \arguments{
 \item{files}{Paths of \code{.ndjson}, \code{.ndjson.gz} or \code{.parquet} files (wildcards such
@@ -26,6 +33,11 @@ instead of bringing it to R; useful for very large results.}
 DuckDB and bring only the result to R with \code{\link[dplyr:collect]{dplyr::collect()}}. Requires the
 'dplyr' and 'dbplyr' packages. DuckDB reads the files again each time the
 table is used.}
+
+\item{server}{Same as in \code{\link[=view_run]{view_run()}}. If the view has columns with
+\code{getReferenceKey()}, the data are read once more to give the warning about other
+servers. Keys inside a longer expression are not included in it, and with
+\code{lazy = TRUE} there is no warning.}
 }
 \value{
 A \code{data.frame} like that of \code{\link[=view_run]{view_run()}}; if \code{table} is given, the DBI
