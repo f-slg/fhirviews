@@ -582,6 +582,7 @@ function, which has the full documentation:
    \code{fhir_parchar()} \tab \code{\link[=fhir_patch]{fhir_patch()}} \cr
    \code{fhir_peticion()} \tab \code{\link[=fhir_send_request]{fhir_send_request()}} \cr
    \code{fhir_recursos()} \tab \code{\link[=fhir_resources]{fhir_resources()}} \cr
+   \code{fhir_recursos_estrictos()} \tab \code{\link[=fhir_resources_strict]{fhir_resources_strict()}} \cr
    \code{fhir_smart_configuracion()} \tab \code{\link[=fhir_smart_configuration]{fhir_smart_configuration()}} \cr
    \code{fhir_subir()} \tab \code{\link[=fhir_upload]{fhir_upload()}} \cr
    \code{fhir_tabla()} \tab \code{\link[=fhir_table]{fhir_table()}} \cr

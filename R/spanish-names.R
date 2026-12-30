@@ -41,6 +41,7 @@
 #' | `fhir_parchar()` | [fhir_patch()] |
 #' | `fhir_peticion()` | [fhir_send_request()] |
 #' | `fhir_recursos()` | [fhir_resources()] |
+#' | `fhir_recursos_estrictos()` | [fhir_resources_strict()] |
 #' | `fhir_smart_configuracion()` | [fhir_smart_configuration()] |
 #' | `fhir_subir()` | [fhir_upload()] |
 #' | `fhir_tabla()` | [fhir_table()] |

@@ -15,6 +15,10 @@
 * An extension that takes its data from columns is left out of the rows without data, also when it
   is not in a primitive field or is inside another extension. Before, those rows had an extension
   with only its `url`, which FHIR does not allow.
+* New `fhir_resources_strict()` reads JSON or NDJSON and refuses what `fhir_resources()` tolerates:
+  repeated member names, NUL bytes, text that is not UTF-8 and documents that are not resources. It
+  has limits of size and depth, and only opens local files with `source = "file"`. The errors have
+  the class `fhirviews_error_json_strict` and do not show data of the resource.
 * New vignette `vignette("sql-to-fhir")`, a complete case from the tables of a database to a FHIR
   server, also in Spanish on the website.
 * Files and tables that are not in UTF-8 give a clear error with the line or the row (class

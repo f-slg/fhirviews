@@ -91,6 +91,7 @@ reference:
 - title: FHIR resources
   contents:
   - fhir_resources
+  - fhir_resources_strict
   - fhir_table
 - title: SQL on FHIR views
   desc: Convert FHIR resources into tables with a ViewDefinition.
