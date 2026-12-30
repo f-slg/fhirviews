@@ -23,10 +23,10 @@ The views are standard SQL on FHIR JSON, stored in the \code{views} folder of th
 package (\code{system.file("views", package = "fhirviews")}), and give the same results
 with \code{\link[=view_run]{view_run()}} and \code{\link[=view_run_duckdb]{view_run_duckdb()}}.
 
-Two of them reflect the public health system of Ecuador and serve as an example
-for other countries: \code{notifiable_conditions} (its default list of codes) and
-\code{patients} (the columns \code{canton}, \code{province} and \code{dpa_code}, the code of the
-administrative division).
+The views can be used in any country. \code{patients} has the columns \code{district} and \code{state}
+of the address; \code{canton} and \code{province} have the same values with the names used in
+Ecuador, and \code{dpa_code} is the code of its administrative division. The default list of
+codes of \code{notifiable_conditions} is only an example: change it for your country.
 
 The \code{allergies} view gives one row per manifestation of each reaction, and keeps
 one row when there are no reactions. To count allergies, count the distinct values

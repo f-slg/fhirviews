@@ -27,6 +27,13 @@ Some views have constants that can be changed with \code{constants}. For example
 \code{notifiable_conditions} filters the conditions with the constant \code{codes}, a list of
 ICD-10 categories (three characters) separated by commas, and \code{conditions} uses the
 constants \code{icd10_system} and \code{snomed_system} with the URI of each code system.
+
+Both views look first for the international ICD-10 (\code{icd10_system}) and, if there is no code,
+for the versions of the countries in \code{icd10_national_systems}, a list of URI separated by
+commas: United States, Canada, the Netherlands, Germany, Brazil, Korea and Japan. The column
+\code{icd10_source} says which one the code comes from. Write the list again to add another, or
+use \code{list(icd10_national_systems = "")} to accept only \code{icd10_system}. The versions of the
+countries can differ from the international one: check the codes before comparing countries.
 }
 \examples{
 case <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")

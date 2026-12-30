@@ -1,5 +1,17 @@
 # fhirviews (development version)
 
+* Changes to use the package in any country:
+    * The views `conditions` and `notifiable_conditions` also recognize the ICD-10 versions of the
+      United States, Canada, the Netherlands, Germany, Brazil, Korea and Japan. Before, those
+      diagnoses had an empty code and were left out of the notifiable ones without notice. The
+      international code still goes first. The new column `icd10_source` gives the code system, and
+      the new constant `icd10_national_systems` changes the list.
+    * `notifiable_conditions` shows the code that is in the list when a diagnosis has several.
+    * The view `patients` adds the columns `district` and `state`. `canton`, `province` and
+      `dpa_code` do not change.
+    * `fhir_mapping()` accepts the extensions of primitive fields, such as
+      `_gender.extension[0].valueCoding.code` or `name[0]._family.extension[0].valueString`, used
+      by the profiles of Germany and other countries.
 * New vignette `vignette("sql-to-fhir")`, a complete case from the tables of a database to a FHIR
   server, also in Spanish on the website.
 * Files and tables that are not in UTF-8 give a clear error with the line or the row (class

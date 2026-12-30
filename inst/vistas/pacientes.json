@@ -2,7 +2,7 @@
   "resourceType": "ViewDefinition",
   "name": "pacientes",
   "title": "Pacientes",
-  "description": "Una fila por paciente con sexo, fecha de nacimiento, fallecimiento y la dirección de residencia (cantón o municipio, ciudad, provincia y código de división político-administrativa). La dirección de residencia es la primera con uso 'home' o sin uso indicado.",
+  "description": "Una fila por paciente con sexo, fecha de nacimiento, fallecimiento y la dirección de residencia (distrito, ciudad, estado y país). Las columnas canton, provincia y codigo_dpa conservan los nombres de Ecuador. La dirección de residencia es la primera con uso 'home' o sin uso indicado.",
   "status": "active",
   "resource": "Patient",
   "select": [
@@ -22,7 +22,9 @@
         {"name": "ciudad", "path": "city", "type": "string", "description": "Ciudad o parroquia (Address.city)"},
         {"name": "provincia", "path": "state", "type": "string", "description": "Provincia o departamento (Address.state)"},
         {"name": "pais", "path": "country", "type": "string", "description": "País"},
-        {"name": "codigo_dpa", "path": "extension('https://f-slg.github.io/fhirviews/StructureDefinition/codigo-dpa').value.ofType(code).first()", "type": "code", "description": "Código de la división político-administrativa"}
+        {"name": "codigo_dpa", "path": "extension('https://f-slg.github.io/fhirviews/StructureDefinition/codigo-dpa').value.ofType(code).first()", "type": "code", "description": "Código de la división político-administrativa, en la extensión de Ecuador"},
+        {"name": "distrito", "path": "district", "type": "string", "description": "Distrito, condado o municipio (Address.district), el mismo valor que canton"},
+        {"name": "estado", "path": "state", "type": "string", "description": "Estado, región o provincia (Address.state), el mismo valor que provincia"}
       ]
     }
   ]

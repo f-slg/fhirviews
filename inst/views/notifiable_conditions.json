@@ -13,6 +13,10 @@
     {
       "name": "icd10_system",
       "valueString": "http://hl7.org/fhir/sid/icd-10"
+    },
+    {
+      "name": "icd10_national_systems",
+      "valueString": "http://hl7.org/fhir/sid/icd-10-cm,http://hl7.org/fhir/sid/icd-10-ca,http://hl7.org/fhir/sid/icd-10-nl,http://fhir.de/CodeSystem/bfarm/icd-10-gm,http://fhir.de/CodeSystem/dimdi/icd-10-gm,http://www.saude.gov.br/fhir/r4/CodeSystem/BRCID10,http://www.hl7korea.or.kr/CodeSystem/kostat-kcd-8,http://jpfhir.jp/fhir/core/mhlw/CodeSystem/ICD10-2013-full"
     }
   ],
   "select": [
@@ -30,13 +34,13 @@
         },
         {
           "name": "icd10",
-          "path": "code.coding.where(system = %icd10_system).code.first()",
+          "path": "iif(code.coding.where(system = %icd10_system and %codes.contains(code.substring(0, 3))).exists(), code.coding.where(system = %icd10_system and %codes.contains(code.substring(0, 3))).code.first(), code.coding.where((',' & %icd10_national_systems & ',').contains(',' & system & ',') and %codes.contains(code.substring(0, 3))).code.first())",
           "type": "code",
-          "description": "ICD-10 code"
+          "description": "ICD-10 code of the list, the international one if there is one"
         },
         {
           "name": "category",
-          "path": "code.coding.where(system = %icd10_system).code.first().substring(0, 3)",
+          "path": "iif(code.coding.where(system = %icd10_system and %codes.contains(code.substring(0, 3))).exists(), code.coding.where(system = %icd10_system and %codes.contains(code.substring(0, 3))).code.first(), code.coding.where((',' & %icd10_national_systems & ',').contains(',' & system & ',') and %codes.contains(code.substring(0, 3))).code.first()).substring(0, 3)",
           "type": "code",
           "description": "ICD-10 category (three characters)"
         },
@@ -63,13 +67,19 @@
           "path": "verificationStatus.coding.code.first()",
           "type": "code",
           "description": "Verification status (confirmed, provisional...)"
+        },
+        {
+          "name": "icd10_source",
+          "path": "iif(code.coding.where(system = %icd10_system and %codes.contains(code.substring(0, 3))).exists(), code.coding.where(system = %icd10_system and %codes.contains(code.substring(0, 3))).system.first(), code.coding.where((',' & %icd10_national_systems & ',').contains(',' & system & ',') and %codes.contains(code.substring(0, 3))).system.first())",
+          "type": "uri",
+          "description": "Code system of the ICD-10 code: international or of a country"
         }
       ]
     }
   ],
   "where": [
     {
-      "path": "code.coding.where(system = %icd10_system and %codes.contains(code.substring(0, 3))).exists()",
+      "path": "code.coding.where(system = %icd10_system and %codes.contains(code.substring(0, 3))).exists() or code.coding.where((',' & %icd10_national_systems & ',').contains(',' & system & ',') and %codes.contains(code.substring(0, 3))).exists()",
       "description": "ICD-10 code in the list"
     }
   ]

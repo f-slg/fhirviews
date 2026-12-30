@@ -2,7 +2,7 @@
   "resourceType": "ViewDefinition",
   "name": "patients",
   "title": "Patients",
-  "description": "One row per patient with sex, date of birth, death and home address (canton or municipality, city, province and code of the administrative division, as used in Ecuador). The home address is the first one with use home or without a stated use.",
+  "description": "One row per patient with sex, date of birth, death and home address (district, city, state and country). The columns canton, province and dpa_code keep the names used in Ecuador. The home address is the first one with use home or without a stated use.",
   "status": "active",
   "resource": "Patient",
   "select": [
@@ -70,7 +70,19 @@
           "name": "dpa_code",
           "path": "extension('https://f-slg.github.io/fhirviews/StructureDefinition/codigo-dpa').value.ofType(code).first()",
           "type": "code",
-          "description": "Code of the administrative division"
+          "description": "Code of the administrative division, in the extension of Ecuador"
+        },
+        {
+          "name": "district",
+          "path": "district",
+          "type": "string",
+          "description": "District, county or municipality (Address.district), the same value as canton"
+        },
+        {
+          "name": "state",
+          "path": "state",
+          "type": "string",
+          "description": "State, region or province (Address.state), the same value as province"
         }
       ]
     }

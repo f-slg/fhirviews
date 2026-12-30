@@ -31,6 +31,14 @@ fhir_mapa <- function(recurso, campos = character(), constantes = list(),
   }
   # Ningun destino puede ser padre de otro, ni [] coexistir con indices.
   normalizadas <- vapply(rutas, function(r) r$normalizada, character(1))
+  # [] quita los valores vacios y cambiaria la posicion de sus extensiones
+  for (i in which(vapply(rutas, function(r) isTRUE(r$coleccion), logical(1)))) {
+    hermano <- sub("([^/]+)$", "_\\1", normalizadas[i])
+    if (any(startsWith(normalizadas, paste0(hermano, "/")))) {
+      error_mapeo("Con extensiones de sus valores, una lista necesita indices en lugar de [].",
+                  campo = destinos[i])
+    }
+  }
   for (i in seq_along(normalizadas)) {
     for (j in seq_len(i - 1L)) {
       a <- normalizadas[i]
@@ -89,7 +97,11 @@ fhir_desde_tabla <- function(datos, mapa, componente = NULL) {
   if (!nrow(datos)) return(fhir_recursos(NULL))
   # El componente Rust no revisa recursos contained ni el campo resourceType de
   # ExampleScenario.instance: esos mapas se validan en R.
-  if (length(mapa$contenidos) || mapa$recurso == "ExampleScenario") componente <- NULL
+  # Tampoco conoce las extensiones de campos primitivos ("_birthDate").
+  if (length(mapa$contenidos) || mapa$recurso == "ExampleScenario" ||
+      any(grepl("(^|/)_", vapply(mapa$rutas, `[[`, character(1), "normalizada")))) {
+    componente <- NULL
+  }
   if (!is.null(componente)) return(construir_con_componente(datos, mapa, componente))
   prep <- preparar_construccion_mapeo(datos, mapa)
   n <- nrow(datos)
@@ -157,6 +169,7 @@ preparar_construccion_mapeo <- function(datos, mapa) {
   necesita_compactar <- any(vapply(pasos, function(p) {
     any(vapply(p, function(s) is.integer(s) && s > 0L, logical(1)))
   }, logical(1)))
+  grupos_ext <- grupos_extension_primitiva(names(rutas), rutas, es_campo)
   const_cache <- new.env(parent = emptyenv())
   const_cache$ok <- logical(n_dest)
   const_cache$valores <- vector("list", n_dest)
@@ -165,13 +178,37 @@ preparar_construccion_mapeo <- function(datos, mapa) {
     es_campo = es_campo, cols = cols, const_vals = const_vals,
     const_cache = const_cache, tipos = tipos, colecciones = colecciones,
     pasos = pasos, es_simple = es_simple, clave_simple = clave_simple,
-    refs = refs, necesita_compactar = necesita_compactar
+    refs = refs, necesita_compactar = necesita_compactar, grupos_ext = grupos_ext
   )
+}
+
+# Una extension de un campo primitivo ("_gender.extension[0]") cuyos datos vienen
+# de columnas solo se escribe en las filas que los tienen: sus constantes (url,
+# system) no bastan. Devuelve los destinos de cada una: `campos` y `constantes`.
+grupos_extension_primitiva <- function(destinos, rutas, es_campo) {
+  prefijo <- vapply(rutas, function(r) {
+    m <- regmatches(r$normalizada, regexpr("^(.*/)?_[^/]+(/[0-9]+)?/extension/[0-9]+", r$normalizada))
+    if (length(m)) m else NA_character_
+  }, character(1))
+  lapply(unique(prefijo[!is.na(prefijo) & es_campo]), function(p) {
+    propios <- which(prefijo %in% p)
+    list(campos = propios[es_campo[propios]], constantes = propios[!es_campo[propios]])
+  })
+}
+
+sin_dato_mapeo <- function(x) {
+  !length(x) || (is.atomic(x) && length(x) == 1L &&
+                   (is.na(x) || (is.character(x) && !nzchar(x, keepNA = FALSE))))
 }
 
 construir_fila_preparada <- function(prep, i) {
   r <- list(resourceType = prep$recurso)
+  omitir <- unlist(lapply(prep$grupos_ext, function(g) {
+    vacios <- vapply(g$campos, function(k) sin_dato_mapeo(prep$cols[[k]][[i]]), logical(1))
+    if (all(vacios)) g$constantes
+  }))
   for (k in seq_len(prep$n_dest)) {
+    if (k %in% omitir) next
     if (prep$es_campo[k]) {
       valor <- prep$cols[[k]][[i]]
       if (prep$colecciones[k]) {
@@ -344,12 +381,29 @@ esquema_mapeo <- function() {
       }
       e
     })
+    # Un campo primitivo con guion bajo ("_gender") es un Element: id y extension
+    esquema$esquemas$Element <- esquema$esquemas$Extension[c("id", "extension")]
     .fhirviews$esquema_mapeo <- esquema
   }
   .fhirviews$esquema_mapeo
 }
 
+# "_birthDate", pero no la marca interna "__fhirviews_decimal"
+es_extension_primitiva <- function(nombres) grepl("^_[A-Za-z]", nombres)
+
+# Hermano de un campo primitivo que lleva sus extensiones: "_birthDate" de
+# "birthDate". No existe para los objetos ni para id, url de Extension y xhtml.
+elemento_primitivo_mapeo <- function(ctx, nombre) {
+  base <- substring(nombre, 2L)
+  e <- elemento_mapeo(ctx, base)
+  if (is.null(e$tipo) || !grepl("^[a-z]", e$tipo) || e$tipo == "xhtml" || base == "id" ||
+      (identical(ctx$tipo, "Extension") && base == "url")) return(NULL)
+  list(min = 0L, max = e$max, tipo = "Element", ruta = paste0("_", e$ruta),
+       siguiente = list(tipo = "Element", prefijo = ""))
+}
+
 elemento_mapeo <- function(ctx, nombre) {
+  if (startsWith(nombre, "_")) return(elemento_primitivo_mapeo(ctx, nombre))
   esquema <- esquema_mapeo()$esquemas[[ctx$tipo]]
   if (is.null(esquema)) return(NULL)
   ruta <- paste0(if (nzchar(ctx$prefijo)) paste0(ctx$prefijo, "."), nombre)
@@ -395,7 +449,7 @@ ruta_mapeo <- function(campo, recurso, contenidos = character()) {
   contenido <- startsWith(campo, "contained[")
   for (i in seq_along(partes)) {
     m <- regmatches(partes[i], regexec(
-      "^([A-Za-z][A-Za-z0-9]*)(\\[([0-9]*)\\])?$", partes[i]))[[1]]
+      "^(_?[A-Za-z][A-Za-z0-9]*)(\\[([0-9]*)\\])?$", partes[i]))[[1]]
     if (!length(m)) error_mapeo("Destino mal escrito.", campo = campo)
     e <- if (contenido && i == 2L && partes[i] == "resourceType") {
       list(max = "1", tipo = "code")
@@ -471,9 +525,39 @@ asignar_mapeo <- function(x, pasos, valor) {
 
 compactar_mapeo <- function(x) {
   if (!is.list(x)) return(x)
+  # "given" y "_given" se leen por posicion: se compactan juntos
+  parejas <- names(x)[es_extension_primitiva(names(x))]
+  parejas <- parejas[vapply(parejas, function(p) is.null(names(x[[p]])), logical(1))]
+  if (length(parejas)) {
+    parejas <- c(parejas, substring(parejas, 2L))
+    alineadas <- alinear_primitivos(x[intersect(names(x), parejas)])
+    x <- x[setdiff(names(x), parejas)]
+    return(c(compactar_mapeo(x), alineadas))
+  }
   x <- lapply(x, compactar_mapeo)
   x <- x[!vapply(x, function(v) is.null(v) || (is.list(v) && !length(v)), logical(1))]
   x
+}
+
+# FHIR exige null en el hueco de una lista cuando su pareja si tiene contenido
+alinear_primitivos <- function(x) {
+  vacio <- function(v) is.null(v) || (is.list(v) && !length(v))
+  salida <- list()
+  for (nombre in names(x)[es_extension_primitiva(names(x))]) {
+    base <- substring(nombre, 2L)
+    ext <- lapply(x[[nombre]], compactar_mapeo)
+    val <- as.list(x[[base]])
+    n <- max(length(ext), length(val))
+    length(ext) <- n
+    length(val) <- n
+    con_ext <- !vapply(ext, vacio, logical(1))
+    con_val <- !vapply(val, vacio, logical(1))
+    usar <- con_ext | con_val
+    ext[!con_ext] <- list(NULL)
+    if (any(con_val)) salida[[base]] <- val[usar]
+    if (any(con_ext)) salida[[nombre]] <- ext[usar]
+  }
+  salida
 }
 
 valor_mapeo <- function(x, tipo, fila, campo, referencia = NULL) {
@@ -702,13 +786,15 @@ plan_validacion_mapeo <- function(recurso) {
 validar_nodo_mapeado <- function(r, nodo, plan, fila, prefijo = "", locales = NULL) {
   nombres_r <- names(r)
   for (g in nodo$grupos) {
+    # Una extension puede explicar por que falta el valor (data-absent-reason)
+    presentes <- g$variantes %in% nombres_r | paste0("_", g$variantes) %in% nombres_r
     if (!g$es_eleccion) {
-      if (!(g$variantes %in% nombres_r)) {
+      if (!presentes) {
         error_mapeo("Falta un campo obligatorio o hay tipos de eleccion incompatibles.",
                     fila, paste0(prefijo, g$nombre))
       }
     } else {
-      n_eleg <- sum(g$variantes %in% nombres_r)
+      n_eleg <- sum(presentes)
       if ((g$min > 0L && n_eleg == 0L) || n_eleg > 1L) {
         error_mapeo("Falta un campo obligatorio o hay tipos de eleccion incompatibles.",
                     fila, paste0(prefijo, g$nombre))
@@ -717,6 +803,10 @@ validar_nodo_mapeado <- function(r, nodo, plan, fila, prefijo = "", locales = NU
   }
   for (nombre in nombres_r) {
     if (nombre == "resourceType" && !nodo$tipo_propio) next
+    if (es_extension_primitiva(nombre)) {
+      validar_extensiones_primitivo(r[[nombre]], plan, fila, paste0(prefijo, nombre, "."), locales)
+      next
+    }
     def <- get0(nombre, envir = nodo$campos, inherits = FALSE)
     if (is.null(def)) error_mapeo("Campo FHIR desconocido.", fila, paste0(prefijo, nombre))
     val_campo <- r[[nombre]]
@@ -728,6 +818,8 @@ validar_nodo_mapeado <- function(r, nodo, plan, fila, prefijo = "", locales = NU
     if (!is.null(def$vinculo) || def$es_referencia) {
       campo <- paste0(prefijo, nombre)
       for (v in valores) {
+        # Hueco de una lista cuya extension esta en el campo con guion bajo
+        if (is.null(v)) next
         if (!is.null(def$vinculo)) validar_vinculo_plan(v, def$vinculo, fila, campo)
         if (def$es_referencia) validar_referencia_mapeo(v, def$destinos, fila, campo, locales)
       }
@@ -743,6 +835,14 @@ validar_nodo_mapeado <- function(r, nodo, plan, fila, prefijo = "", locales = NU
                                 c(locales, stats::setNames(nodo$tipo, "")))
       }
     }
+  }
+}
+
+validar_extensiones_primitivo <- function(x, plan, fila, prefijo, locales) {
+  elementos <- if (is.null(names(x))) x else list(x)
+  nodo <- plan_validacion_mapeo("Element")[["Element|"]]
+  for (e in elementos) if (!is.null(e)) {
+    validar_nodo_mapeado(e, nodo, plan, fila, prefijo, locales)
   }
 }
 
@@ -783,6 +883,11 @@ enlaces_recurso <- function(r) {
 
 enlaces_nodo <- function(r, nodo, plan) {
   unlist(lapply(names(r), function(nombre) {
+    if (es_extension_primitiva(nombre)) {
+      elementos <- if (is.null(names(r[[nombre]]))) r[[nombre]] else list(r[[nombre]])
+      return(lapply(elementos[lengths(elementos) > 0L], enlaces_nodo,
+                    plan_validacion_mapeo("Element")[["Element|"]], plan))
+    }
     def <- get0(nombre, envir = nodo$campos, inherits = FALSE)
     if (is.null(def)) return(NULL)
     valores <- if (def$repetido) r[[nombre]] else list(r[[nombre]])

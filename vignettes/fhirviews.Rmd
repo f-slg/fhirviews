@@ -223,7 +223,7 @@ diastolic pressure (8462-4).
 The `notifiable_conditions` view filters the conditions with a list of ICD-10 categories
 stored in the constant `codes` (by default dengue, malaria and tuberculosis, as an example of
 the notifiable diseases of Ecuador). With the 755 simulated dengue cases of 2025 and the
-`patients` view, which has the canton and province of residence, we get the table of cases by
+`patients` view, which has the district and state (here, the province) of residence, we get the table of cases by
 province:
 
 ```{r}
@@ -232,7 +232,7 @@ dengue <- system.file("extdata", "dengue_2025.ndjson.gz",
 cases <- view_run(dengue, view_template("notifiable_conditions"))
 patients <- view_run(dengue, view_template("patients"))
 cases <- merge(cases, patients, by.x = "patient", by.y = "id")
-sort(table(cases$province), decreasing = TRUE)
+sort(table(cases$state), decreasing = TRUE)
 ```
 
 For other diseases, change the constant. `view_json()` shows the JSON of any view, to copy

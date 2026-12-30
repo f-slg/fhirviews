@@ -7,6 +7,7 @@
   "resource": "Condition",
   "constant": [
     {"name": "sistema_cie10", "valueString": "http://hl7.org/fhir/sid/icd-10"},
+    {"name": "sistemas_cie10_nacionales", "valueString": "http://hl7.org/fhir/sid/icd-10-cm,http://hl7.org/fhir/sid/icd-10-ca,http://hl7.org/fhir/sid/icd-10-nl,http://fhir.de/CodeSystem/bfarm/icd-10-gm,http://fhir.de/CodeSystem/dimdi/icd-10-gm,http://www.saude.gov.br/fhir/r4/CodeSystem/BRCID10,http://www.hl7korea.or.kr/CodeSystem/kostat-kcd-8,http://jpfhir.jp/fhir/core/mhlw/CodeSystem/ICD10-2013-full"},
     {"name": "sistema_snomed", "valueString": "http://snomed.info/sct"}
   ],
   "select": [
@@ -15,13 +16,14 @@
         {"name": "id", "path": "getResourceKey()", "description": "Clave del diagnóstico"},
         {"name": "paciente", "path": "subject.getReferenceKey(Patient)", "description": "Clave del paciente"},
         {"name": "encuentro", "path": "encounter.getReferenceKey(Encounter)", "description": "Clave del encuentro"},
-        {"name": "cie10", "path": "code.coding.where(system = %sistema_cie10).code.first()", "type": "code", "description": "Código CIE-10"},
+        {"name": "cie10", "path": "iif(code.coding.where(system = %sistema_cie10).exists(), code.coding.where(system = %sistema_cie10).code.first(), code.coding.where((',' & %sistemas_cie10_nacionales & ',').contains(',' & system & ',')).code.first())", "type": "code", "description": "Código CIE-10, el internacional si lo hay"},
         {"name": "snomed", "path": "code.coding.where(system = %sistema_snomed).code.first()", "type": "code", "description": "Código SNOMED CT"},
         {"name": "descripcion", "path": "code.text", "type": "string", "description": "Texto del diagnóstico"},
         {"name": "estado_clinico", "path": "clinicalStatus.coding.code.first()", "type": "code", "description": "Estado clínico (active, resolved...)"},
         {"name": "verificacion", "path": "verificationStatus.coding.code.first()", "type": "code", "description": "Estado de verificación (confirmed, provisional...)"},
         {"name": "inicio", "path": "onset.ofType(dateTime)", "type": "dateTime", "description": "Fecha de inicio de síntomas"},
-        {"name": "registro", "path": "recordedDate", "type": "dateTime", "description": "Fecha de registro"}
+        {"name": "registro", "path": "recordedDate", "type": "dateTime", "description": "Fecha de registro"},
+        {"name": "origen_cie10", "path": "iif(code.coding.where(system = %sistema_cie10).exists(), code.coding.where(system = %sistema_cie10).system.first(), code.coding.where((',' & %sistemas_cie10_nacionales & ',').contains(',' & system & ',')).system.first())", "type": "uri", "description": "Sistema del código CIE-10: internacional o de un país"}
       ]
     }
   ]

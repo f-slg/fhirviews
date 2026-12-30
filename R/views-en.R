@@ -622,10 +622,10 @@ fhirviews_fhirpath_version <- function() {
 #' package (`system.file("views", package = "fhirviews")`), and give the same results
 #' with [view_run()] and [view_run_duckdb()].
 #'
-#' Two of them reflect the public health system of Ecuador and serve as an example
-#' for other countries: `notifiable_conditions` (its default list of codes) and
-#' `patients` (the columns `canton`, `province` and `dpa_code`, the code of the
-#' administrative division).
+#' The views can be used in any country. `patients` has the columns `district` and `state`
+#' of the address; `canton` and `province` have the same values with the names used in
+#' Ecuador, and `dpa_code` is the code of its administrative division. The default list of
+#' codes of `notifiable_conditions` is only an example: change it for your country.
 #'
 #' The `allergies` view gives one row per manifestation of each reaction, and keeps
 #' one row when there are no reactions. To count allergies, count the distinct values
@@ -653,6 +653,13 @@ view_catalog <- function() {
 #' `notifiable_conditions` filters the conditions with the constant `codes`, a list of
 #' ICD-10 categories (three characters) separated by commas, and `conditions` uses the
 #' constants `icd10_system` and `snomed_system` with the URI of each code system.
+#'
+#' Both views look first for the international ICD-10 (`icd10_system`) and, if there is no code,
+#' for the versions of the countries in `icd10_national_systems`, a list of URI separated by
+#' commas: United States, Canada, the Netherlands, Germany, Brazil, Korea and Japan. The column
+#' `icd10_source` says which one the code comes from. Write the list again to add another, or
+#' use `list(icd10_national_systems = "")` to accept only `icd10_system`. The versions of the
+#' countries can differ from the international one: check the codes before comparing countries.
 #'
 #' @param name Name of the view, one of those in the `name` column of
 #'   [view_catalog()].

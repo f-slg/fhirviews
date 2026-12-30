@@ -7,23 +7,25 @@
   "resource": "Condition",
   "constant": [
     {"name": "codigos", "valueString": "A90,A91,B50,B51,B52,B53,B54,A15,A16,A17,A18,A19"},
-    {"name": "sistema_cie10", "valueString": "http://hl7.org/fhir/sid/icd-10"}
+    {"name": "sistema_cie10", "valueString": "http://hl7.org/fhir/sid/icd-10"},
+    {"name": "sistemas_cie10_nacionales", "valueString": "http://hl7.org/fhir/sid/icd-10-cm,http://hl7.org/fhir/sid/icd-10-ca,http://hl7.org/fhir/sid/icd-10-nl,http://fhir.de/CodeSystem/bfarm/icd-10-gm,http://fhir.de/CodeSystem/dimdi/icd-10-gm,http://www.saude.gov.br/fhir/r4/CodeSystem/BRCID10,http://www.hl7korea.or.kr/CodeSystem/kostat-kcd-8,http://jpfhir.jp/fhir/core/mhlw/CodeSystem/ICD10-2013-full"}
   ],
   "select": [
     {
       "column": [
         {"name": "id", "path": "getResourceKey()", "description": "Clave del diagnóstico"},
         {"name": "paciente", "path": "subject.getReferenceKey(Patient)", "description": "Clave del paciente"},
-        {"name": "cie10", "path": "code.coding.where(system = %sistema_cie10).code.first()", "type": "code", "description": "Código CIE-10"},
-        {"name": "categoria", "path": "code.coding.where(system = %sistema_cie10).code.first().substring(0, 3)", "type": "code", "description": "Categoría CIE-10 (tres caracteres)"},
+        {"name": "cie10", "path": "iif(code.coding.where(system = %sistema_cie10 and %codigos.contains(code.substring(0, 3))).exists(), code.coding.where(system = %sistema_cie10 and %codigos.contains(code.substring(0, 3))).code.first(), code.coding.where((',' & %sistemas_cie10_nacionales & ',').contains(',' & system & ',') and %codigos.contains(code.substring(0, 3))).code.first())", "type": "code", "description": "Código CIE-10 de la lista, el internacional si lo hay"},
+        {"name": "categoria", "path": "iif(code.coding.where(system = %sistema_cie10 and %codigos.contains(code.substring(0, 3))).exists(), code.coding.where(system = %sistema_cie10 and %codigos.contains(code.substring(0, 3))).code.first(), code.coding.where((',' & %sistemas_cie10_nacionales & ',').contains(',' & system & ',') and %codigos.contains(code.substring(0, 3))).code.first()).substring(0, 3)", "type": "code", "description": "Categoría CIE-10 (tres caracteres)"},
         {"name": "descripcion", "path": "code.text", "type": "string", "description": "Texto del diagnóstico"},
         {"name": "inicio", "path": "onset.ofType(dateTime)", "type": "dateTime", "description": "Fecha de inicio de síntomas"},
         {"name": "registro", "path": "recordedDate", "type": "dateTime", "description": "Fecha de registro"},
-        {"name": "verificacion", "path": "verificationStatus.coding.code.first()", "type": "code", "description": "Estado de verificación (confirmed, provisional...)"}
+        {"name": "verificacion", "path": "verificationStatus.coding.code.first()", "type": "code", "description": "Estado de verificación (confirmed, provisional...)"},
+        {"name": "origen_cie10", "path": "iif(code.coding.where(system = %sistema_cie10 and %codigos.contains(code.substring(0, 3))).exists(), code.coding.where(system = %sistema_cie10 and %codigos.contains(code.substring(0, 3))).system.first(), code.coding.where((',' & %sistemas_cie10_nacionales & ',').contains(',' & system & ',') and %codigos.contains(code.substring(0, 3))).system.first())", "type": "uri", "description": "Sistema del código CIE-10: internacional o de un país"}
       ]
     }
   ],
   "where": [
-    {"path": "code.coding.where(system = %sistema_cie10 and %codigos.contains(code.substring(0, 3))).exists()", "description": "Código CIE-10 en la lista"}
+    {"path": "code.coding.where(system = %sistema_cie10 and %codigos.contains(code.substring(0, 3))).exists() or code.coding.where((',' & %sistemas_cie10_nacionales & ',').contains(',' & system & ',') and %codigos.contains(code.substring(0, 3))).exists()", "description": "Código CIE-10 en la lista"}
   ]
 }

@@ -283,6 +283,8 @@ mensajes_en <- matrix(c(
     "{.arg {argumento}} must be a character vector with unique names.",
   "{.arg mapa} debe crearse con fhir_mapa().",
     "{.arg mapa} must be created with fhir_mapa().",
+  "Con extensiones de sus valores, una lista necesita indices en lugar de [].",
+    "With extensions of its values, a list needs indices instead of [].",
   "Destino mal escrito.",
     "Malformed target.",
   "El destino no existe en FHIR R4.",

@@ -11,6 +11,10 @@
       "valueString": "http://hl7.org/fhir/sid/icd-10"
     },
     {
+      "name": "icd10_national_systems",
+      "valueString": "http://hl7.org/fhir/sid/icd-10-cm,http://hl7.org/fhir/sid/icd-10-ca,http://hl7.org/fhir/sid/icd-10-nl,http://fhir.de/CodeSystem/bfarm/icd-10-gm,http://fhir.de/CodeSystem/dimdi/icd-10-gm,http://www.saude.gov.br/fhir/r4/CodeSystem/BRCID10,http://www.hl7korea.or.kr/CodeSystem/kostat-kcd-8,http://jpfhir.jp/fhir/core/mhlw/CodeSystem/ICD10-2013-full"
+    },
+    {
       "name": "snomed_system",
       "valueString": "http://snomed.info/sct"
     }
@@ -35,9 +39,9 @@
         },
         {
           "name": "icd10",
-          "path": "code.coding.where(system = %icd10_system).code.first()",
+          "path": "iif(code.coding.where(system = %icd10_system).exists(), code.coding.where(system = %icd10_system).code.first(), code.coding.where((',' & %icd10_national_systems & ',').contains(',' & system & ',')).code.first())",
           "type": "code",
-          "description": "ICD-10 code"
+          "description": "ICD-10 code, the international one if there is one"
         },
         {
           "name": "snomed",
@@ -74,6 +78,12 @@
           "path": "recordedDate",
           "type": "dateTime",
           "description": "Date of recording"
+        },
+        {
+          "name": "icd10_source",
+          "path": "iif(code.coding.where(system = %icd10_system).exists(), code.coding.where(system = %icd10_system).system.first(), code.coding.where((',' & %icd10_national_systems & ',').contains(',' & system & ',')).system.first())",
+          "type": "uri",
+          "description": "Code system of the ICD-10 code: international or of a country"
         }
       ]
     }
