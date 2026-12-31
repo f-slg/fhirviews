@@ -1,0 +1,54 @@
+{
+  "commit_fuente": "2ed8b8fe720199d864d3085d78b5d4df51794cae",
+  "componente": "fhirviews-rust-validator",
+  "contrato": "fhirviews-r4-validator/1",
+  "formato": 1,
+  "paquetes": {
+    "aarch64-apple-darwin": {
+      "archivo": "fhirviews-rust-validator-0.1.0-aarch64-apple-darwin.zip",
+      "arquitectura": "arm64",
+      "bytes": 2368516,
+      "comprobaciones": 286,
+      "directorio": "fhirviews-rust-validator-0.1.0-aarch64-apple-darwin",
+      "ejecutable": "bin/fhirviews-rust-validator",
+      "plataforma": "macos-apple-silicon",
+      "sha256": "5fe380d3303fd62b01a453bf444c4448a6e1de009c6e3403f0ec514e30df5882",
+      "sistema": "Darwin"
+    },
+    "x86_64-apple-darwin": {
+      "archivo": "fhirviews-rust-validator-0.1.0-x86_64-apple-darwin.zip",
+      "arquitectura": "x86_64",
+      "bytes": 2506553,
+      "comprobaciones": 286,
+      "directorio": "fhirviews-rust-validator-0.1.0-x86_64-apple-darwin",
+      "ejecutable": "bin/fhirviews-rust-validator",
+      "plataforma": "macos-intel",
+      "sha256": "6fd0d6c83cc6dc43a6999ee9f9107860060bc78cffefb3f25460f11ad822b6b1",
+      "sistema": "Darwin"
+    },
+    "x86_64-pc-windows-msvc": {
+      "archivo": "fhirviews-rust-validator-0.1.0-x86_64-pc-windows-msvc.zip",
+      "arquitectura": "x86_64",
+      "bytes": 2344273,
+      "comprobaciones": 286,
+      "directorio": "fhirviews-rust-validator-0.1.0-x86_64-pc-windows-msvc",
+      "ejecutable": "bin/fhirviews-rust-validator.exe",
+      "plataforma": "windows-x86_64",
+      "sha256": "27106973a4f9b3251479263704a556e96f032005328380985cb3f06f941a8f9e",
+      "sistema": "Windows"
+    },
+    "x86_64-unknown-linux-musl": {
+      "archivo": "fhirviews-rust-validator-0.1.0-x86_64-unknown-linux-musl.zip",
+      "arquitectura": "x86_64",
+      "bytes": 5239847,
+      "comprobaciones": 286,
+      "directorio": "fhirviews-rust-validator-0.1.0-x86_64-unknown-linux-musl",
+      "ejecutable": "bin/fhirviews-rust-validator",
+      "plataforma": "linux-x86_64",
+      "sha256": "74a317868c3c96de0cbe83e2dda443e833d3ce004b5f2787b24e234ed1837a52",
+      "sistema": "Linux"
+    }
+  },
+  "version": "0.1.0",
+  "version_fhir": "4.0.1"
+}
