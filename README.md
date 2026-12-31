@@ -21,7 +21,12 @@
 > Use the [stable offline example](#quick-start-cran-051-spanish-api) first,
 > or explicitly [install a tested commit](#installation). The separate
 > experimental 143-constructor candidate is **not** included in either of
-> those versions. Status checked 26 December 2026.
+> those versions. Status checked 31 December 2026.
+
+> **If you hide data with 0.5.1, read this.** Resources changed with
+> `rapply(how = "replace")` or `purrr::modify()` can be written with their
+> **original** content. 0.6.0 fixes it. See the
+> [known bug in 0.5.1](#known-bug-in-051-the-original-data-can-return-to-the-file).
 
 **fhirviews** queries **HL7 FHIR R4** servers and turns their resources into
 `data.frame`s using **SQL on FHIR** and **FHIRPath**. Define a view once, save it
@@ -78,7 +83,7 @@ about omitted or aggregated columns.
 
 | Version or component | Status and use |
 |---|---|
-| **GitHub `0.6.0` corrective source (frozen; not submitted)** | [Exact source `364106e`](https://github.com/f-slg/fhirviews/tree/364106e780db7719f5d8e84be09b21ceddd60be9); English API, help and vignettes alongside Spanish aliases, locale-aware messages, corrective DuckDB-extension error and tests. The prepared source is distinct from CRAN publication. See [release evidence](#release-readiness-and-independent-validation). |
+| **GitHub `0.6.0` corrective source (not submitted)** | [Exact source `2ed8b8f`](https://github.com/f-slg/fhirviews/tree/2ed8b8fe720199d864d3085d78b5d4df51794cae); English API, help and vignettes alongside Spanish aliases, locale-aware messages, corrective DuckDB-extension error and tests, and the fix for changed resources ([#53](https://github.com/f-slg/fhirviews/pull/53)). The prepared source is distinct from CRAN publication. See [release evidence](#release-readiness-and-independent-validation). |
 | **`0.5.1` (published CRAN)** | Spanish API (English aliases not exported). First version published on [CRAN](https://CRAN.R-project.org/package=fhirviews), on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalog views; the DuckDB engine requires duckdb >= 1.5.5. Version DOI: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
 | **Experimental PR #49 / `0.6.0.9000` (planned 0.7.0)** | [Original PR #49](https://github.com/f-slg/fhirviews/pull/49) at [exact head `672ada20`](https://github.com/f-slg/fhirviews/tree/672ada20e29a878cd34ea05a5efcc4d6674c1f09), and separate [strict JSON integration candidate `8c5f480`](https://github.com/f-slg/fhirviews/tree/8c5f4805699398f66080965fe4de7cf87510d8de). 143 ordinary R4 row types have local assembly evidence; Binary, Bundle and Parameters have separate payload paths. Not present in 0.5.1 or 0.6.0. |
 | **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending. |
@@ -99,23 +104,26 @@ GitHub or Zenodo publication is independent of CRAN acceptance.
 | Evidence | What it establishes | Boundary |
 |---|---|---|
 | [CRAN listing](https://CRAN.R-project.org/package=fhirviews) | Published 0.5.1 as of 26 December 2026. | The corrective 0.6.0 is prepared separately; CRAN acceptance is not established. |
-| [Corrective R CMD checks, exact source](https://github.com/f-slg/fhirviews/actions/runs/51649719971) | Windows x86_64, macOS Intel, Linux release and R-devel Status OK; R 4.1.3 had one note for unavailable suggested DuckDB. | Does not establish actual CRAN Fedora results. |
-| [LLVM 23/libc++ corrective check](https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md) | With DuckDB 2.0.1, actual disabled JSON-extension default reproduced, error diagnostic and V8 fallback verified; 137 targeted assertions, 3 capability skips (including the two former failing cases). R-devel as-CRAN/no-manual: 1719 pass, 27 skip, zero errors/warnings/notes. | Ubuntu approximation of the critical ABI, **not Fedora CRAN infrastructure**. Remote incoming and clock checks disabled. |
-| [Final five-source freeze and manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) · [CI 52006642444](https://github.com/f-slg/fhircore/actions/runs/52006642444) | Exact 0.6.0 source tarball built and verified together with four companion packages, R4/R5 synthetic interoperability smoke tests, private no-egress execution and file/content integrity gates. | Source staging only; no release, CRAN upload, acceptance, full remote checks or production validation. |
+| [R CMD checks with the fix of #53](https://github.com/f-slg/fhirviews/actions/runs/52978807884) | 31 December 2026, commit `5c6f2a8`, same files as `2ed8b8f`: Windows x86_64, macOS Intel, Linux release and R-devel Status OK; R 4.1 had one note for unavailable suggested DuckDB. | macOS on Apple Silicon was not tested. |
+| [Earlier R CMD checks, source `364106e`](https://github.com/f-slg/fhirviews/actions/runs/51649719971) | Windows x86_64, macOS Intel, Linux release and R-devel Status OK; R 4.1.3 had one note for unavailable suggested DuckDB. | Does not establish actual CRAN Fedora results. |
+| [Earlier LLVM 23/libc++ check, source `364106e`](https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md) | With DuckDB 2.0.1, actual disabled JSON-extension default reproduced, error diagnostic and V8 fallback verified; 137 targeted assertions, 3 capability skips (including the two former failing cases). R-devel as-CRAN/no-manual: 1719 pass, 27 skip, zero errors/warnings/notes. | Ubuntu approximation of the critical ABI, **not Fedora CRAN infrastructure**. Remote incoming and clock checks disabled. |
+| [Earlier five-source freeze and manifest, source `364106e`](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) · [CI 52006642444](https://github.com/f-slg/fhircore/actions/runs/52006642444) | Exact 0.6.0 source tarball built and verified together with four companion packages, R4/R5 synthetic interoperability smoke tests, private no-egress execution and file/content integrity gates. | Source staging only; no release, CRAN upload, acceptance, full remote checks or production validation. |
 
-Frozen source: `364106e780db7719f5d8e84be09b21ceddd60be9`. The
-`fhirviews_0.6.0.tar.gz` prepared for CRAN is 2,040,943 bytes with SHA256
-`54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6`.
-A separate GitHub build of the same commit, used in the five-package check, is
-2,040,560 bytes with SHA256
-`1f70beba95470bdb3f9649100ebe5ab482f18effd631a884bc518f9de6d644d1`.
-The [durable manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) records that GitHub build, its source identities
-and artifact retention; a GitHub artifact expires, and a new build may have a
-different archive hash. Documentation edits to the default branch are **not**
-a change to the frozen source commit or tarball. The CRAN corrective deadline
-is before 14 January 2027; current CRAN release and eventual acceptance are
-separate from staging. Final review of submission policy, manual and remote checks,
-trademark permission and actual CRAN results remains distinct.
+Current 0.6.0 source: `2ed8b8fe720199d864d3085d78b5d4df51794cae`, which includes
+[#53](https://github.com/f-slg/fhirviews/pull/53). The CRAN file is built from
+this source and is not listed here by hash, because this README is part of it.
+
+**Replaced, do not submit:** the files built from `364106e780db7719f5d8e84be09b21ceddd60be9`
+have the [bug that writes the original data](#known-bug-in-051-the-original-data-can-return-to-the-file).
+Their SHA256 are
+`54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6` (prepared for
+CRAN on 24 December 2026) and
+`1f70beba95470bdb3f9649100ebe5ab482f18effd631a884bc518f9de6d644d1` (GitHub build
+of the five-package check, in the
+[manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md)).
+
+The CRAN corrective deadline is before 14 January 2027. Passing these checks
+does not establish acceptance by CRAN.
 
 ### Experimental R4 breadth: distinguish assembly, parsing and validation
 
@@ -251,7 +259,7 @@ an evaluator can optionally install the exact GitHub corrective source:
 ```r
 install.packages("pak")  # once
 # Optional: prepared English + Spanish API, NOT a CRAN release
-pak::pak("f-slg/fhirviews@364106e780db7719f5d8e84be09b21ceddd60be9")
+pak::pak("f-slg/fhirviews@2ed8b8fe720199d864d3085d78b5d4df51794cae")
 packageVersion("fhirviews") # 0.6.0
 ```
 
@@ -266,7 +274,7 @@ pak::pak("f-slg/fhirviews@8c5f4805699398f66080965fe4de7cf87510d8de")
 Choose one version in an isolated library. Retain `sessionInfo()`, source
 commit and the data/view identities. If you have a verified staged tarball,
 see the [local installation](#pilot-and-local-documentation) instructions and
-[freeze manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) for hashes. Do not confuse GitHub installation
+[freeze manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) for its hashes; its 0.6.0 file is the replaced one. Do not confuse GitHub installation
 with CRAN publication.
 
 FHIRPath is evaluated with [fhirpath.js](https://github.com/HL7/fhirpath.js),
@@ -1356,6 +1364,34 @@ To turn cases into territorial indicators, see the
 
 <img src="man/figures/README-tasas.png" width="90%" alt="Example analysis of rates by territory with fictitious FHIR data and population from pobecu" />
 
+## Known bug in 0.5.1: the original data can return to the file
+
+**It affects 0.5.1 on CRAN and the first 0.6.0 source on GitHub (`364106e`).**
+If you change resources with `rapply(how = "replace")` or `purrr::modify()`, R
+shows the new value, but the file and the tables use the JSON read at the
+beginning. There is no warning. If you hide names this way, **the real names
+go into the file**. The current 0.6.0 source fixes it.
+
+With 0.5.1, pass the changed resources through `lapply(x, identity)`:
+
+```r
+library(fhirviews)
+r <- fhir_recursos('{"resourceType":"Patient","id":"demo-1","gender":"female"}')
+changed <- rapply(r, function(x) if (x == "female") "unknown" else x,
+                  classes = "character", how = "replace")
+
+safe <- fhir_recursos(lapply(changed, identity))   # drops the original JSON
+file <- tempfile(fileext = ".ndjson")
+fhir_escribir(safe, file)
+cat(readLines(file))
+#> {"resourceType":"Patient","id":"demo-1","gender":"unknown"}
+```
+
+**Read the written file before you share it.** This step does not keep decimals
+such as `72.00`. Changing a resource with `[[<-` does not have this bug. In every
+version, the R object can keep the original text as an attribute: share the
+written file, not an `.rds`.
+
 ## Validation and privacy
 
 `view_validate()` checks a view definition. `fhir_validate()` asks the
@@ -1827,7 +1863,8 @@ Script: [`data-raw/benchmark-fhircrackr-observation.R`](https://github.com/f-slg
   view runs.
 - **Precision and dates.** Evaluation and JSON/NDJSON output preserve decimal
   literals from the original source. Ordinary R numeric columns do not retain
-  their scale; editing resources discards their original JSON source. Dates
+  their scale; editing resources discards their original JSON source
+  (0.5.1 has a [known bug](#known-bug-in-051-the-original-data-can-return-to-the-file)). Dates
   stay as ISO 8601 text to allow partial values such as `2025` or `2025-03`.
 - **Memory and schema.** `view_run()` collects the result in memory;
   block-wise processing requires your function to handle the output. Type
