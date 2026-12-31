@@ -14,15 +14,11 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24238725.svg)](https://doi.org/10.5281/zenodo.24238725)
 <!-- badges: end -->
 
-> **Choose your version.** For CRAN **0.5.1**, use the
-> [offline example in Spanish](#quick-start-cran-051-spanish-api).
-> The **0.6.0** corrective source adds English aliases and keeps the
-> Spanish API. The [installation guide](#installation) distinguishes
-> those versions from development builds.
->
-> **This branch uses 0.6.0.9000.** It combines the R4 constructors,
-> strict JSON reader and server-aware reference keys. Several revisions
-> share this version number. Check the functions you need as shown below.
+> **Status on 31 December 2026.** CRAN has **0.5.1**, with the Spanish API.
+> **0.6.0** is prepared for CRAN and **has not been submitted**: it adds the
+> English names. This README describes **0.6.0.9000**, the development version.
+> Each walkthrough says which version it needs. Use fictitious data while you
+> try things out.
 
 **fhirviews** queries **HL7 FHIR R4** servers and turns their resources into
 `data.frame`s using **SQL on FHIR** and **FHIRPath**. Define a view once, save it
@@ -64,8 +60,8 @@ flowchart TB
     subgraph BUILD["Tables → FHIR R4"]
         direction LR
         ROWS["Rows<br/>R or DBI SQL"] --> MAP["Explicit<br/>mapping"]
-        MAP --> BUILD["Type conversion and<br/>construction in R"]
-        BUILD --> CHECK["Structural checks<br/>R or optional Rust component"]
+        MAP --> MAKE["Type conversion and<br/>construction in R"]
+        MAKE --> CHECK["Structural checks<br/>R or optional Rust component"]
         CHECK --> R4["Resources<br/>FHIR R4"]
         R4 --> OUT["JSON / NDJSON"]
         R4 --> PROFILE["Server profile<br/>validation"]
@@ -76,171 +72,92 @@ Reading uses V8 or the experimental DuckDB translator. When constructing
 resources from a projected table, explicitly map the columns and decide
 how to handle missing or aggregated data.
 
-## Keep patient keys separate across servers
-
-Two servers can both have a patient named `Patient/p`. In this development
-example, the file came from server A. The first reference is relative to A.
-The second belongs to B, so the result contains `NA` and a warning.
-Both URLs are examples. The code works offline.
-
-```r
-library(fhirviews)
-stopifnot("fhir_resources_strict" %in% getNamespaceExports("fhirviews"),
-          "server" %in% names(formals(view_run)))
-x <- fhir_resources_strict(c(
-  '{"resourceType":"Observation","subject":{"reference":"Patient/p"}}',
-  '{"resourceType":"Observation","subject":{"reference":"https://b.example/fhir/Patient/p"}}'
-))
-v <- view_create("Observation", c(patient = "subject.getReferenceKey(Patient)"))
-result <- view_run(x, v, server = "https://a.example/fhir")
-stopifnot(identical(result$patient, c("p", NA_character_)))
-```
-
-Process each source separately. Use aliases only for the same server.
-Without `server`, a warning about multiple absolute bases cannot tell
-you where a relative reference came from. For NDJSON, use
-`view_run_batches(strict = TRUE)` to check a batch before its callback.
-A later error cannot undo callbacks that have already completed.
-
-## Status and versions
-
-| Version or component | Status and use |
-|---|---|
-| **GitHub `0.6.0` corrective source (frozen; not submitted)** | [Exact source `364106e`](https://github.com/f-slg/fhirviews/tree/364106e780db7719f5d8e84be09b21ceddd60be9); English API, help and vignettes alongside Spanish aliases, locale-aware messages, corrective DuckDB-extension error and tests. The prepared source is distinct from CRAN publication. See [release evidence](#release-readiness-and-independent-validation). |
-| **`0.5.1` (published CRAN)** | Spanish API (English aliases not exported). First version published on [CRAN](https://CRAN.R-project.org/package=fhirviews), on 23 December 2026. SQL → FHIR for seven R4 resources, variable reference collections and an API for an optional external Rust component; eight catalog views; the DuckDB engine requires duckdb >= 1.5.5. Version DOI: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
-| **Experimental PR #49 / `0.6.0.9000` (planned 0.7.0)** | [Original PR #49](https://github.com/f-slg/fhirviews/pull/49) at [exact head `672ada20`](https://github.com/f-slg/fhirviews/tree/672ada20e29a878cd34ea05a5efcc4d6674c1f09), and separate [strict JSON integration candidate `8c5f480`](https://github.com/f-slg/fhirviews/tree/8c5f4805699398f66080965fe4de7cf87510d8de). 143 ordinary R4 row types have local assembly evidence; Binary, Bundle and Parameters have separate payload paths. Not present in 0.5.1 or 0.6.0. |
-| **Pilot candidate `0.5.0.9003`** | Updated external R4 kit with the exact checked package, seven constructors and bilingual scope-based evaluation; seven-type scope requires the Specimen/DiagnosticReport task. Human evaluation remains pending. |
-| **Archived `0.5.0.9000`** | Earlier source preserved in [Zenodo](https://doi.org/10.5281/zenodo.24238726). Its DOI identifies that specific archive. |
-| **`0.5.0`** | [GitHub release](https://github.com/f-slg/fhirviews/releases/tag/v0.5.0), submitted to CRAN on 7 November 2026 and returned to fix the description formatting; superseded by 0.5.1. Does not include SQL → FHIR. |
-| **Rust** | Optional CLI component selected by the user; R remains the default. Separate ZIPs for Linux x86_64, Windows x64 and macOS Intel/Apple Silicon, with SHA-256 and provenance. [Usage](#validation-with-the-optional-rust-component) · [Results and limits](#performance). |
-| **Federation and R4/R6** | Planned work, currently unavailable. [Remaining work and priorities](#remaining-work-and-priorities). |
-
-The priority is to close R4 with the installed candidate and an external pilot.
-Project profiles require additional validation.
-GitHub or Zenodo publication is independent of CRAN acceptance.
-
-## Release readiness and independent validation
-
-### Corrective release: exact source, not a CRAN submission
-
-| Evidence | What it establishes | Boundary |
-|---|---|---|
-| [CRAN listing](https://CRAN.R-project.org/package=fhirviews) | Published 0.5.1 as of 26 December 2026. | The corrective 0.6.0 is prepared separately; CRAN acceptance is not established. |
-| [Corrective R CMD checks, exact source](https://github.com/f-slg/fhirviews/actions/runs/51649719971) | Windows x86_64, macOS Intel, Linux release and R-devel Status OK; R 4.1.3 had one note for unavailable suggested DuckDB. | Does not establish actual CRAN Fedora results. |
-| [LLVM 23/libc++ corrective check](https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md) | With DuckDB 2.0.1, actual disabled JSON-extension default reproduced, error diagnostic and V8 fallback verified; 137 targeted assertions, 3 capability skips (including the two former failing cases). R-devel as-CRAN/no-manual: 1719 pass, 27 skip, zero errors/warnings/notes. | Ubuntu approximation of the critical ABI, **not Fedora CRAN infrastructure**. Remote incoming and clock checks disabled. |
-| [Final five-source freeze and manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) · [CI 52006642444](https://github.com/f-slg/fhircore/actions/runs/52006642444) | Exact 0.6.0 source tarball built and verified together with four companion packages, R4/R5 synthetic interoperability smoke tests, private no-egress execution and file/content integrity gates. | Source staging only; no release, CRAN upload, acceptance, full remote checks or production validation. |
-
-Frozen source: `364106e780db7719f5d8e84be09b21ceddd60be9`. The
-`fhirviews_0.6.0.tar.gz` prepared for CRAN is 2,040,943 bytes with SHA256
-`54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6`.
-A separate GitHub build of the same commit, used in the five-package check, is
-2,040,560 bytes with SHA256
-`1f70beba95470bdb3f9649100ebe5ab482f18effd631a884bc518f9de6d644d1`.
-The [durable manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) records that GitHub build, its source identities
-and artifact retention; a GitHub artifact expires, and a new build may have a
-different archive hash. Documentation edits to the default branch are **not**
-a change to the frozen source commit or tarball. The CRAN corrective deadline
-is before 14 January 2027; current CRAN release and eventual acceptance are
-separate from staging. Final review of submission policy, manual and remote checks,
-trademark permission and actual CRAN results remains distinct.
-
-### Experimental R4 breadth: distinguish assembly, parsing and validation
-
-Only on the explicitly pinned `0.6.0.9000` candidate (not 0.5.1 or 0.6.0):
-
-| Gate | Observed evidence |
-|---|---|
-| Local construction | [Strict integrated QA](https://github.com/f-slg/fhirviews/blob/45141bc8b5ed767ef2a733266e22412bbbb681d1/docs/STRICT-INTEGRATION-OBSERVED-51995036500.md): 143 ordinary R4 row-resource declarations, 139 exact normalized examples representing 135 distinct types, 8 further synthetic domain-field fixtures. Binary/Bundle/Parameters tested separately; two abstract resource types excluded. |
-| Strict input | 110 assertions at exact `8c5f480`, including opt-in bilingual `fhir_resources_strict()` / `fhir_recursos_estrictos()`, duplicate-member, NUL and malformed-input refusal, wire-lexeme preservation for unchanged supported payloads. Legacy generic parser remains unchanged. |
-| HAPI offline independent base fixture check | [145/146](https://github.com/f-slg/fhirviews/blob/351a4e70b89be012c5177ff15c9860fc2d7b8292/docs/STRICT-HAPI-UNION-OBSERVED-51998782973.md) selected per-type fixtures accepted without error/fatal, Parameters operation wrapper retained one error. 412 warning issues across 144 fixtures. No clinical or terminology/profile-completeness claim. |
-| Official HL7 Validator independent diagnostic check | [59/146](https://github.com/f-slg/fhircore/blob/d05d96dac2b83f350d8f138b1a23ec57ac0c0cb1/docs/OFFICIAL-VALIDATOR-R4-ALL-146.md) same selected per-type payloads had zero error/fatal; 87 had errors (485 error and 526 warning issues overall). Offline unresolved references, terminology, extensions and example-policy diagnostics preserved. Parameters wrapper static validation is not HAPI operation execution. |
-
-The stricter independent Validator result and HAPI result are different
-methodologies; neither is a clinical certification, and neither resolves the
-other's failures. Local construction evidence is not full base or national
-implementation-guide validation. No claim that every field combination, FHIR
-release or terminology is supported.
-
-### Exact PR #49 versus strict descendant (26 December 2026)
-
-[CI 52025738599, two installed lanes](https://github.com/f-slg/fhirstack/blob/07004f543eaa2601f9a9c5d40a511cc436b20b32/benchmarks/PR49-HEAD-STRICT-COMPARE-OBSERVED.md) compares the actual open draft head `672ada20e29a878cd34ea05a5efcc4d6674c1f09` against its separate strict descendant `8c5f4805699398f66080965fe4de7cf87510d8de`. Both report **0.6.0.9000**; 0.7.0 is planned, not their declared version or a release. The descendant has four additional commits for strict JSON, documentation and QA, without changes to mapping core. Of these two commits, only 8c5f exports the strict JSON reader. Reviewing the actual head is not equivalent to adopting the strict integration candidate; current exact stack pin handshake refuses 672ada for strict integration.
-
-| Additional reproducible gate | Observed result |
-|---|---|
-| Both installed R lanes | 143 ordinary types, 139 exact normalized upstream examples (135 distinct types) plus 8 synthetic gap fixtures = 147 records covering all 143 ordinary types. 19 upstream verified / 124 general; 3 special payloads and 2 abstract types handled separately. Not full profile tests. |
-| [Strict wire / SQLite ETL, CI 52026692069](https://github.com/f-slg/fhirstack/blob/6f762fa297a314dd4c7980f1db2128401cf86b5e/benchmarks/R4-STRICT-ETL-OBSERVED.md) | Exact 8c5f only: 147 strict wires parsed, 143 per-type SQLite managed transactions, 147 projected rows, unchanged replay, exact type/id/version and digest checks. Malformed UTF-8, duplicate keys and incorrect engine SHA rejected without replacement of prior state. No global cross-table transaction, real data, or database-general guarantee. |
-| [Independent actual gap/priority replay, CI 52026585999](https://github.com/f-slg/fhircore/blob/f596be16c7dbefd27a98e021f5aef8b4c508281e/docs/OFFICIAL-VALIDATOR-R4-STRICT-GAPS.md) | Official Validator 7.0.11, R4. 7/8 synthetic gaps zero error/fatal; DeviceUseStatement: 2 missing references. Encounter, Immunization and Condition together still have 21 errors (20 references, 1 terminology). All 11 wire hashes and severity counts match the prior inventory; raw outcome hashes differ. No error downgraded. |
-| [Six-project canonical development regression, CI 52031657764](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md) | Tested strict 8c5f and exact companion revisions with renamed fhircdm, two independent lanes including six synthetic OMOP table previews and an optional PCORnet DEMOGRAPHIC projection. Not the stable five-source freeze and not a release. |
-
-PR #49 and [earlier proposal #39](https://github.com/f-slg/fhirviews/pull/39) remain drafts. Do not merge or promote until corrective-source and release gates are resolved. No deployed FHIR server, national profile, complete terminology, all possible R4 field combinations, or native R5/R6 construction in released fhirviews is established by these results.
-
-## Companion packages and their boundaries
-
-The seven R packages are installed separately. The historical source
-freeze covers five of them. Only fhirviews is available from CRAN.
-
-| Repository | Responsibility |
-|---|---|
-| [fhircore](https://github.com/f-slg/fhircore) | Exact-version metadata, scoped identity/reference, provenance and structural capability contracts. |
-| [fhirbuild](https://github.com/f-slg/fhirbuild) | Explicit mappings and experimental source-format/cross-version construction; not automatic universal conversion. |
-| **fhirviews** | Client, FHIRPath, SQL-on-FHIR analytics, and explicit R4 table-to-resource mapping. Not a FHIR server. |
-| [fhiretl](https://github.com/f-slg/fhiretl) | Bounded extraction, checkpointed/reconciled ETL and tested source adapters. Planned drivers are not working connections. |
-| [fhirsafe](https://github.com/f-slg/fhirsafe) | Pseudonymizes a defined subset of R4 resources and measures risk in tables. Review remaining identifying information before sharing data. |
-| [fhirstack](https://github.com/f-slg/fhirstack) | Explicit compatibility/version gates, synthetic integration and diagnostics. |
-| [fhircdm](https://github.com/f-slg/fhircdm) | Independent experimental CDM-oriented package; OMOP CDM 5.4 is its first bounded synthetic adapter (three tables on main), outside the five-source freeze and not a validated research CDM. Separate tested development branches add six OMOP shapes and a bounded PCORnet DEMOGRAPHIC preview; see [six-project evidence](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md). |
-
-```mermaid
-flowchart LR
-    Input["Approved data source"] --> ETL["fhiretl"]
-    ETL --> Build["fhirbuild"]
-    Build --> Payload["FHIR resources"]
-    Payload --> Views["fhirviews"]
-    Views --> Table["R tables / SQL analytics"]
-    Core["fhircore: contracts"] -.-> ETL
-    Core -.-> Build
-    Stack["fhirstack: tested pins"] -.-> Core
-    Stack -.-> Views
-    Payload -. "synthetic experiment" .-> OMOP["fhircdm: synthetic OMOP preview"]
-```
-
-Exact source package combinations and model versions are recorded in the
-[final freeze manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md). The R5 structural smoke test uses
-the companion ETL/core model path, **not native R5 support in the released
-fhirviews reader or constructor**. For research or institutional workflows,
-keep source/version identity and terminology provenance, validate against the
-required implementation guide and test locally before any use of real data.
-
 ## Contents
 
-- **Get started:** [What you can do](#what-you-can-do) · [Installation](#installation) · [CRAN quick start](#quick-start-cran-051-spanish-api) · [English API](#quick-start-from-fhir-to-a-table) · [Spanish names](#spanish-names).
-- **Readiness and ecosystem:** [Release evidence and validation](#release-readiness-and-independent-validation) · [Companion packages](#companion-packages-and-their-boundaries).
-- **Extract and query:** [FHIR servers](#querying-a-fhir-server) · [Authentication and Bulk Data](#authentication-and-bulk-export) · [Files in blocks](#processing-files-in-blocks) · [DuckDB](#working-with-duckdb).
-- **Construct resources:** [SQL → FHIR](#from-sql-to-fhir) · [Mapping rules](#mapping-rules) · [Supported resources](#supported-resources-and-next-groups).
-- **Understand views:** [Architecture](#architecture-and-processing-sequence) · [Semantics](#semantics-of-a-view) · [Choose the engine](#choosing-how-to-process-the-data) · [Catalog and terminology](#public-health-views-and-terminologies).
-- **Check results:** [Validation and privacy](#validation-and-privacy) · [Conformance and tests](#conformance-and-tests) · [Performance and Rust](#performance) · [Limitations](#scope-and-limitations).
-- **Follow development:** [R4 closure](#stabilising-r4) · [Remaining work](#remaining-work-and-priorities) · [Pilot](#pilot-and-local-documentation) · [Guides](#guides-and-reference).
-- **Authorship and collaboration:** [Cite the package](#citing-the-package) · [Contribute](#contributing) · [License](#license).
+- [What problem it solves](#what-problem-it-solves)
+  - [What you can do](#what-you-can-do)
+- [Minimum concepts](#minimum-concepts)
+- [Installation](#installation)
+  - [Which version to install](#which-version-to-install)
+  - [Install from CRAN](#install-from-cran)
+  - [Install from GitHub](#install-from-github)
+  - [System requirements](#system-requirements)
+  - [Check the installation](#check-the-installation)
+- [First steps](#first-steps)
+  - [From a table to FHIR and back](#from-a-table-to-fhir-and-back)
+  - [From FHIR to a table](#from-fhir-to-a-table)
+- [Complete walkthroughs](#complete-walkthroughs)
+  - [Walkthrough 1: from FHIR to a table](#walkthrough-1-from-fhir-to-a-table)
+  - [Walkthrough 2: from SQL to FHIR](#walkthrough-2-from-sql-to-fhir)
+  - [Walkthrough 3: query a server](#walkthrough-3-query-a-server)
+- [Guide by topic](#guide-by-topic)
+  - [Architecture and processing sequence](#architecture-and-processing-sequence)
+  - [Semantics of a view](#semantics-of-a-view)
+  - [Choosing how to process the data](#choosing-how-to-process-the-data)
+  - [Processing files in blocks](#processing-files-in-blocks)
+  - [Authentication and bulk export](#authentication-and-bulk-export)
+  - [Keep patient keys separate across servers](#keep-patient-keys-separate-across-servers)
+  - [Working with DuckDB](#working-with-duckdb)
+  - [From SQL to FHIR: rules and cases](#from-sql-to-fhir-rules-and-cases)
+  - [Public health views and terminologies](#public-health-views-and-terminologies)
+- [Function reference](#function-reference)
+  - [Spanish names](#spanish-names)
+  - [All the functions](#all-the-functions)
+  - [Connect to a server](#connect-to-a-server)
+  - [Search and read](#search-and-read)
+  - [Write to a server](#write-to-a-server)
+  - [Export a population (Bulk Data)](#export-a-population-bulk-data)
+  - [Read and save resources](#read-and-save-resources)
+  - [Define views](#define-views)
+  - [Run views](#run-views)
+  - [Build resources from tables or SQL](#build-resources-from-tables-or-sql)
+  - [Terminology](#terminology)
+  - [Engine, conformance and RStudio](#engine-conformance-and-rstudio)
+  - [Global options](#global-options)
+- [Input and output formats](#input-and-output-formats)
+- [Frequent errors](#frequent-errors)
+  - [The most common ones](#the-most-common-ones)
+  - [Other problems](#other-problems)
+  - [Catching errors in a program](#catching-errors-in-a-program)
+- [Frequently asked questions](#frequently-asked-questions)
+- [Security, privacy and limitations](#security-privacy-and-limitations)
+  - [Before using real data](#before-using-real-data)
+  - [Validation and privacy](#validation-and-privacy)
+  - [Known limitations](#known-limitations)
+- [Place in the family of seven packages](#place-in-the-family-of-seven-packages)
+- [Status, conformance and evidence](#status-conformance-and-evidence)
+  - [Conformance and tests](#conformance-and-tests)
+- [Guides and reference](#guides-and-reference)
+- [Development and tests](#development-and-tests)
+- [Contributing](#contributing)
+- [Citing the package](#citing-the-package)
+- [License](#license)
 
-## Spanish names
+## What problem it solves
 
-The package was first published with Spanish names. They still work, with the same
-behaviour, so existing code does not have to change. Both sets of functions can be mixed.
+Imagine that you run disease surveillance for a district. The hospital hands you
+a file with thousands of FHIR resources. Each diagnosis is a JSON object with
+lists inside lists, and you need a table: one row per case, with the code, the
+date and the patient. Writing that traversal by hand for each file is slow and
+hard to review.
 
-| English | Spanish |
+With fhirviews you write a **view**: "from the `Condition` resource I want these
+four columns". The view is saved in a file, reviewed like any other document,
+and gives the same table with a local file, with the answer of a server or with
+an export of a whole population.
+
+It also covers the opposite direction. If your data are in an SQL database and
+another institution asks you for FHIR, you state which field each column goes to,
+and the package builds the resources and checks their structure.
+
+| Use it when | Look for another tool when |
 |---|---|
-| `view_create()`, `view_read()`, `view_run()` | `vista_crear()`, `vista_leer()`, `vista_ejecutar()` |
-| `view_run_batches()`, `view_run_duckdb()` | `vista_ejecutar_lotes()`, `vista_ejecutar_duckdb()` |
-| `view_catalog()`, `view_template("patients")` | `vista_catalogo()`, `vista_plantilla("pacientes")` |
-| `fhir_connect()`, `fhir_search()`, `fhir_read()` | `fhir_conectar()`, `fhir_buscar()`, `fhir_leer()` |
-| `fhir_export()`, `fhir_validate()` | `fhir_exportar()`, `fhir_validar()` |
-| `fhir_mapping()`, `fhir_from_sql()`, `fhir_write()` | `fhir_mapa()`, `fhir_desde_sql()`, `fhir_escribir()` |
-| `tx_expand()`, `tx_lookup()`, `tx_validate_code()` | `tx_expandir()`, `tx_buscar_codigo()`, `tx_validar_codigo()` |
+| You have FHIR R4 resources in JSON, NDJSON or on a server and want tables. | Your data are FHIR XML, or R5 or R6. |
+| You want the definition of the table written down and repeatable. | You need a FHIR server: this package is a client. |
+| You have tables or SQL queries and must deliver R4 resources. | You want to convert any format automatically: here you write the mapping. |
+| You work in R and do not want to install Java or Spark. | You need to anonymise data: fhirviews does not do it. |
 
-The help page `?spanish_names` lists all of them. The Spanish functions return Spanish
-column names and the English ones return English column names. Classes of objects and
-errors, such as `fhirviews_error_vista`, are the same in both.
-
-## What you can do
+### What you can do
 
 | Need | Tools |
 |---|---|
@@ -266,7 +183,41 @@ A `ViewDefinition` describes the columns, filters and collections to extract,
 using FHIRPath expressions. Keeping that definition next to the analysis makes
 the transformation decisions explicit and easier to review.
 
+## Minimum concepts
+
+| Term | What it means here |
+|---|---|
+| **FHIR** | HL7 standard to exchange health data. This package uses version **R4** (4.0.1). |
+| **Resource** | A record in JSON: a patient (`Patient`), a result (`Observation`), a diagnosis (`Condition`). |
+| **Reference** | The link from one resource to another. `Patient/p1` points to the patient with `id` `p1`. |
+| **Bundle** | An envelope that carries several resources together. |
+| **NDJSON** | Text file with one JSON resource per line. It is the format of bulk exports. |
+| **FHIRPath** | Short language to point to a part of a resource: `name.family`, `birthDate`. |
+| **SQL on FHIR** | Specification that defines how to go from resources to tables. |
+| **ViewDefinition** or **view** | The document that states which resource, which filters and which columns. |
+| **CodeableConcept** and **Coding** | A concept with its text and one or more codes. Each code has its `system`, which says which catalog it comes from. |
+| **ValueSet** | List of codes for a specific use. |
+| **Required binding** | FHIR rule: that field only accepts the codes of its value set. |
+| **Profile** | Additional rules of a country or institution on a base resource. |
+| **SMART on FHIR** | Way to log in to protected servers, based on OAuth2. |
+| **Bulk Data** or `$export` | Download of the data of a population as NDJSON files. |
+| **Mapping** | In this package, the list of which column goes to which FHIR field. |
+
 ## Installation
+
+### Which version to install
+
+| Version | Where it is | What it has |
+|---|---|---|
+| **0.5.1** | CRAN | 50 functions with Spanish names. Builds seven resource types from tables. |
+| **0.6.0** | GitHub, main branch. Prepared for CRAN, not submitted | The same, with English and Spanish names: 100 functions. Messages and help in English. |
+| **0.6.0.9000** | GitHub, in development | 122 functions. Builds 143 resource types, reads strict JSON, uploads in groups, counts, patches and shows the history. |
+
+If you start today and prefer the published version, install 0.5.1 and use the
+Spanish names. Several revisions share the number 0.6.0.9000: write down the
+commit. The [full version history](#status-conformance-and-evidence) is below.
+
+### Install from CRAN
 
 The client and the V8 engine require **R ≥ 4.1.0**. Install the released
 version from CRAN:
@@ -275,36 +226,38 @@ version from CRAN:
 install.packages("fhirviews")
 ```
 
-Check the installed version with `packageVersion("fhirviews")`. CRAN 0.5.1
-uses Spanish names; see the stable example below. In a separate R library,
-an evaluator can optionally install the exact GitHub corrective source:
+### Install from GitHub
+
+You need the `pak` package. Install each version in a separate library if you do
+not want to replace the one from CRAN.
 
 ```r
 install.packages("pak")  # once
-# Optional: prepared English + Spanish API, NOT a CRAN release
-pak::pak("f-slg/fhirviews@364106e780db7719f5d8e84be09b21ceddd60be9")
-packageVersion("fhirviews") # 0.6.0
+
+# 0.6.0: prepared for CRAN, not published there yet
+pak::pak("f-slg/fhirviews@73ca3290824a80a9f3fc2d0278fc5cf0dfee1a7b")
+
+# 0.6.0.9000: the development version described in this README
+pak::pak("f-slg/fhirviews@3a61359b9fabc496bf7598023e542409aec85cf7")
 ```
 
-For explicitly experimental local tests only, the distinct strict-integrated
-development candidate can be pinned instead:
+Retain `sessionInfo()`, the commit and the identity of the data and views.
+Installing from GitHub is not the same as publication on CRAN. The earlier
+candidate with the strict reader and the frozen tarballs are described in the
+[evidence](https://github.com/f-slg/fhirviews/blob/main/documentacion/EVIDENCE.md).
 
-```r
-# Optional; not the stable or corrective source
-pak::pak("f-slg/fhirviews@8c5f4805699398f66080965fe4de7cf87510d8de")
-```
-
-Choose one version in an isolated library. Retain `sessionInfo()`, source
-commit and the data/view identities. If you have a verified staged tarball,
-see the [local installation](#pilot-and-local-documentation) instructions and
-[freeze manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) for hashes. Do not confuse GitHub installation
-with CRAN publication.
+### System requirements
 
 FHIRPath is evaluated with [fhirpath.js](https://github.com/HL7/fhirpath.js),
 bundled with the package, through [V8](https://cran.r-project.org/package=V8).
 On systems with binaries available, installing V8 needs no extra steps. If you
 build from source, see its
 [installation instructions](https://github.com/jeroen/V8#installation).
+
+| System | What to do |
+|---|---|
+| Windows and macOS | CRAN offers V8 and duckdb already compiled. `install.packages()` is enough. |
+| Linux | R usually compiles packages. For V8, follow its instructions or use a repository with binaries for your distribution. |
 
 Install the optional dependencies that your workflow needs:
 
@@ -321,7 +274,42 @@ Install the optional dependencies that your workflow needs:
 install.packages(c("DBI", "duckdb"))
 ```
 
-## Quick start: CRAN 0.5.1 (Spanish API)
+### Check the installation
+
+This block works offline and without optional packages. It needs 0.6.0 or later;
+in 0.5.1 the functions are called `fhirviews_motor()` and `vista_conformidad()`.
+
+```r
+library(fhirviews)
+packageVersion("fhirviews")
+#> [1] '0.6.0.9000'
+fhirviews_engine()
+#> FHIRPath engine:   v8
+#> fhirpath.js:       5.2.2
+#> V8:                12.4.254.21
+view_conformance("basic.json")
+#> SQL on FHIR test suite (FHIR/sql-on-fhir.js@6677c20, 2026-07-09)
+#> fhirviews 0.6.0.9000 · fhirpath.js 5.2.2
+#>
+#>   shareable       11 of  11 passed
+#>   total           11 of  11 passed
+```
+
+If you see the version of fhirpath.js and no failed tests, the package and V8
+work. To find out whether your version has a given function:
+
+```r
+"fhir_upload" %in% getNamespaceExports("fhirviews")
+#> [1] TRUE
+```
+
+`FALSE` means that you have 0.5.1 or 0.6.0.
+
+## First steps
+
+### From a table to FHIR and back
+
+**Version: 0.5.1 or later.** It uses the Spanish names, the only ones in 0.5.1.
 
 An offline two-patient round trip using invented IDs, the explicit Patient
 constructor and V8. No server, optional packages or real data.
@@ -340,12 +328,17 @@ tabla <- vista_ejecutar(recursos, vista)
 stopifnot(identical(tabla$id, datos$pid),
           identical(tabla$sexo, datos$sexo))
 tabla
+#>        id   sexo
+#> 1 demo-p1 female
+#> 2 demo-p2   male
 ```
 
 This reconciles the two IDs and mapped field only; not general round-trip
 equivalence or profile validation.
 
-## Quick start: from FHIR to a table
+### From FHIR to a table
+
+**Version: 0.6.0 or later.**
 
 The English function names below require the pinned **0.6.0 corrective
 source** (Spanish equivalents also work). For published CRAN 0.5.1
@@ -385,6 +378,20 @@ key in `id`. You can also start from a view in the catalog:
 ```r
 catalog_table <- view_run(file, view_template("vital_signs"))
 head(catalog_table)
+#>         id patient encounter status                      date   code
+#> 1   obs-pa patient encounter  final 2025-03-20T07:30:00-05:00 8480-6
+#> 2   obs-pa patient encounter  final 2025-03-20T07:30:00-05:00 8462-4
+#> 3 obs-temp patient encounter  final 2025-03-20T07:30:00-05:00 8310-5
+#> 4   obs-fr patient encounter  final 2025-03-20T07:30:00-05:00 9279-1
+#> 5   obs-fc patient encounter  final 2025-03-20T07:30:00-05:00 8867-4
+#> 6  obs-bsa patient      <NA>  final                2025-07-01 8277-6
+#>               description  value              unit ucum_unit
+#> 1       Presión sistólica 128.00              mmHg    mm[Hg]
+#> 2      Presión diastólica  84.00              mmHg    mm[Hg]
+#> 3    Temperatura corporal  38.40                °C       Cel
+#> 4 Frecuencia respiratoria  20.00 respiraciones/min      /min
+#> 5     Frecuencia cardíaca 102.00       latidos/min      /min
+#> 6     Superficie corporal   1.77                m2        m2
 
 # Save the definition as JSON to version or share it
 view_text <- view_json(signs)
@@ -392,12 +399,429 @@ writeLines(view_text, "vital-signs.json")
 reusable_view <- view_read("vital-signs.json")
 ```
 
-## Architecture and processing sequence
+## Complete walkthroughs
+
+These are three cases from start to finish. All of them use fictitious data. You
+can copy the blocks in order.
+
+### Walkthrough 1: from FHIR to a table
+
+**Version: 0.6.0 or later.** We start from the clinical case included in the
+package: a fictitious person with their visits, results and diagnoses. The texts
+of the case are in Spanish.
+
+**Step 1. See what is in the file.** `fhir_resources()` reads it and summarises the types.
+
+```r
+library(fhirviews)
+file <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
+case <- fhir_resources(file)
+length(case)
+#> [1] 60
+head(sort(table(vapply(case, function(r) r$resourceType, "")), decreasing = TRUE), 4)
+#>
+#>  Observation    Encounter Immunization Practitioner
+#>           12            3            3            3
+```
+
+**Step 2. Try the expressions.** `view_fhirpath()` evaluates a path on each
+resource. You learn what it returns before you write the view.
+
+```r
+patients <- case[vapply(case, function(r) r$resourceType == "Patient", NA)]
+view_fhirpath(patients, "birthDate")
+#> [1] "1979-03-12"
+view_fhirpath(patients, "name.where(use = 'official').given")
+#> [[1]]
+#> [1] "Luis"    "Alberto"
+```
+
+The second path gives two values, because the person has two given names. In a
+table that does not fit in one cell: choose one, join them or open one row per
+value.
+
+**Step 3. Define the patient view.** `join(' ')` joins the names.
+
+```r
+patient_view <- view_create("Patient", c(
+  given      = "name.where(use = 'official').given.join(' ')",
+  family     = "name.where(use = 'official').family",
+  sex        = "gender",
+  birth_date = "birthDate"
+))
+patient_table <- view_run(case, patient_view)
+patient_table
+#>        id        given           family  sex birth_date
+#> 1 patient Luis Alberto Paredes Cevallos male 1979-03-12
+```
+
+**Step 4. Define the diagnosis view.** `getReferenceKey(Patient)` gives the `id`
+of the patient, which joins the tables. The filter by `system` separates the
+ICD-10 codes from the others.
+
+```r
+diagnosis_view <- view_create("Condition", c(
+  patient = "subject.getReferenceKey(Patient)",
+  icd10   = "code.coding.where(system = 'http://hl7.org/fhir/sid/icd-10').code.first()",
+  text    = "code.text",
+  status  = "clinicalStatus.coding.code.first()",
+  onset   = "onset.ofType(dateTime)"
+))
+diagnoses <- view_run(case, diagnosis_view)
+diagnoses[, c("id", "patient", "icd10", "status", "onset")]
+#>                 id patient icd10   status      onset
+#> 1  condition-intox patient A05.9 resolved 2025-03-17
+#> 2 condition-cancer patient C50.4   active 2025-05-13
+```
+
+**Step 5. Join the tables.** They are ordinary `data.frame`s now.
+
+```r
+joined <- merge(diagnoses, patient_table, by.x = "patient", by.y = "id")
+joined[, c("icd10", "status", "family", "sex")]
+#>   icd10   status           family  sex
+#> 1 A05.9 resolved Paredes Cevallos male
+#> 2 C50.4   active Paredes Cevallos male
+```
+
+**Step 6. Open a list into several rows.** With `for_each` there is one row per
+element. Here, one per identifier of the patient. `use` and `value` are read from
+each identifier; `id` comes from the patient.
+
+```r
+view_run(case, view_create(
+  "Patient", c(use = "use", value = "value"), for_each = "identifier"
+))
+#>        id      use      value
+#> 1 patient official 9900000017
+#> 2 patient    usual  HC-000123
+```
+
+**Step 7. Save the view and the table.** The view as JSON is the record of how
+the table was made. Dates stay as text because FHIR allows incomplete dates, such
+as `2025-03`.
+
+```r
+folder <- tempfile("analysis-")
+dir.create(folder)
+writeLines(view_json(diagnosis_view), file.path(folder, "diagnoses.json"))
+write.csv(diagnoses, file.path(folder, "diagnoses.csv"), row.names = FALSE)
+
+# Whoever receives the view gets the same table
+again <- view_run(case, file.path(folder, "diagnoses.json"))
+identical(again, diagnoses)
+#> [1] TRUE
+```
+
+### Walkthrough 2: from SQL to FHIR
+
+**Version: 0.6.0.9000.** It uses functions that are not in 0.5.1 or 0.6.0:
+`fhir_mapping_fields()`, `fhir_mapping_codes()`, `fhir_mapping_check()` and
+`fhir_upload()`. For those versions follow the
+[complete SQL example](#complete-sql-example). You need `DBI` and `RSQLite`.
+
+**Step 1. The source tables.** Two fictitious tables with the usual defects: sex
+as `F` and `M`, and a date written in another way.
+
+```r
+db <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+DBI::dbWriteTable(db, "people", data.frame(
+  id = c("p1", "p2", "p3"), sex = c("F", "M", "F"),
+  born = c("1990-05-01", "1985-03-12", "30/07/2001"),
+  family = c("Paredes", "Muñoz", "Vega")
+))
+DBI::dbWriteTable(db, "vaccinations", data.frame(
+  id = c("v1", "v2", "v3"), person = c("p1", "p2", "p3"),
+  vaccine = c("INF", "INF", "INF"), given = c(1L, 1L, 0L),
+  day = c("2026-01-14", "2026-01-15", "2026-01-15"),
+  reason = c(NA, NA, "Fever")
+))
+```
+
+**Step 2. Find out which fields you need.** The rows that share a `choice` are
+alternatives: one is enough.
+
+```r
+fhir_mapping_fields("Immunization", required = TRUE)[, c("field", "type", "choice")]
+#>                field            type        choice
+#> 1                 id              id          <NA>
+#> 2             status            code          <NA>
+#> 3        vaccineCode CodeableConcept          <NA>
+#> 4            patient       Reference          <NA>
+#> 5 occurrenceDateTime        dateTime occurrence[x]
+#> 6   occurrenceString          string occurrence[x]
+fhir_mapping_codes("Immunization", "status")$code
+#> [1] "completed"        "entered-in-error" "not-done"
+fhir_mapping_codes("Patient", "gender")$code
+#> [1] "male"    "female"  "other"   "unknown"
+```
+
+**Step 3. Write the queries and the mappings.** The query translates the codes.
+The mapping says which field each column goes to. `references` turns `p1` into
+`Patient/p1`.
+
+```r
+people_sql <- "
+  SELECT id, born, family,
+         CASE sex WHEN 'F' THEN 'female' WHEN 'M' THEN 'male' ELSE 'unknown' END AS sex
+  FROM people"
+people_mapping <- fhir_mapping("Patient", c(
+  id = "id", gender = "sex", birthDate = "born", "name[0].family" = "family"
+))
+
+vaccinations_sql <- "
+  SELECT id, person, vaccine, day, reason,
+         CASE given WHEN 1 THEN 'completed' WHEN 0 THEN 'not-done' END AS status
+  FROM vaccinations"
+vaccinations_mapping <- fhir_mapping("Immunization", c(
+    id = "id", status = "status", "patient.reference" = "person",
+    "vaccineCode.coding[0].code" = "vaccine", occurrenceDateTime = "day",
+    "statusReason.text" = "reason"
+  ),
+  constants = list(
+    "vaccineCode.coding[0].system" = "https://example.org/fhir/CodeSystem/vaccines"
+  ),
+  references = c("patient.reference" = "Patient")
+)
+```
+
+The `system` address is fictitious. With your data use the real catalog, for
+example CVX, SNOMED CT or ATC.
+
+**Step 4. Review the rows before building.**
+
+```r
+people <- DBI::dbGetQuery(db, people_sql)
+fhir_mapping_check(people, people_mapping)
+#>   row id     field                    message
+#> 1   3 p3 birthDate Invalid FHIR date or time.
+```
+
+The package does not guess: `03/07/2001` could be March or July. You know the
+data, so you decide.
+
+```r
+wrong <- grepl("/", people$born)
+people$born[wrong] <- format(as.Date(people$born[wrong], "%d/%m/%Y"))
+nrow(fhir_mapping_check(people, people_mapping))
+#> [1] 0
+```
+
+Zero problems: the table is ready.
+
+**Step 5. Build the resources and look at the result.** A view turns them back
+into a table to check that each value is in its place.
+
+```r
+resources <- c(
+  fhir_from_table(people, people_mapping),
+  fhir_from_sql(db, vaccinations_sql, vaccinations_mapping)
+)
+resources
+#> <fhir_resources> 6 resources
+#>   Immunization: 3
+#>   Patient: 3
+view_run(resources, view_create("Immunization", c(
+  patient = "patient.getReferenceKey(Patient)", status = "status",
+  day = "occurrence.ofType(dateTime)", reason = "statusReason.text"
+)))
+#>   id patient    status        day reason
+#> 1 v1      p1 completed 2026-01-14   <NA>
+#> 2 v2      p2 completed 2026-01-15   <NA>
+#> 3 v3      p3  not-done 2026-01-15  Fever
+```
+
+**Step 6. Save.** NDJSON has one resource per line.
+
+```r
+output <- tempfile(fileext = ".ndjson")
+fhir_write(resources, output)
+readLines(output, n = 1)
+#> [1] "{\"resourceType\":\"Patient\",\"id\":\"p1\",\"gender\":\"female\",\"birthDate\":\"1990-05-01\",\"name\":[{\"family\":\"Paredes\"}]}"
+```
+
+**Step 7. Upload and check.** The output of this step comes from a **simulated**
+FHIR server that ran on the same computer, only for this README. On your server
+the addresses and messages will differ.
+
+```r
+con <- fhir_connect("http://localhost:8099/fhir")
+fhir_validate(con, resources[1])
+#> Valid (0 warnings).
+#>   severity    code          location message
+#> 1 information informational <NA>     No issues detected during validation
+result <- fhir_upload(con, resources, progress = FALSE)
+result[, c("type", "id", "status", "ok")]
+#>           type id status   ok
+#> 1      Patient p1    201 TRUE
+#> 2      Patient p2    201 TRUE
+#> 3      Patient p3    201 TRUE
+#> 4 Immunization v1    201 TRUE
+#> 5 Immunization v2    201 TRUE
+#> 6 Immunization v3    201 TRUE
+fhir_count(con, "Immunization", patient = "p1")
+#> [1] 1
+DBI::dbDisconnect(db)
+```
+
+`fhir_upload()` sends the patients first, because the vaccinations point to them.
+With the default method, `PUT`, repeating the upload replaces the resources and
+does not create copies. It also **replaces** what someone else may have changed in
+them. On a shared server, an `id` such as `p1` may belong to another patient: use
+a prefix of your own or `method = "POST"`.
+
+The long guide, with laboratory results and upload in batches, is
+`vignette("sql-to-fhir")`. You can also read its
+[source in the repository](https://github.com/f-slg/fhirviews/blob/3a61359b9fabc496bf7598023e542409aec85cf7/vignettes/sql-to-fhir.Rmd).
+It is not on the website yet.
+
+### Walkthrough 3: query a server
+
+**Version: 0.6.0.9000.** The functions of steps 1, 3 and 4 exist since 0.6.0;
+`fhir_count()`, `fhir_history()` and the `version` argument belong to the
+development version. The output comes from the same simulated server, with three
+fictitious patients and three results.
+
+**Step 1. Connect and see what it supports.**
+
+```r
+con <- fhir_connect("http://localhost:8099/fhir")
+con
+#> <fhir_connection> http://localhost:8099/fhir
+#>   Server:         Servidor simulado 1
+#>   FHIR version:   4.0.1
+fhir_capabilities(con)
+#>       resource                              interactions  search_params
+#> 1      Patient read, search-type, create, update, delete gender, family
+#> 2  Observation read, search-type, create, update, delete  patient, code
+#> 3 Immunization read, search-type, create, update, delete        patient
+```
+
+**Step 2. Count before downloading.**
+
+```r
+fhir_count(con, "Observation")
+#> [1] 3
+```
+
+**Step 3. Search.** `_count` is the page size. Here the server delivers two pages
+and the function gathers them.
+
+```r
+patients <- fhir_search(con, "Patient", `_count` = 2, progress = FALSE)
+patients
+#> <fhir_resources> 3 resources
+#>   Patient: 3
+view_run(patients, view_create("Patient", c(
+  family = "name.family.first()", sex = "gender", birth_date = "birthDate"
+)))
+#>   id  family    sex birth_date
+#> 1 a1 Paredes female 1990-05-01
+#> 2 a2    Vega   male 1985-03-12
+#> 3 a3 Salazar female 2001-07-30
+```
+
+**Step 4. Search and build the table in one step.** The parameters filter on the
+server. The `where` of a view filters after downloading.
+
+```r
+glucose <- fhir_view(con, view_create("Observation", c(
+  patient = "subject.getReferenceKey(Patient)",
+  value = "value.ofType(Quantity).value", unit = "value.ofType(Quantity).unit"
+)), patient = "a1", progress = FALSE)
+glucose
+#>   id patient value  unit
+#> 1 g1      a1    98 mg/dL
+#> 2 g3      a1   104 mg/dL
+```
+
+**Step 5. Correct a resource without overwriting the changes of others.** With
+`version = TRUE`, the server rejects the update if someone changed the resource
+since you read it.
+
+```r
+ana <- fhir_read(con, "Patient/a1")
+ana$birthDate <- "1990-05-11"
+ana2 <- fhir_update(con, ana, version = TRUE)
+ana2$meta$versionId
+#> [1] "2"
+
+# `ana` is still version 1: the second update is rejected
+fhir_update(con, ana, version = TRUE)
+#> Error:
+#> ! The resource was not updated: the server reported a conflict when expecting
+#>   version "1".
+#> ℹ Another person or system probably changed it after you read it. Read it again with
+#>   `fhir_read()`, apply your changes and send it again.
+#> Caused by error:
+#> ! The server responded 412 Precondition Failed.
+#> ✖ PUT http://localhost:8099/fhir/Patient/a1
+fhir_history(con, "Patient/a1", progress = FALSE)[, c("version", "method", "deleted")]
+#>   version method deleted
+#> 1 2       PUT    FALSE
+#> 2 1       PUT    FALSE
+```
+
+The next section explains how paging works, and protected servers are
+[further below](#authentication-and-bulk-export).
+
+#### How the query works, with a public server
+
+The following example uses a public test server and needs an internet
+connection:
+
+```r
+con <- fhir_connect("https://hapi.fhir.org/baseR4")
+
+patients <- fhir_search(
+  con, "Patient", `_count` = 20, max_pages = 2, progress = FALSE
+)
+
+patient_view <- view_create(
+  "Patient", c(sex = "gender", birth_date = "birthDate")
+)
+view_run(patients, patient_view)
+```
+
+The search follows the server's `next` links. `_count` requests the page size;
+`max_pages` limits the number of pages downloaded. Availability and results of
+public servers may vary.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as R session
+    participant C as httr2 client
+    participant S as FHIR server
+    R->>C: fhir_search(con, type, parameters)
+    C->>S: GET with search parameters
+    S-->>C: Bundle with entry, total and next link
+    loop While there is a next link and max_pages is not reached
+        C->>S: GET the next URL
+        S-->>C: Next Bundle
+    end
+    C-->>R: fhir_recursos with resources and source JSON
+    R->>R: view_run(resources, view)
+    Note over C,S: A repeated next link stops paging with a warning
+```
+
+Paging follows the link provided by the server; it does not compute page
+numbers. The connection's headers and token are restricted to its FHIR base
+URL. Bulk Data files have their own origin and authorisation policy.
+
+Use `fhir_capabilities(con)` to see the resources and operations the server
+supports, `fhir_read()` to read a specific resource and `fhir_get_everything()` to
+request `$everything`. In RStudio, the **Connections** pane lets you browse
+resources, and the addins run FHIR requests or views from the editor.
+
+## Guide by topic
+
+### Architecture and processing sequence
 
 Extraction is split into four layers. The client fetches resources; the
 definition declares the extraction; the engines produce rows; the consumer
 decides how to store, summarise or query the result.
-[Construction from SQL](#from-sql-to-fhir) has its own mapping and checks.
+[Construction from SQL](#from-sql-to-fhir-rules-and-cases) has its own mapping and checks.
 
 ```mermaid
 flowchart TB
@@ -436,7 +860,7 @@ flowchart TB
     VALID --> SQL
     SQL --> DF
     SQL --> DB
-    V8 -->|"vista_duckdb"| DBI
+    V8 -->|"view_duckdb"| DBI
 ```
 
 To build a reproducible analysis, follow this sequence:
@@ -453,7 +877,7 @@ Batch evaluation in `view_run()` groups V8 calls for resources that are
 already loaded. Block-wise reading in `view_run_batches()` also splits the
 input file; these are two different levels of processing.
 
-## Semantics of a view
+### Semantics of a view
 
 A `ViewDefinition` describes a declarative transformation. It is not a SQL
 query written by the user: its paths are FHIRPath expressions, and the engine
@@ -493,7 +917,31 @@ resource, so check both cardinality and keys before counting events or joining
 tables. `%rowIndex` gives the index of the element within its expansion context;
 it does not replace the resource key.
 
-## Choosing how to process the data
+#### A view with several levels
+
+`view_create()` covers views of one level. To combine parts, write the
+`ViewDefinition` as an R list or as JSON and read it with `view_read()`. This
+example uses a constant, a filter and a list that opens into rows:
+
+```r
+nested_view <- view_read(list(
+  resource = "Condition",
+  constant = list(list(name = "icd", valueString = "http://hl7.org/fhir/sid/icd-10")),
+  where = list(list(path = "clinicalStatus.exists()")),
+  select = list(
+    list(column = list(list(name = "id", path = "getResourceKey()", type = "id"))),
+    list(forEach = "code.coding.where(system = %icd)",
+         column = list(list(name = "code", path = "code", type = "code")))
+  )
+))
+view_run(system.file("extdata", "caso_clinico.ndjson", package = "fhirviews"),
+         nested_view)
+#>                 id  code
+#> 1  condition-intox A05.9
+#> 2 condition-cancer C50.4
+```
+
+### Choosing how to process the data
 
 | Situation | Function | Where the result goes |
 |---|---|---|
@@ -507,131 +955,7 @@ depends on the rows produced by the view and on what your function keeps. In
 DuckDB, use `table` or `lazy = TRUE` to avoid bringing the whole output into
 R.
 
-## Querying a FHIR server
-
-The following example uses a public test server and needs an internet
-connection:
-
-```r
-con <- fhir_connect("https://hapi.fhir.org/baseR4")
-
-patients <- fhir_search(
-  con, "Patient", `_count` = 20, max_pages = 2, progress = FALSE
-)
-
-patient_view <- view_create(
-  "Patient", c(sex = "gender", birth_date = "birthDate")
-)
-view_run(patients, patient_view)
-```
-
-The search follows the server's `next` links. `_count` requests the page size;
-`max_pages` limits the number of pages downloaded. Availability and results of
-public servers may vary.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant R as R session
-    participant C as httr2 client
-    participant S as FHIR server
-    R->>C: fhir_search(con, type, parameters)
-    C->>S: GET with search parameters
-    S-->>C: Bundle with entry, total and next link
-    loop While there is a next link and max_paginas is not reached
-        C->>S: GET the next URL
-        S-->>C: Next Bundle
-    end
-    C-->>R: fhir_recursos with resources and source JSON
-    R->>R: view_run(resources, view)
-    Note over C,S: A repeated next link stops paging with a warning
-```
-
-Paging follows the link provided by the server; it does not compute page
-numbers. The connection's headers and token are restricted to its FHIR base
-URL. Bulk Data files have their own origin and authorisation policy.
-
-Use `fhir_capabilities(con)` to see the resources and operations the server
-supports, `fhir_read()` to read a specific resource and `fhir_get_everything()` to
-request `$everything`. In RStudio, the **Connections** pane lets you browse
-resources, and the addins run FHIR requests or views from the editor.
-
-## Authentication and bulk export
-
-For SMART Backend Services, first register the client and its public key with
-the authorisation server. The private key must be RSA with at least 2048 bits,
-or EC P-384.
-
-```r
-# Replace the URL, the client ID and the key with those of your environment
-con <- fhir_connect(
-  "https://fhir.hospital.example/r4",
-  auth = fhir_auth_backend_service(
-    "surveillance-dashboard", "~/.keys/private.pem",
-    scopes = "system/*.rs", kid = "key-2026"
-  )
-)
-
-# Start the job and keep its reference before downloading
-exp <- fhir_export(
-  con, "patient", types = c("Patient", "Condition"),
-  dir = "export", wait = FALSE
-)
-exp <- fhir_export_status(exp, wait = TRUE)
-```
-
-The client obtains and renews the token. The export honours `Retry-After` and
-checks the NDJSON it receives before recording each file as complete: JSON
-content, resource type and count when the manifest includes it. gzip files are
-also supported.
-
-If a download is interrupted, run
-`exp <- fhir_export_status(exp, esperar = TRUE)` again, keeping the object and
-the folder. Complete files from the same job are reused if their checksum
-matches; missing or altered files are downloaded again. Each incomplete file
-restarts from the beginning. Recovery depends on the server keeping the job and
-its download URLs.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant R as R session
-    participant A as Authorisation server
-    participant F as FHIR server
-    participant D as Local files
-    R->>A: Request a token with SMART credentials
-    A-->>R: access_token and expiry
-    R->>F: GET Patient/$export with Prefer respond-async
-    F-->>R: 202 and Content-Location
-    loop Until finished or max_espera is reached
-        R->>F: Poll Content-Location
-        F-->>R: 202 with Retry-After, or 200 with manifest
-    end
-    loop For each ready file in the manifest
-        R->>D: Check job identity and checksum
-        alt Complete reusable file
-            D-->>R: Use local file
-        else Missing or altered file
-            R->>F: Download output URL as authorised
-            F-->>R: NDJSON or gzip
-            R->>R: Validate JSON, type and declared count
-            R->>D: Publish complete file and checksum record
-        end
-    end
-    Note over R,D: A failed download keeps the previous complete files
-```
-
-The manifest is the contract for the download, not a guarantee of clinical
-quality. Content validation and the checksum verify different things: the first
-checks that the NDJSON is as expected; the second detects changes to the local
-file between retries. Recovery works on whole files, without resuming partial
-bytes or guaranteeing that the server's URLs are still valid.
-
-*Client credentials* with a secret and interactive login with PKCE are also
-available. See the
-[authentication and Bulk Data guide](https://f-slg.github.io/fhirviews/articles/servers-and-volume.html).
-
-## Processing files in blocks
+### Processing files in blocks
 
 This complete example walks through the bundled file and prints a summary per
 block. The processing function can write each table to a database or compute
@@ -648,14 +972,24 @@ totals <- view_run_batches(
   },
   batch_size = 20
 )
+#> Batch 1 : 8 rows
+#> Batch 2 : 2 rows
+#> Batch 3 : 2 rows
 totals
+#> $batches
+#> [1] 3
+#>
+#> $resources
+#> [1] 60
+#>
+#> $rows
+#> [1] 12
 ```
 
 For your own export, replace `file` with your NDJSON or `.ndjson.gz` paths.
-The return value contains `bloques`, `resources` and `filas` (blocks, resources
-and rows); the results of the `callback()` function are discarded.
+The return value contains `batches`, `resources` and `rows`; the results of the `callback()` function are discarded.
 
-### Strict contract before writing
+#### Strict contract before writing
 
 Set `strict = TRUE` and declare `type` in **every** column. The contract is
 checked up front and must match across the branches of `unionAll`:
@@ -677,6 +1011,9 @@ view_run_batches(
   },
   batch_size = 20, strict = TRUE
 )
+#> Checked batch: 1 Rows: 3
+#> Checked batch: 2 Rows: 1
+#> Checked batch: 3 Rows: 1
 ```
 
 Every value is validated **before** the block is delivered. Numeric strings are
@@ -729,7 +1066,7 @@ The error stops the run. Upfront validation protects the delivery of the block;
 the atomicity of whatever `callback()` writes depends on the destination and on
 the transaction set up by the consumer.
 
-### Recovery and partial writes
+#### Recovery and partial writes
 
 `view_run_batches()` stops the load on failure and does not retry writes.
 The block that fails in `callback()` may have been partially written. The
@@ -743,6 +1080,7 @@ rollback and repeats the full load twice:
 ```r
 # Requires DBI and duckdb; needs no server and no DuckDB JSON extension
 source(system.file("examples", "batches-transaction.R", package = "fhirviews"))
+#> Rollback checked; two full loads kept 5 rows without duplicates.
 ```
 
 The strategy replaces the whole result within the same transaction, so a retry
@@ -772,7 +1110,110 @@ sequenceDiagram
     end
 ```
 
-## Working with DuckDB
+### Authentication and bulk export
+
+For SMART Backend Services, first register the client and its public key with
+the authorisation server. The private key must be RSA with at least 2048 bits,
+or EC P-384.
+
+```r
+# Replace the URL, the client ID and the key with those of your environment
+con <- fhir_connect(
+  "https://fhir.hospital.example/r4",
+  auth = fhir_auth_backend_service(
+    "surveillance-dashboard", "~/.keys/private.pem",
+    scopes = "system/*.rs", kid = "key-2026"
+  )
+)
+
+# Start the job and keep its reference before downloading
+exp <- fhir_export(
+  con, "patient", types = c("Patient", "Condition"),
+  dir = "export", wait = FALSE
+)
+exp <- fhir_export_status(exp, wait = TRUE)
+```
+
+The client obtains and renews the token. The export honours `Retry-After` and
+checks the NDJSON it receives before recording each file as complete: JSON
+content, resource type and count when the manifest includes it. gzip files are
+also supported.
+
+If a download is interrupted, run
+`exp <- fhir_export_status(exp, wait = TRUE)` again, keeping the object and
+the folder. Complete files from the same job are reused if their checksum
+matches; missing or altered files are downloaded again. Each incomplete file
+restarts from the beginning. Recovery depends on the server keeping the job and
+its download URLs.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as R session
+    participant A as Authorisation server
+    participant F as FHIR server
+    participant D as Local files
+    R->>A: Request a token with SMART credentials
+    A-->>R: access_token and expiry
+    R->>F: GET Patient/$export with Prefer respond-async
+    F-->>R: 202 and Content-Location
+    loop Until finished or max_wait is reached
+        R->>F: Poll Content-Location
+        F-->>R: 202 with Retry-After, or 200 with manifest
+    end
+    loop For each ready file in the manifest
+        R->>D: Check job identity and checksum
+        alt Complete reusable file
+            D-->>R: Use local file
+        else Missing or altered file
+            R->>F: Download output URL as authorised
+            F-->>R: NDJSON or gzip
+            R->>R: Validate JSON, type and declared count
+            R->>D: Publish complete file and checksum record
+        end
+    end
+    Note over R,D: A failed download keeps the previous complete files
+```
+
+The manifest is the contract for the download, not a guarantee of clinical
+quality. Content validation and the checksum verify different things: the first
+checks that the NDJSON is as expected; the second detects changes to the local
+file between retries. Recovery works on whole files, without resuming partial
+bytes or guaranteeing that the server's URLs are still valid.
+
+*Client credentials* with a secret and interactive login with PKCE are also
+available. See the
+[authentication and Bulk Data guide](https://f-slg.github.io/fhirviews/articles/servers-and-volume.html).
+
+### Keep patient keys separate across servers
+
+Two servers can both have a patient named `Patient/p`. In this development
+example, the file came from server A. The first reference is relative to A.
+The second belongs to B, so the result contains `NA` and a warning.
+Both URLs are examples. The code works offline.
+
+```r
+library(fhirviews)
+stopifnot("fhir_resources_strict" %in% getNamespaceExports("fhirviews"),
+          "server" %in% names(formals(view_run)))
+x <- fhir_resources_strict(c(
+  '{"resourceType":"Observation","subject":{"reference":"Patient/p"}}',
+  '{"resourceType":"Observation","subject":{"reference":"https://b.example/fhir/Patient/p"}}'
+))
+v <- view_create("Observation", c(patient = "subject.getReferenceKey(Patient)"))
+result <- view_run(x, v, server = "https://a.example/fhir")
+#> Warning: The references to 1 resource on other servers have no key: <https://b.example/fhir>.
+#> ℹ The full address is in reference.
+stopifnot(identical(result$patient, c("p", NA_character_)))
+```
+
+Process each source separately. Use aliases only for the same server.
+Without `server`, a warning about multiple absolute bases cannot tell
+you where a relative reference came from. For NDJSON, use
+`view_run_batches(strict = TRUE)` to check a batch before its callback.
+A later error cannot undo callbacks that have already completed.
+
+### Working with DuckDB
 
 The **experimental** SQL engine translates a `ViewDefinition` into a DuckDB
 query. It is useful when the input is large and the view can be expressed in the
@@ -784,6 +1225,12 @@ view <- view_create("Patient", c(sex = "gender"))
 
 patients_sql <- view_run_duckdb(file, view)
 view_sql(view)  # inspect the generated query
+#> SELECT f."id" AS "id", f."sex" AS "sex"
+#> FROM (
+#>   SELECT unnest([{'id': json_extract_string(r, '$.id'), 'sex': json_extract_string(list_extract(list_transform([flatten(list_transform([json_extract(r, '$."gender"')], lambda z1: CASE WHEN z1 IS NULL OR CAST(z1 AS VARCHAR) = 'null' THEN []::JSON[] WHEN starts_with(CAST(z1 AS VARCHAR), '[') THEN list_filter(CAST(z1 AS JSON[]), lambda z2: z2 IS NOT NULL AND CAST(z2 AS VARCHAR) <> 'null') ELSE [z1] END))], lambda z3: CASE WHEN len(z3) > 1 THEN error('Column sex returned several values for one row; use collection: true or first()') ELSE z3[1] END), 1), '$')}]) AS f
+#>   FROM (SELECT json AS r FROM "resources")
+#>   WHERE json_extract_string(r, '$.resourceType') = 'Patient'
+#> )
 ```
 
 Test the view first with `view_run()` on a representative sample.
@@ -811,7 +1258,7 @@ On Linux, a `duckdb` built with `libc++` does not allow loading extensions, and
 `view_run_duckdb()` stops with an error that explains it. In that case use
 `view_run()`, which runs on V8 and does not need the extension.
 
-### DuckDB versions
+#### DuckDB versions
 
 The minimum is **duckdb 1.5.5**, the oldest verified version of a
 supported line (1.5 is supported until March 2027; 1.4 ended on
@@ -835,7 +1282,7 @@ To store several views evaluated with the V8 engine and query them with SQL,
 use `view_duckdb()`. This function writes the tables in one transaction; it
 does not use the experimental translator.
 
-### Choosing the SQL result
+#### Choosing the SQL result
 
 | Option | Execution and result | Typical use |
 |---|---|---|
@@ -860,7 +1307,7 @@ fallback to V8 when translation fails. A lazy query may read the files again
 when it runs, so its inputs must remain available. Close the connections you
 create when you are done; lazy results depend on their connection staying open.
 
-## From SQL to FHIR
+### From SQL to FHIR: rules and cases
 
 `fhir_from_sql()` runs a query through an open **DBI** connection and builds
 resources according to a `fhir_mapping()`. `fhir_from_table()` applies the same
@@ -869,12 +1316,12 @@ Immunization, Specimen and DiagnosticReport from FHIR R4 4.0.1**.
 
 ```mermaid
 flowchart LR
-    DB["DBI SQL query / data.frame"] --> M["fhir_mapa: columns, constants and references"]
+    DB["DBI SQL query / data.frame"] --> M["fhir_mapping: columns, constants and references"]
     M --> CHECK["Construct and check R4 structure"]
     CHECK --> R["Patient, Observation, Encounter, Condition,<br/>Immunization, Specimen and DiagnosticReport"]
     R --> J["JSON / NDJSON"]
     R --> V["ViewDefinition → table"]
-    R --> C["Profile validation with fhir_validar"]
+    R --> C["Profile validation with fhir_validate"]
 ```
 
 SQL on FHIR defines a tabular **projection**. Rebuilding resources needs a
@@ -882,7 +1329,25 @@ separate mapping: filters, `first()`, `join()`, aggregation or omitted columns
 may discard information. An arbitrary `ViewDefinition` cannot be automatically
 reversed, and reconstruction of the original resource is not guaranteed.
 
-### Complete SQL example
+**Since 0.5.1** (Spanish names) and **0.6.0** (English names) the seven types in
+that list can be built. **0.6.0.9000** builds 143. The table
+`fhir_mapping_resources()` says which ones have an SQL example validated on a
+server (`verified`, 19 types) and which were checked with official HL7 examples
+when there was a usable one (`general`, 124 types). `Bundle`, `Parameters` and
+`Binary` are not supported.
+
+```r
+subset(fhir_mapping_resources(), level == "verified")$resource
+#>  [1] "AllergyIntolerance"       "Condition"                "DiagnosticReport"
+#>  [4] "Encounter"                "Immunization"             "Location"
+#>  [7] "Medication"               "MedicationAdministration" "MedicationDispense"
+#> [10] "MedicationRequest"        "MedicationStatement"      "Observation"
+#> [13] "Organization"             "Patient"                  "Practitioner"
+#> [16] "PractitionerRole"         "Procedure"                "ServiceRequest"
+#> [19] "Specimen"
+```
+
+#### Complete SQL example
 
 This uses an in-memory SQLite database and fictional data. Install `DBI` and
 `RSQLite` if needed. For DuckDB, PostgreSQL or SQL Server, use the corresponding
@@ -918,8 +1383,10 @@ result_mapping <- fhir_mapping("Observation", c(
 observations <- fhir_from_sql(con_db,
   "SELECT * FROM results ORDER BY result_id", result_mapping)
 
-observations[[1]]$subject$reference  # "Patient/p1"
-view_fhirpath(observations, "value.ofType(Quantity).value")  # 98, 131
+observations[[1]]$subject$reference
+#> [1] "Patient/p1"
+view_fhirpath(observations, "value.ofType(Quantity).value")
+#> [1]  98 131
 
 output <- tempfile(fileext = ".ndjson")
 fhir_write(c(patients, observations), output)
@@ -931,9 +1398,9 @@ view <- view_create("Observation", c(
   value = "value.ofType(Quantity).value"
 ))
 view_run(output, view)
-#   id patient value
-# 1 o1      p1    98
-# 2 o2      p2   131
+#>   id patient value
+#> 1 o1      p1    98
+#> 2 o2      p2   131
 
 # Bind values through the driver instead of interpolating SQL strings
 one <- fhir_from_sql(con_db,
@@ -948,7 +1415,7 @@ or preprocessing. `status = "final"` and the measurement name are explicit
 choices for this example, not defaults. Supply the appropriate code systems,
 codes and units for your actual data and profiles.
 
-### Mapping rules
+#### Mapping rules
 
 | Element | Behaviour |
 |---|---|
@@ -972,13 +1439,15 @@ data <- data.frame(id = "p1")
 data$given_names <- list(c("Ana", "Lucía"))
 mapping <- fhir_mapping("Patient", c(id = "id", "name[0].given[]" = "given_names"))
 fhir_from_table(data, mapping)
+#> <fhir_resources> 1 resource
+#>   Patient: 1
 ```
 
 Duplicate resource IDs are rejected rather than grouped or overwritten.
 Group multi-row query results before mapping them. A query with no rows
 produces zero resources.
 
-### Decimals, validation and output
+#### Decimals, validation and output
 
 Decimal destinations accept numbers or **numeric JSON literals supplied as
 text**. `"1.00"` is written as the JSON number `1.00`, without quotes. If a DBI
@@ -1000,10 +1469,11 @@ The default read returns an ordinary R list and does not retain decimal scale:
 # con_fhir is a connection created with fhir_connect()
 originals <- fhir_read(con_fhir, "Observation", "o1", as_resources = TRUE)
 view_fhirpath(originals, "value.ofType(Quantity).value.lowBoundary()")
+#> [1] 97.995
 fhir_write(originals, tempfile(fileext = ".ndjson"))
 ```
 
-`as_resources = TRUE` returns a `fhir_resources` collection. The default stays
+`as_resources = TRUE` returns a `fhir_recursos` collection. The default stays
 an ordinary list for compatibility. `72.00` cannot be recovered from a list
 that has already converted it to `72`.
 
@@ -1026,7 +1496,7 @@ or absolute URLs, and consistency with `Reference.type`. External identifiers
 and URN references need server-side existence and resolution checks.
 
 **These are not full FHIR validation**: use `fhir_validate(con, resource,
-perfil = "canonical-URL")` to check profiles, invariants and terminologies
+profile = "canonical-URL")` to check profiles, invariants and terminologies
 with your selected server.
 
 `fhir_from_sql()` collects the full query result in memory and leaves the
@@ -1035,22 +1505,59 @@ Automatic row grouping and `StructureMap` translation are not included. An execu
 example is installed at `system.file("examples", "sql-to-fhir.R", package =
 "fhirviews")`.
 
-### Prepare, review and upload
+#### Prepare, review and upload
 
 ```r
 # What can be filled in, and with which codes
 fhir_mapping_fields("Observation", required = TRUE)
+#>    field            type min max required choice references
+#> 1     id              id   0   1     TRUE   <NA>       <NA>
+#> 2 status            code   1   1     TRUE   <NA>       <NA>
+#> 3   code CodeableConcept   1   1     TRUE   <NA>       <NA>
+#>                                               value_set  binding
+#> 1                                                  <NA>     <NA>
+#> 2 http://hl7.org/fhir/ValueSet/observation-status|4.0.1 required
+#> 3        http://hl7.org/fhir/ValueSet/observation-codes  example
 fhir_mapping_codes("Observation", "status")
+#>               code                                 system
+#> 1       registered http://hl7.org/fhir/observation-status
+#> 2      preliminary http://hl7.org/fhir/observation-status
+#> 3            final http://hl7.org/fhir/observation-status
+#> 4          amended http://hl7.org/fhir/observation-status
+#> 5        corrected http://hl7.org/fhir/observation-status
+#> 6        cancelled http://hl7.org/fhir/observation-status
+#> 7 entered-in-error http://hl7.org/fhir/observation-status
+#> 8          unknown http://hl7.org/fhir/observation-status
 
 # All the rows with problems, instead of stopping at the first one
 fhir_mapping_check(data, mapping)
+#> [1] row     id      field   message
+#> <0 rows> (or 0-length row.names)
 
 # One row per resource, with the answer of the server
 result <- fhir_upload(con_fhir, fhir_from_table(data, mapping))
 result[!result$ok, ]
+#> [1] type     id       status   location ok       message
+#> <0 rows> (or 0-length row.names)
 ```
 
-### Encounters and diagnoses from SQL
+`fhir_from_sql_batches()` does the same in parts, for queries that do not fit in
+memory. It can write an NDJSON file or give each batch to a function:
+
+```r
+db <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+DBI::dbWriteTable(db, "people", data.frame(pid = sprintf("p%03d", 1:250)))
+totals <- fhir_from_sql_batches(
+  db, "SELECT pid FROM people ORDER BY pid", fhir_mapping("Patient", c(id = "pid")),
+  file = tempfile(fileext = ".ndjson"), batch_size = 100
+)
+unlist(totals)
+#>   batches resources
+#>         3       250
+DBI::dbDisconnect(db)
+```
+
+#### Encounters and diagnoses from SQL
 
 `Encounter` requires `status` and `class`. The base `Condition` snapshot
 requires `subject`; its invariants and profiles may require additional
@@ -1066,8 +1573,8 @@ NDJSON and reconstructs a linked diagnosis table:
 
 ```r
 source(system.file("examples", "encounters-conditions.R", package = "fhirviews"))
-#   id patient encounter status
-# 1 c1      p1        e1 active
+#>   id patient encounter status
+#> 1 c1      p1        e1 active
 ```
 
 Use one query row per encounter and one per diagnosis. Patients can be
@@ -1076,7 +1583,7 @@ unique IDs. Persist referenced resources first or use an appropriate
 transaction. Check base or project profiles with `fhir_validate()` before
 using the output with your server.
 
-### Immunizations from SQL
+#### Immunizations from SQL
 
 `Immunization` represents a recorded vaccination event. The mapper requires
 an ID unique per row, plus the R4 mandatory elements:
@@ -1130,6 +1637,12 @@ quantity and dose number as separate table columns:
 
 ```r
 source(system.file("examples", "immunizations-sql.R", package = "fhirviews"))
+#>   id patient encounter    status                      date    date_text dose number
+#> 1 i1      p1        e1 completed 2026-01-14T10:00:00-05:00         <NA>  0.5      1
+#> 2 i2      p1      <NA>  not-done                      <NA> Unknown date   NA     NA
+#>   number_text
+#> 1        <NA>
+#> 2     unknown
 ```
 
 The example declares `primarySource = TRUE` because both fictional records
@@ -1157,7 +1670,7 @@ canonical profile. Invariants and clinical terminology need this validation;
 for example, education entries must include documentType or reference under
 R4 invariant imm-1.
 
-### Specimens and diagnostic reports
+#### Specimens and diagnostic reports
 
 `Specimen` supports clinical and environmental samples. In base R4, `status`
 and `subject` are optional; when status is supplied its ValueSet is checked,
@@ -1185,7 +1698,14 @@ mapping <- fhir_mapping("DiagnosticReport", c(
 references = c("result[].reference" = "Observation", "specimen[].reference" = "Specimen"))
 resources <- fhir_from_table(reports, mapping)
 resources[[1]]$result
-# list(list(reference = "Observation/o1"), list(reference = "Observation/o2"))
+#> [[1]]
+#> [[1]]$reference
+#> [1] "Observation/o1"
+#>
+#>
+#> [[2]]
+#> [[2]]$reference
+#> [1] "Observation/o2"
 ```
 
 The map creates references; linked resources are constructed separately.
@@ -1206,6 +1726,9 @@ aggregations:
 source(system.file("examples", "laboratorio-r4.R", package = "fhirviews"))
 example <- laboratorio_r4()
 example$tablas$resultados  # two rows, one for each referenced Observation
+#>           id   paciente observacion
+#> 1 demo-lab-d demo-lab-p demo-lab-o1
+#> 2 demo-lab-d demo-lab-p demo-lab-o2
 fhir_write(example$recursos, tempfile(fileext = ".ndjson"))
 ```
 
@@ -1214,7 +1737,7 @@ and matching references and tables. It also requires rejection of invalid
 statuses, targets, required fields and `media` entries. Literals `5.00`,
 `72.00` and `13.50` retain their scale in output and boundary calculations.
 
-### Validation with the optional Rust component
+#### Validation with the optional Rust component
 
 `fhir_rust_component()` is available from **0.5.0.9002**. Prebuilt ZIPs are
 listed in the [HTTPS catalog](https://f-slg.github.io/fhirviews/componentes/rust/catalogo.json).
@@ -1308,44 +1831,7 @@ implements the optional interface and reference collections. Chunked DBI
 cursors, direct Arrow output and version adapters remain future work. The
 review compares documentation and code, without benchmarking against Helios.
 
-### Supported resources and next groups
-
-The reader and view engine already work with other FHIR resource types.
-Construction from SQL or tables supports **Patient, Observation, Encounter,
-Condition, Immunization, Specimen and DiagnosticReport**. Further resources are added in verified groups.
-
-| Status | Resources | Workflow |
-|---|---|---|
-| Supported | `Patient`, `Observation` | Patients and results with preserved decimal scale. |
-| Supported | `Encounter`, `Condition` | Patient → encounter → diagnosis, with references between them. |
-| Supported | `Immunization` | Patient → vaccination event, with an explicit vaccine, status and date. |
-| Supported from 0.5.0.9002 | `Specimen`, `DiagnosticReport` | Specimen → observations → report, with variable reference collections. |
-| Pending | `MedicationRequest`, `MedicationDispense` | Prescribing and dispensing, with explicit medication and dosage data. |
-| Pending, as needed | `Organization`, `Practitioner` | Institutions and professionals referenced by these resources. |
-
-This order prioritizes surveillance and can be adapted to the data source.
-The path, type, cardinality and choice-field engine already uses canonical
-**FHIR R4 4.0.1** snapshots. Adding a resource requires:
-
-1. Extending the explicit list in `data-raw/mapeo_r4.py`, retaining dependent
-   types, schema provenance, bindings and Reference targets.
-2. Reviewing which required bindings can be fully enumerated; external
-   terminology and project profiles need server validation.
-3. Testing required fields and choices. Immunization, for example, requires
-   status, vaccineCode, patient and one occurrence[x] variant.
-4. Designing object collections. Primitive lists and `[].reference` are
-   supported; other objects such as `dosageInstruction` need explicit
-   indices and rules relating their columns.
-5. Requiring valid and invalid cases and a reproducible SQL → FHIR →
-   base-profile $validate → persist and read → V8/DuckDB table round trip.
-   Add project profiles by canonical URL when available, and update examples
-   and documentation for each group.
-
-Pending resources remain unavailable to `fhir_mapping()`. References can point
-to valid R4 types already present on the server, such as Practitioner, even
-when this module does not yet construct them.
-
-## Public health views and terminologies
+### Public health views and terminologies
 
 The catalog includes eight views: patients, diagnoses, encounters,
 immunisations, medications, vital signs, allergies and notifiable diseases. You can inspect
@@ -1353,6 +1839,15 @@ them and adapt their constants:
 
 ```r
 view_catalog()[, c("name", "resource")]
+#>                    name           resource
+#> 1             allergies AllergyIntolerance
+#> 2            conditions          Condition
+#> 3            encounters          Encounter
+#> 4         immunizations       Immunization
+#> 5           medications  MedicationRequest
+#> 6 notifiable_conditions          Condition
+#> 7              patients            Patient
+#> 8           vital_signs        Observation
 
 dengue_file <- system.file(
   "extdata", "dengue_2025.ndjson.gz", package = "fhirviews"
@@ -1365,18 +1860,25 @@ With a terminology server, `tx_expand()` retrieves the codes of a ValueSet,
 `$validate-code`. `view_with_valueset()` embeds the expanded codes in the view
 so that running it later does not depend on the network.
 
-### R4 allergies and intolerances
+#### R4 allergies and intolerances
 
 The `allergies` view retains each manifestation within its reaction, with its
 severity and date. Categories remain list columns. A record without reactions
-retains one row; `criticidad` and `gravedad_reaccion` are separate fields and
+retains one row; `criticality` and `reaction_severity` are separate fields and
 are not filled or inferred from each other.
 
 ```r
 file <- system.file("extdata", "alergias_r4.ndjson", package = "fhirviews")
 allergies <- view_run(file, view_template("allergies"))
 allergies[, c("id", "patient", "clinical_status", "reaction_severity", "reaction_code")]
+#>   id patient clinical_status reaction_severity reaction_code
+#> 1 a1      p1          active            severe            M1
+#> 2 a1      p1          active            severe            M2
+#> 3 a1      p1          active              mild            M3
+#> 4 a2      p2            <NA>              <NA>          <NA>
+#> 5 a3      p3        inactive              <NA>          <NA>
 length(unique(allergies$id))  # 3 allergy records; the table contains 5 rows
+#> [1] 3
 ```
 
 Data are fictitious. Multiple manifestations may repeat `id`; count distinct
@@ -1384,12 +1886,19 @@ ids to count allergy records. Status codes are selected by canonical system.
 Substance or manifestation code, system and display come from the same first
 `Coding`. Inspect the definition with `view_json(view_template("allergies"))`.
 
-### Reproducible surveillance demo
+#### Reproducible surveillance demo
 
 To run a complete workflow with the bundled fictitious data:
 
 ```r
 source(system.file("examples", "surveillance.R", package = "fhirviews"))
+#>               metric value
+#>         input_events   755
+#>     confirmed_events   661
+#>      excluded_events    94
+#>             patients   755
+#>  cantons_with_events    65
+#> Output: /tmp/RtmpAWYsxx/fhirviews-surveillance-370c806d73242a
 ```
 
 The script prints the output folder and checks that the summaries match the
@@ -1413,7 +1922,1894 @@ To turn cases into territorial indicators, see the
 
 <img src="man/figures/README-tasas.png" width="90%" alt="Example analysis of rates by territory with fictitious FHIR data and population from pobecu" />
 
-## Validation and privacy
+## Function reference
+
+The package exports 122 functions: 61 with an English name and the same 61 with a
+Spanish name.
+
+### Spanish names
+
+The package was first published with Spanish names. They still work, with the same
+behaviour, so existing code does not have to change. Both sets of functions can be mixed.
+
+| English | Spanish |
+|---|---|
+| `view_create()`, `view_read()`, `view_run()` | `vista_crear()`, `vista_leer()`, `vista_ejecutar()` |
+| `view_run_batches()`, `view_run_duckdb()` | `vista_ejecutar_lotes()`, `vista_ejecutar_duckdb()` |
+| `view_catalog()`, `view_template("patients")` | `vista_catalogo()`, `vista_plantilla("pacientes")` |
+| `fhir_connect()`, `fhir_search()`, `fhir_read()` | `fhir_conectar()`, `fhir_buscar()`, `fhir_leer()` |
+| `fhir_export()`, `fhir_validate()` | `fhir_exportar()`, `fhir_validar()` |
+| `fhir_mapping()`, `fhir_from_sql()`, `fhir_write()` | `fhir_mapa()`, `fhir_desde_sql()`, `fhir_escribir()` |
+| `tx_expand()`, `tx_lookup()`, `tx_validate_code()` | `tx_expandir()`, `tx_buscar_codigo()`, `tx_validar_codigo()` |
+
+The help page `?spanish_names` lists all of them. The Spanish functions return Spanish
+column names and the English ones return English column names. Classes of objects and
+errors, such as `fhirviews_error_vista`, are the same in both.
+
+The **Since** column refers to the English name. The Spanish names exist since
+0.5.1, except for the functions marked 0.6.0.9000, which are new in both
+languages.
+
+### All the functions
+
+**Connect to a server**
+
+| Function | Spanish name | What it does | Since |
+|---|---|---|---|
+| [`fhir_connect()`](#fhir_connect) | `fhir_conectar()` | Creates the connection used by the other client functions. It becomes the active connection. | 0.6.0 |
+| [`fhir_available()`](#fhir_available) | `fhir_disponible()` | Checks whether a server responds, without an error. | 0.6.0 |
+| [`fhir_capabilities()`](#fhir_capabilities) | `fhir_capacidades()` | Summarizes the resources and operations that the server declares. | 0.6.0 |
+| [`fhir_active_connection()`](#fhir_active_connection) | `fhir_conexion_activa()` | Returns the last connection created. | 0.6.0 |
+| [`fhir_disconnect()`](#fhir_disconnect) | `fhir_desconectar()` | Removes the connection from the RStudio pane and stops using it as the active one. | 0.6.0 |
+| [`fhir_smart_configuration()`](#fhir_smart_configuration) | `fhir_smart_configuracion()` | Reads the SMART addresses of the authorization server. | 0.6.0 |
+| [`fhir_auth_client()`](#fhir_auth_client) | `fhir_auth_cliente()` | *Client credentials* authentication with a shared secret. | 0.6.0 |
+| [`fhir_auth_backend_service()`](#fhir_auth_backend_service) | `fhir_auth_backend()` | SMART Backend Services: the system identifies itself with a signed JWT. Requires `jose` and `openssl`. | 0.6.0 |
+| [`fhir_auth_interactive()`](#fhir_auth_interactive) | `fhir_auth_interactiva()` | Login of a person in the browser, with PKCE. Only in interactive sessions; requires `httpuv`. | 0.6.0 |
+
+**Search and read**
+
+| Function | Spanish name | What it does | Since |
+|---|---|---|---|
+| [`fhir_search()`](#fhir_search) | `fhir_buscar()` | Searches for resources and follows the `next` links until all the pages are collected. | 0.6.0 |
+| [`fhir_count()`](#fhir_count) | `fhir_contar()` | Counts the matches without downloading them. | 0.6.0.9000 |
+| [`fhir_read()`](#fhir_read) | `fhir_leer()` | Reads a resource, or an earlier version of it. | 0.6.0 |
+| [`fhir_get_everything()`](#fhir_get_everything) | `fhir_everything()` | Requests `$everything`: all the data of a patient. | 0.6.0 |
+| [`fhir_history()`](#fhir_history) | `fhir_historial()` | Lists the versions of a resource, a type or the whole server. | 0.6.0.9000 |
+| [`fhir_view()`](#fhir_view) | `fhir_vista()` | Searches for the resources of a view and runs it, in one step. | 0.6.0 |
+| [`fhir_send_request()`](#fhir_send_request) | `fhir_peticion()` | Sends any request, for what the other functions do not cover. | 0.6.0 |
+| [`fhir_run_text()`](#fhir_run_text) | `fhir_ejecutar_texto()` | Runs a request written as text, in the style of `.http` files. | 0.6.0 |
+
+**Write to a server**
+
+| Function | Spanish name | What it does | Since |
+|---|---|---|---|
+| [`fhir_create()`](#fhir_create) | `fhir_crear()` | Creates a resource (`POST`). The server assigns the `id`. | 0.6.0 |
+| [`fhir_update()`](#fhir_update) | `fhir_actualizar()` | Replaces a complete resource (`PUT`). | 0.6.0 |
+| [`fhir_patch()`](#fhir_patch) | `fhir_parchar()` | Changes only part of the resource (JSON Patch). | 0.6.0.9000 |
+| [`fhir_delete()`](#fhir_delete) | `fhir_borrar()` | Deletes a resource. | 0.6.0 |
+| [`fhir_validate()`](#fhir_validate) | `fhir_validar()` | Asks the server to validate a resource (`$validate`). | 0.6.0 |
+| [`fhir_bundle()`](#fhir_bundle) | `fhir_crear_bundle()` | Groups resources in a Bundle, with their original decimals. | 0.6.0.9000 |
+| [`fhir_upload()`](#fhir_upload) | `fhir_subir()` | Uploads many resources in groups. Referenced resources go first. | 0.6.0.9000 |
+
+**Export a population (Bulk Data)**
+
+| Function | Spanish name | What it does | Since |
+|---|---|---|---|
+| [`fhir_export()`](#fhir_export) | `fhir_exportar()` | Requests `$export` and downloads the NDJSON files. | 0.6.0 |
+| [`fhir_export_status()`](#fhir_export_status) | `fhir_exportar_estado()` | Checks the job and downloads what is ready. | 0.6.0 |
+| [`fhir_export_cancel()`](#fhir_export_cancel) | `fhir_exportar_cancelar()` | Cancels the job on the server. | 0.6.0 |
+
+**Read and save resources**
+
+| Function | Spanish name | What it does | Since |
+|---|---|---|---|
+| [`fhir_resources()`](#fhir_resources) | `fhir_recursos()` | Gathers resources from almost any usual form. | 0.6.0 |
+| [`fhir_resources_strict()`](#fhir_resources_strict) | `fhir_recursos_estrictos()` | Reads JSON and refuses what is ambiguous: repeated names, NUL, text that is not UTF-8. | 0.6.0.9000 |
+| [`fhir_table()`](#fhir_table) | `fhir_tabla()` | Quick table for a first look, without defining a view. | 0.6.0 |
+| [`fhir_write()`](#fhir_write) | `fhir_escribir()` | Saves resources as NDJSON or JSON and keeps the source decimals. | 0.6.0 |
+
+**Define views**
+
+| Function | Spanish name | What it does | Since |
+|---|---|---|---|
+| [`view_create()`](#view_create) | `vista_crear()` | Creates a simple view without writing JSON. | 0.6.0 |
+| [`view_read()`](#view_read) | `vista_leer()` | Reads and validates a `ViewDefinition` from a file, a text or a list. | 0.6.0 |
+| [`view_validate()`](#view_validate) | `vista_validar()` | Checks the structure and the expressions. Reports all the problems together. | 0.6.0 |
+| [`view_json()`](#view_json) | `vista_json()` | Converts the view to JSON to save it or share it. | 0.6.0 |
+| [`view_catalog()`](#view_catalog) | `vista_catalogo()` | Lists the eight views included. | 0.6.0 |
+| [`view_template()`](#view_template) | `vista_plantilla()` | Returns a view of the catalog and lets you change its constants. | 0.6.0 |
+| [`view_with_valueset()`](#view_with_valueset) | `vista_con_valueset()` | Adds to a view the filter by the codes of a `ValueSet`. | 0.6.0 |
+
+**Run views**
+
+| Function | Spanish name | What it does | Since |
+|---|---|---|---|
+| [`view_run()`](#view_run) | `vista_ejecutar()` | Applies a view to the resources with the V8 engine. It is the main function. | 0.6.0 |
+| [`view_run_batches()`](#view_run_batches) | `vista_ejecutar_lotes()` | Reads NDJSON in batches and gives each table to your function. | 0.6.0 |
+| [`view_run_duckdb()`](#view_run_duckdb) | `vista_ejecutar_duckdb()` | Translates the view to SQL and runs it in DuckDB on the files. **Experimental.** | 0.6.0 |
+| [`view_duckdb()`](#view_duckdb) | `vista_duckdb()` | Runs several views with V8 and stores each one as a table, in one transaction. | 0.6.0 |
+| [`view_sql()`](#view_sql) | `vista_sql()` | Returns the DuckDB SQL of a view, without running it. **Experimental.** | 0.6.0 |
+| [`view_fhirpath()`](#view_fhirpath) | `vista_fhirpath()` | Evaluates a FHIRPath expression. Use it to try one before adding it to a view. | 0.6.0 |
+
+**Build resources from tables or SQL**
+
+| Function | Spanish name | What it does | Since |
+|---|---|---|---|
+| [`fhir_mapping()`](#fhir_mapping) | `fhir_mapa()` | States which FHIR field each column goes to. | 0.6.0 |
+| [`fhir_mapping_resources()`](#fhir_mapping_resources) | `fhir_mapa_recursos()` | Lists the 143 types that can be built and how much each has been tested. | 0.6.0.9000 |
+| [`fhir_mapping_fields()`](#fhir_mapping_fields) | `fhir_mapa_campos()` | Lists the possible targets of a resource. | 0.6.0.9000 |
+| [`fhir_mapping_codes()`](#fhir_mapping_codes) | `fhir_mapa_codigos()` | Lists the codes accepted by a field with a required value set. | 0.6.0.9000 |
+| [`fhir_mapping_check()`](#fhir_mapping_check) | `fhir_mapa_revisar()` | Reviews the whole table and returns the rows with problems. | 0.6.0.9000 |
+| [`fhir_from_table()`](#fhir_from_table) | `fhir_desde_tabla()` | Builds one resource per row of a `data.frame`. | 0.6.0 |
+| [`fhir_from_sql()`](#fhir_from_sql) | `fhir_desde_sql()` | Runs a query through DBI and builds one resource per row. | 0.6.0 |
+| [`fhir_from_sql_batches()`](#fhir_from_sql_batches) | `fhir_desde_sql_lotes()` | Does the same in batches, without holding all the resources in memory. | 0.6.0.9000 |
+| [`fhir_rust_component()`](#fhir_rust_component) | `fhir_componente_rust()` | Selects the external structural validator in Rust. It is optional. | 0.6.0 |
+
+**Terminology**
+
+| Function | Spanish name | What it does | Since |
+|---|---|---|---|
+| [`tx_expand()`](#tx_expand) | `tx_expandir()` | Requests the list of codes of a `ValueSet` (`$expand`). | 0.6.0 |
+| [`tx_lookup()`](#tx_lookup) | `tx_buscar_codigo()` | Looks up the name and properties of a code (`$lookup`). | 0.6.0 |
+| [`tx_validate_code()`](#tx_validate_code) | `tx_validar_codigo()` | Asks whether each code belongs to a `ValueSet` (`$validate-code`). | 0.6.0 |
+
+**Engine, conformance and RStudio**
+
+| Function | Spanish name | What it does | Since |
+|---|---|---|---|
+| [`view_conformance()`](#view_conformance) | `vista_conformidad()` | Runs the official SQL on FHIR test suite. | 0.6.0 |
+| [`fhirviews_engine()`](#fhirviews_engine) | `fhirviews_motor()` | Tells which FHIRPath engine is used and its versions. | 0.6.0 |
+| [`fhirviews_fhirpath_version()`](#fhirviews_fhirpath_version) | `fhirviews_version_fhirpath()` | Version of the bundled fhirpath.js, without starting V8. | 0.6.0 |
+| [`addin_request()`](#addin_request) | `addin_peticion()` | RStudio addin: runs the selected request. There is no need to call it from code. | 0.6.0 |
+| [`addin_view()`](#addin_view) | `addin_vista()` | RStudio addin: runs the selected `ViewDefinition` on the active server. It downloads at most five pages. | 0.6.0 |
+
+In the examples below, `con` is the connection to the simulated server of
+[walkthrough 3](#walkthrough-3-query-a-server). The output was produced by running
+each block with 0.6.0.9000.
+
+### Connect to a server
+
+#### `fhir_connect()`
+
+Creates the connection used by the other client functions. It becomes the active connection.
+
+**In Spanish:** `fhir_conectar()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `url` | Base URL of the FHIR server, for example `"http://localhost:8080/fhir"`. | required |
+| `token` | OAuth2 *bearer* token. It is not printed and only goes to the server itself. Not to be combined with `auth`. | `NULL` |
+| `headers` | Named list of additional HTTP headers. | `list()` |
+| `timeout` | Maximum number of seconds to wait for each request. | `60` |
+| `verify` | If `TRUE`, reads `/metadata` to check that the server responds and to record its version. | `TRUE` |
+| `pane` | If `TRUE` and you use RStudio, registers the connection in the *Connections* pane. | `TRUE` |
+| `auth` | Authentication created with one of the `fhir_auth_*()` functions. | `NULL` |
+
+**Returns:** Object of class `fhir_conexion`.
+
+```r
+con <- fhir_connect("http://localhost:8099/fhir")
+con
+#> <fhir_connection> http://localhost:8099/fhir
+#>   Server:         Servidor simulado 1
+#>   FHIR version:   4.0.1
+```
+
+#### `fhir_available()`
+
+Checks whether a server responds, without an error.
+
+**In Spanish:** `fhir_disponible()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `url` | Base URL of the FHIR server, for example `"http://localhost:8080/fhir"`. | required |
+| `timeout` | Maximum number of seconds to wait. | `5` |
+
+**Returns:** `TRUE` or `FALSE`.
+
+```r
+fhir_available("http://localhost:9/fhir", timeout = 1)
+#> [1] FALSE
+```
+
+#### `fhir_capabilities()`
+
+Summarizes the resources and operations that the server declares.
+
+**In Spanish:** `fhir_capacidades()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+
+**Returns:** `data.frame` with `resource`, `interactions` and `search_params`.
+
+```r
+fhir_capabilities(con)[, c("resource", "search_params")]
+#>       resource  search_params
+#> 1      Patient gender, family
+#> 2  Observation  patient, code
+#> 3 Immunization        patient
+```
+
+#### `fhir_active_connection()`
+
+Returns the last connection created.
+
+**In Spanish:** `fhir_conexion_activa()` · **Since:** 0.6.0
+
+It has no arguments.
+
+**Returns:** Connection, or an error if there is none.
+
+```r
+fhir_active_connection()
+#> <fhir_connection> http://localhost:8099/fhir
+#>   Server:         Servidor simulado 1
+#>   FHIR version:   4.0.1
+```
+
+#### `fhir_disconnect()`
+
+Removes the connection from the RStudio pane and stops using it as the active one.
+
+**In Spanish:** `fhir_desconectar()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+
+**Returns:** `TRUE`, invisibly.
+
+```r
+other <- fhir_connect("http://localhost:8099/fhir")
+fhir_disconnect(other)
+```
+
+#### `fhir_smart_configuration()`
+
+Reads the SMART addresses of the authorization server.
+
+**In Spanish:** `fhir_smart_configuracion()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `url` | Base URL of the FHIR server, for example `"http://localhost:8080/fhir"`. | required |
+| `timeout` | Maximum number of seconds to wait for each request. | `30` |
+
+**Returns:** List with `token_endpoint`, `authorization_endpoint`, `source` and `configuration`.
+
+```r
+fhir_smart_configuration("http://localhost:8099/fhir")$token_endpoint
+#> [1] "http://localhost:8099/token"
+```
+
+#### `fhir_auth_client()`
+
+*Client credentials* authentication with a shared secret.
+
+**In Spanish:** `fhir_auth_cliente()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `id` | Registered client identifier (`client_id`). | required |
+| `secret` | Client secret. Read it from an environment variable with `Sys.getenv()`. | required |
+| `scopes` | SMART scopes, for example `"system/*.rs"`. | `"system/*.read"` |
+| `token_url` | URL of the token endpoint. With `NULL` it is discovered on the server. | `NULL` |
+| `secret_in` | `"header"` or `"body"`: where the secret travels. With `NULL` it depends on the server. | `NULL` |
+
+**Returns:** `fhir_auth` object for the `auth` argument.
+
+```r
+fhir_auth_client("my-app", Sys.getenv("FHIR_SECRET", "example-secret"))
+#> <fhir_auth> SMART client credentials (secret)
+#>   Client:   my-app
+#>   Scopes:   system/*.read
+#>   Secret:   (hidden)
+```
+
+#### `fhir_auth_backend_service()`
+
+SMART Backend Services: the system identifies itself with a signed JWT. Requires `jose` and `openssl`.
+
+**In Spanish:** `fhir_auth_backend()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `id` | Registered client identifier (`client_id`). | required |
+| `private_key` | RSA (2048 bits or more) or EC P-384 private key: PEM path, PEM text or an openssl `key` object. | required |
+| `scopes` | SMART scopes, for example `"system/*.rs"`. | `"system/*.read"` |
+| `kid` | Key identifier written in the JWT. | `NULL` |
+| `password` | Password of the private key, if it is encrypted. | `NULL` |
+| `token_url` | URL of the token endpoint. With `NULL` it is discovered on the server. | `NULL` |
+
+**Returns:** `fhir_auth` object.
+
+```r
+key <- openssl::rsa_keygen(2048)
+fhir_auth_backend_service("dashboard", key, scopes = "system/*.rs", kid = "key-2026")
+#> <fhir_auth> SMART Backend Services (JWT)
+#>   Client:   dashboard
+#>   Scopes:   system/*.rs
+#>   Key:      (hidden, signs with RS384)
+```
+
+#### `fhir_auth_interactive()`
+
+Login of a person in the browser, with PKCE. Only in interactive sessions; requires `httpuv`.
+
+**In Spanish:** `fhir_auth_interactiva()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `id` | Registered client identifier (`client_id`). | required |
+| `scopes` | SMART scopes, for example `"system/*.rs"`. | `c("openid", "fhirUser", "launch/patient", "patient/*.read")` |
+| `secret` | Client secret. Read it from an environment variable with `Sys.getenv()`. | `NULL` |
+| `authorize_url` | Authorization URL. With `NULL` it is discovered. | `NULL` |
+| `token_url` | URL of the token endpoint. With `NULL` it is discovered on the server. | `NULL` |
+| `redirect_uri` | Redirect address registered for the client. | `"http://localhost:1410/"` |
+| `cache_disk` | If `TRUE`, stores the token on disk, encrypted by httr2. | `FALSE` |
+
+**Returns:** `fhir_auth` object.
+
+```r
+fhir_auth_interactive("my-app")
+#> <fhir_auth> SMART authorization code + PKCE (standalone)
+#>   Client:   my-app
+#>   Scopes:   openid fhirUser launch/patient patient/*.read
+```
+
+### Search and read
+
+#### `fhir_search()`
+
+Searches for resources and follows the `next` links until all the pages are collected.
+
+**In Spanish:** `fhir_buscar()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `resource` | Resource type (`"Patient"`), reference (`"Patient/123"`) or, where stated, the resource itself. | required |
+| `...` | Named FHIR search parameters: `gender = "female"`, `` `_count` = 100 ``. A vector repeats the parameter (AND); commas inside the text mean OR. | none |
+| `params` | Named list of additional parameters. Useful for names such as `"subject:Patient"`. | `list()` |
+| `max_pages` | Maximum number of pages to download. | `Inf` |
+| `progress` | If `TRUE`, shows progress. | `interactive()` |
+
+**Returns:** `fhir_recursos` resources; the `total` attribute holds the total of the server.
+
+```r
+fhir_search(con, "Patient", gender = "female", progress = FALSE)
+#> <fhir_resources> 2 resources
+#>   Patient: 2
+```
+
+#### `fhir_count()`
+
+Counts the matches without downloading them.
+
+**In Spanish:** `fhir_contar()` · **Since:** 0.6.0.9000
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `resource` | Resource type (`"Patient"`), reference (`"Patient/123"`) or, where stated, the resource itself. | required |
+| `...` | Named FHIR search parameters: `gender = "female"`, `` `_count` = 100 ``. A vector repeats the parameter (AND); commas inside the text mean OR. | none |
+| `params` | Named list of additional parameters. Useful for names such as `"subject:Patient"`. | `list()` |
+
+**Returns:** A number.
+
+```r
+fhir_count(con, "Observation", patient = "a1")
+#> [1] 2
+```
+
+#### `fhir_read()`
+
+Reads a resource, or an earlier version of it.
+
+**In Spanish:** `fhir_leer()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `resource` | Resource type (`"Patient"`), reference (`"Patient/123"`) or, where stated, the resource itself. | required |
+| `id` | Id of the resource. Not needed if `resource` is already a reference. | `NULL` |
+| `version` | Version of the history to read. | `NULL` |
+| `as_resources` | With `TRUE` returns `fhir_resources()` and keeps the original decimals; with `FALSE`, an R list. | `FALSE` |
+
+**Returns:** R list, or `fhir_recursos` with `as_resources = TRUE`.
+
+```r
+fhir_read(con, "Patient/a2")$birthDate
+#> [1] "1985-03-12"
+```
+
+#### `fhir_get_everything()`
+
+Requests `$everything`: all the data of a patient.
+
+**In Spanish:** `fhir_everything()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `resource` | Resource type (`"Patient"`), reference (`"Patient/123"`) or, where stated, the resource itself. | `"Patient"` |
+| `id` | Id of the resource. | required |
+| `params` | Named list of additional parameters. Useful for names such as `"subject:Patient"`. | `list()` |
+| `max_pages` | Maximum number of pages to download. | `Inf` |
+| `progress` | If `TRUE`, shows progress. | `interactive()` |
+
+**Returns:** `fhir_recursos` resources.
+
+```r
+fhir_get_everything(con, "Patient", "a1", progress = FALSE)
+#> <fhir_resources> 3 resources
+#>   Observation: 2
+#>   Patient: 1
+```
+
+#### `fhir_history()`
+
+Lists the versions of a resource, a type or the whole server.
+
+**In Spanish:** `fhir_historial()` · **Since:** 0.6.0.9000
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `resource` | Type, reference or resource. With `NULL`, the whole server. | `NULL` |
+| `id` | Id of the resource. Not needed if `resource` is already a reference. | `NULL` |
+| `since` | Only what changed since that moment: `Date`, `POSIXct` or `instant` text. | `NULL` |
+| `params` | Named list of additional parameters. Useful for names such as `"subject:Patient"`. | `list()` |
+| `max_pages` | Maximum number of pages to download. | `Inf` |
+| `progress` | If `TRUE`, shows progress. | `interactive()` |
+
+**Returns:** `data.frame` with `type`, `id`, `version`, `updated`, `method`, `status`, `deleted` and `resource`.
+
+```r
+fhir_history(con, "Patient/a2", progress = FALSE)$version
+#> [1] "1"
+```
+
+#### `fhir_view()`
+
+Searches for the resources of a view and runs it, in one step.
+
+**In Spanish:** `fhir_vista()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `view` | `ViewDefinition` in any form accepted by `view_read()`. | required |
+| `...` | Named FHIR search parameters: `gender = "female"`, `` `_count` = 100 ``. A vector repeats the parameter (AND); commas inside the text mean OR. | none |
+| `params` | Named list of additional parameters. Useful for names such as `"subject:Patient"`. | `list()` |
+| `max_pages` | Maximum number of pages to download. | `Inf` |
+| `progress` | If `TRUE`, shows progress. | `interactive()` |
+
+**Returns:** `data.frame`, like `view_run()`.
+
+```r
+fhir_view(con, view_create("Patient", c(sex = "gender")), progress = FALSE)
+#>   id    sex
+#> 1 a1 female
+#> 2 a2   male
+#> 3 a3 female
+```
+
+#### `fhir_send_request()`
+
+Sends any request, for what the other functions do not cover.
+
+**In Spanish:** `fhir_peticion()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `method` | HTTP method: `"GET"`, `"POST"`, `"PUT"`, `"PATCH"` or `"DELETE"`. | `"GET"` |
+| `path` | Path relative to the base, or full URL. | `""` |
+| `body` | Body: R list, JSON text or path to a JSON file. | `NULL` |
+| `params` | Named list of additional parameters. Useful for names such as `"subject:Patient"`. | `list()` |
+| `headers` | Named list of additional HTTP headers. | `list()` |
+
+**Returns:** `fhir_respuesta` list with the attributes `status` and `headers`.
+
+```r
+fhir_send_request(con, "GET", "Patient/a2")$gender
+#> [1] "male"
+```
+
+#### `fhir_run_text()`
+
+Runs a request written as text, in the style of `.http` files.
+
+**In Spanish:** `fhir_ejecutar_texto()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `text` | Request as text: method and path, optional headers, blank line and body. | required |
+| `con` | Connection. By default, the active one. | `fhir_active_connection()` |
+
+**Returns:** The response, as in `fhir_send_request()`.
+
+```r
+fhir_run_text("GET Patient/a3", con)$gender
+#> [1] "female"
+```
+
+### Write to a server
+
+#### `fhir_create()`
+
+Creates a resource (`POST`). The server assigns the `id`.
+
+**In Spanish:** `fhir_crear()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `resource` | Resource as an R list, JSON text or file. A `transaction` or `batch` Bundle goes to the base. | required |
+| `if_none_exist` | Search to create it only if nothing matches: list or text. Since 0.6.0.9000. | `NULL` |
+
+**Returns:** The stored resource, or the response Bundle.
+
+```r
+new <- fhir_create(con, list(resourceType = "Patient", gender = "male"))
+new$meta$versionId
+#> [1] "1"
+```
+
+#### `fhir_update()`
+
+Replaces a complete resource (`PUT`).
+
+**In Spanish:** `fhir_actualizar()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `resource` | Complete resource, with its `id`. | required |
+| `version` | Version expected on the server (`If-Match`). `TRUE` uses the `meta.versionId` of the resource. With `NULL` it is not checked. Since 0.6.0.9000. | `NULL` |
+
+**Returns:** The stored resource.
+
+```r
+new$gender <- "other"
+new <- fhir_update(con, new, version = TRUE)
+new$meta$versionId
+#> [1] "2"
+```
+
+#### `fhir_patch()`
+
+Changes only part of the resource (JSON Patch).
+
+**In Spanish:** `fhir_parchar()` · **Since:** 0.6.0.9000
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `resource` | Resource type (`"Patient"`), reference (`"Patient/123"`) or, where stated, the resource itself. | required |
+| `id` | Id of the resource. Not needed if `resource` is already a reference. | `NULL` |
+| `patch` | List of JSON Patch operations (`op`, `path`, `value`, `from`) or JSON text. | required |
+| `version` | Version expected on the server (`If-Match`). `TRUE` uses the `meta.versionId` of the resource. With `NULL` it is not checked. Since 0.6.0.9000. | `NULL` |
+
+**Returns:** The resource after the change.
+
+```r
+fhir_patch(con, new, patch = list(
+  list(op = "replace", path = "/gender", value = "male")
+))$gender
+#> [1] "male"
+```
+
+#### `fhir_delete()`
+
+Deletes a resource.
+
+**In Spanish:** `fhir_borrar()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `resource` | Resource type (`"Patient"`), reference (`"Patient/123"`) or, where stated, the resource itself. | required |
+| `id` | Id of the resource. Not needed if `resource` is already a reference. | `NULL` |
+
+**Returns:** `TRUE`, invisibly.
+
+```r
+fhir_delete(con, new)
+```
+
+#### `fhir_validate()`
+
+Asks the server to validate a resource (`$validate`).
+
+**In Spanish:** `fhir_validar()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `resource` | Resource as an R list, JSON text or file. | required |
+| `profile` | Canonical URL of the profile to validate against. | `NULL` |
+
+**Returns:** `data.frame` of issues; the `valid` attribute is `TRUE`, `FALSE` or `NA`.
+
+```r
+fhir_validate(con, list(resourceType = "Patient", gender = "F"))
+#> Not valid: 1 error and 0 warnings.
+#>   severity code         location message
+#> 1 error    code-invalid <NA>     Unknown code 'F' for administrative-gender
+```
+
+#### `fhir_bundle()`
+
+Groups resources in a Bundle, with their original decimals.
+
+**In Spanish:** `fhir_crear_bundle()` · **Since:** 0.6.0.9000
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `resources` | Resources in any form accepted by `fhir_resources()`: lists, Bundle, JSON text or file paths. | required |
+| `type` | Type of Bundle: all or nothing (`transaction`), one by one (`batch`) or just grouping (`collection`). | `c("transaction", "batch", "collection")` |
+| `method` | `PUT` keeps each `id`; `POST` lets the server assign them. | `c("PUT", "POST")` |
+
+**Returns:** `fhir_recursos` with a single resource, the Bundle.
+
+```r
+b <- fhir_bundle(list(resourceType = "Patient", id = "p1"))
+b[[1]]$entry[[1]]$request
+#> $method
+#> [1] "PUT"
+#>
+#> $url
+#> [1] "Patient/p1"
+```
+
+#### `fhir_upload()`
+
+Uploads many resources in groups. Referenced resources go first.
+
+**In Spanish:** `fhir_subir()` · **Since:** 0.6.0.9000
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `resources` | Resources in any form accepted by `fhir_resources()`: lists, Bundle, JSON text or file paths. | required |
+| `batch_size` | Maximum number of resources per request. | `100L` |
+| `type` | `batch` saves each resource on its own; `transaction`, all or none in each request. | `c("batch", "transaction")` |
+| `method` | `PUT` keeps each `id`; `POST` lets the server assign them. | `c("PUT", "POST")` |
+| `progress` | If `TRUE`, shows progress. | `interactive()` |
+
+**Returns:** `data.frame` with `type`, `id`, `status`, `location`, `ok` and `message`.
+
+```r
+fhir_upload(con, list(resourceType = "Patient", id = "p1"), progress = FALSE)
+#>      type id status              location   ok message
+#> 1 Patient p1    201 Patient/p1/_history/1 TRUE    <NA>
+```
+
+### Export a population (Bulk Data)
+
+#### `fhir_export()`
+
+Requests `$export` and downloads the NDJSON files.
+
+**In Spanish:** `fhir_exportar()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `level` | What to export: the whole server, all the patients or a group. | `c("system", "patient", "group")` |
+| `group` | Id of the `Group` resource. | `NULL` |
+| `types` | Resource types to export. With `NULL`, all of them. | `NULL` |
+| `since` | Only what changed since that moment: `Date`, `POSIXct` or `instant` text. | `NULL` |
+| `type_filters` | Search filters by type (`_typeFilter`). | `NULL` |
+| `dir` | Folder where the NDJSON files are saved. | `tempfile("fhir_export_")` |
+| `wait` | If `TRUE`, waits until it finishes and downloads. | `TRUE` |
+| `interval` | Seconds between checks. With `NULL`, `Retry-After` is used. | `NULL` |
+| `max_wait` | Maximum number of seconds to wait. | `3600` |
+| `progress` | If `TRUE`, shows progress. | `interactive()` |
+
+**Returns:** `fhir_export` object with `status`, `files`, `errors`, `manifest` and `dir`.
+
+```r
+job <- fhir_export(con, "patient", wait = FALSE)
+job$status
+#> [1] "in_progress"
+```
+
+#### `fhir_export_status()`
+
+Checks the job and downloads what is ready.
+
+**In Spanish:** `fhir_exportar_estado()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `x` | Export returned by `fhir_export()`. | required |
+| `wait` | If `TRUE`, waits until it finishes and downloads. | `FALSE` |
+| `download` | If `TRUE`, downloads the files when they are ready. | `TRUE` |
+| `interval` | Seconds between checks. With `NULL`, `Retry-After` is used. | `NULL` |
+| `max_wait` | Maximum number of seconds to wait. | `3600` |
+| `progress` | If `TRUE`, shows progress. | `interactive()` |
+
+**Returns:** The updated export. Store it again.
+
+```r
+job <- fhir_export_status(job, wait = TRUE, progress = FALSE)
+names(job$files)
+#> [1] "Patient"     "Observation"
+```
+
+#### `fhir_export_cancel()`
+
+Cancels the job on the server.
+
+**In Spanish:** `fhir_exportar_cancelar()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `x` | Export returned by `fhir_export()`. | required |
+
+**Returns:** The export, with cancelled status, invisibly.
+
+```r
+another <- fhir_export(con, wait = FALSE)
+fhir_export_cancel(another)$status
+#> [1] "cancelled"
+```
+
+### Read and save resources
+
+#### `fhir_resources()`
+
+Gathers resources from almost any usual form.
+
+**In Spanish:** `fhir_recursos()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `x` | Resource, Bundle, list, JSON or NDJSON text, or `.json`, `.ndjson` and `.ndjson.gz` paths. | required |
+
+**Returns:** List of class `fhir_recursos`.
+
+```r
+fhir_resources('{"resourceType":"Patient","id":"p1"}')
+#> <fhir_resources> 1 resource
+#>   Patient: 1
+```
+
+#### `fhir_resources_strict()`
+
+Reads JSON and refuses what is ambiguous: repeated names, NUL, text that is not UTF-8.
+
+**In Spanish:** `fhir_recursos_estrictos()` · **Since:** 0.6.0.9000
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `x` | UTF-8 text, bytes or local paths, depending on `source`. | required |
+| `source` | `"text"` or `"file"`. Files are only opened if you ask for it. | `c("text", "file")` |
+| `max_bytes` | Total byte limit. At most 64 MiB. | `16777216L` |
+| `max_depth` | Nesting limit. At most 128. | `64L` |
+
+**Returns:** `fhir_recursos`. Errors have the class `fhirviews_error_json_strict`.
+
+```r
+fhir_resources_strict('{"resourceType":"Patient","id":"p1"}')
+#> <fhir_resources> 1 resource
+#>   Patient: 1
+```
+
+#### `fhir_table()`
+
+Quick table for a first look, without defining a view.
+
+**In Spanish:** `fhir_tabla()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `resources` | Resources in any form accepted by `fhir_resources()`: lists, Bundle, JSON text or file paths. | required |
+| `type` | Keeps only that resource type. | `NULL` |
+| `max_chars` | Maximum length of the text in each complex cell. | `200L` |
+
+**Returns:** `data.frame` with one column per first-level element.
+
+```r
+fhir_table(list(resourceType = "Patient", id = "p1", gender = "male"))
+#>   resourceType id gender
+#> 1      Patient p1   male
+```
+
+#### `fhir_write()`
+
+Saves resources as NDJSON or JSON and keeps the source decimals.
+
+**In Spanish:** `fhir_escribir()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `resources` | Resources in any form accepted by `fhir_resources()`: lists, Bundle, JSON text or file paths. | required |
+| `file` | Output path. Its content is replaced. | required |
+| `format` | `ndjson`, one resource per line, or `json`, an array. | `c("ndjson", "json")` |
+
+**Returns:** The path, invisibly.
+
+```r
+path <- fhir_write(list(resourceType = "Patient", id = "p1"), tempfile(fileext = ".ndjson"))
+readLines(path)
+#> [1] "{\"resourceType\":\"Patient\",\"id\":\"p1\"}"
+```
+
+### Define views
+
+#### `view_create()`
+
+Creates a simple view without writing JSON.
+
+**In Spanish:** `vista_crear()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `resource` | FHIR resource type, for example `"Patient"`. | required |
+| `columns` | Named vector: each name is a column and each value a FHIRPath expression. | required |
+| `for_each` | Expression that returns a collection: there is one row per element. | `NULL` |
+| `keep_empty` | With `for_each`, keeps one row with `NA` if there are no elements. | `FALSE` |
+| `resource_columns` | Columns evaluated on the resource and not on each element. | `c(id = "getResourceKey()")` |
+| `where` | FHIRPath conditions. Resources that meet all of them are kept. | `NULL` |
+| `constants` | Named list of constants, used as `%name`. | `NULL` |
+| `name` | Name of the view. | `NULL` |
+
+**Returns:** View of class `fhir_vista`.
+
+```r
+view <- view_create("Patient", c(sex = "gender"))
+view
+#> <ViewDefinition>
+#>   Resource: Patient
+#>   Columns (2): id, sex
+```
+
+#### `view_read()`
+
+Reads and validates a `ViewDefinition` from a file, a text or a list.
+
+**In Spanish:** `vista_leer()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `x` | JSON text, path to a `.json` file or R list. | required |
+| `validate` | If `TRUE`, validates the view before using it. | `TRUE` |
+
+**Returns:** View of class `fhir_vista`.
+
+```r
+view_read('{"resource":"Patient","select":[{"column":[{"name":"id","path":"id"}]}]}')
+#> <ViewDefinition>
+#>   Resource: Patient
+#>   Columns (1): id
+```
+
+#### `view_validate()`
+
+Checks the structure and the expressions. Reports all the problems together.
+
+**In Spanish:** `vista_validar()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `view` | `ViewDefinition` in any form accepted by `view_read()`. | required |
+
+**Returns:** The view, invisibly, or a `fhirviews_error_vista` error.
+
+```r
+view_validate(view)
+```
+
+#### `view_json()`
+
+Converts the view to JSON to save it or share it.
+
+**In Spanish:** `vista_json()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `view` | `ViewDefinition` in any form accepted by `view_read()`. | required |
+| `pretty` | If `TRUE`, the JSON is indented. | `TRUE` |
+
+**Returns:** JSON text.
+
+```r
+view_json(view, pretty = FALSE)
+#> {"resourceType":"ViewDefinition","status":"active","resource":"Patient","select":[{"column":[{"name":"id","path":"getResourceKey()"},{"name":"sex","path":"gender"}]}]}
+```
+
+#### `view_catalog()`
+
+Lists the eight views included.
+
+**In Spanish:** `vista_catalogo()` · **Since:** 0.6.0
+
+It has no arguments.
+
+**Returns:** `data.frame` with `name`, `resource`, `title` and `description`.
+
+```r
+view_catalog()[, c("name", "resource")]
+#>                    name           resource
+#> 1             allergies AllergyIntolerance
+#> 2            conditions          Condition
+#> 3            encounters          Encounter
+#> 4         immunizations       Immunization
+#> 5           medications  MedicationRequest
+#> 6 notifiable_conditions          Condition
+#> 7              patients            Patient
+#> 8           vital_signs        Observation
+```
+
+#### `view_template()`
+
+Returns a view of the catalog and lets you change its constants.
+
+**In Spanish:** `vista_plantilla()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `name` | Name of the view in `view_catalog()`. | required |
+| `constants` | List with new values for constants that the view already has. | `NULL` |
+
+**Returns:** View of class `fhir_vista`.
+
+```r
+view_template("notifiable_conditions", constants = list(codes = "A90,A91"))
+#> <ViewDefinition> notifiable_conditions
+#>   Resource: Condition
+#>   Columns (9): id, patient, icd10, category, description, onset_date, recorded_date, verification_status, icd10_source
+#>   Conditions: code.coding.where(system = %icd10_system and %codes.contains(code.substring(0, 3))).exists() or code.coding.where((',' & %icd10_national_systems & ',').contains(',' & system & ',') and %codes.contains(code.substring(0, 3))).exists()
+```
+
+#### `view_with_valueset()`
+
+Adds to a view the filter by the codes of a `ValueSet`.
+
+**In Spanish:** `vista_con_valueset()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `view` | `ViewDefinition` in any form accepted by `view_read()`. | required |
+| `expansion` | `data.frame` with `system` and `code`, like that of `tx_expand()`. | required |
+| `path` | FHIRPath expression that leads to the `Coding` to compare. | `"code.coding"` |
+| `name` | Prefix of the constants that are added. | `"vs"` |
+| `column` | With `NULL` it filters; with a name, it adds a logical column instead of filtering. | `NULL` |
+
+**Returns:** The modified view.
+
+```r
+codes <- data.frame(system = "http://hl7.org/fhir/sid/icd-10", code = c("A90", "A91"))
+view_with_valueset(view_create("Condition", c(text = "code.text")), codes)
+#> <ViewDefinition>
+#>   Resource: Condition
+#>   Columns (2): id, text
+#>   Conditions: code.coding.where(system = %vs_system and %vs_codes.contains('|' & code & '|')).exists()
+```
+
+### Run views
+
+#### `view_run()`
+
+Applies a view to the resources with the V8 engine. It is the main function.
+
+**In Spanish:** `vista_ejecutar()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `resources` | Resources in any form accepted by `fhir_resources()`: lists, Bundle, JSON text or file paths. | required |
+| `view` | `ViewDefinition` in any form accepted by `view_read()`. | required |
+| `validate` | If `TRUE`, validates the view before using it. | `TRUE` |
+| `server` | Address of the server the data came from. It avoids mixing up patients of different servers. Since 0.6.0.9000. | `NULL` |
+
+**Returns:** `data.frame` with one column per `column` of the view.
+
+```r
+case <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
+view_run(case, view)
+#>        id  sex
+#> 1 patient male
+```
+
+#### `view_run_batches()`
+
+Reads NDJSON in batches and gives each table to your function.
+
+**In Spanish:** `vista_ejecutar_lotes()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `files` | NDJSON paths, including `.ndjson.gz`. | required |
+| `view` | `ViewDefinition` in any form accepted by `view_read()`. | required |
+| `callback` | Function `function(table, batch)`. Its result is discarded. | required |
+| `batch_size` | Maximum number of lines per batch. | `10000L` |
+| `strict` | Requires `type` in every column and validates each value before delivering the batch. | `FALSE` |
+| `server` | Address of the server the data came from. It avoids mixing up patients of different servers. Since 0.6.0.9000. | `NULL` |
+
+**Returns:** Invisible list with `batches`, `resources` and `rows`.
+
+```r
+t <- view_run_batches(case, view, function(table, batch) NULL, batch_size = 30)
+unlist(t)
+#>   batches resources      rows
+#>         2        60         1
+```
+
+#### `view_run_duckdb()`
+
+Translates the view to SQL and runs it in DuckDB on the files. **Experimental.**
+
+**In Spanish:** `vista_ejecutar_duckdb()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `files` | NDJSON or Parquet paths (wildcards allowed), a table of `con_db` with a `json` column, or resources. | required |
+| `view` | `ViewDefinition` in any form accepted by `view_read()`. | required |
+| `con_db` | DuckDB connection. With `NULL`, an in-memory one is used. | `NULL` |
+| `table` | Name of the DuckDB table that stores the result, instead of bringing it to R. | `NULL` |
+| `lazy` | If `TRUE`, returns a lazy dbplyr query. | `FALSE` |
+| `server` | Address of the server the data came from. It avoids mixing up patients of different servers. Since 0.6.0.9000. | `NULL` |
+
+**Returns:** `data.frame`, connection (with `table`) or lazy table (with `lazy`).
+
+```r
+view_run_duckdb(case, view)
+#>        id  sex
+#> 1 patient male
+```
+
+#### `view_duckdb()`
+
+Runs several views with V8 and stores each one as a table, in one transaction.
+
+**In Spanish:** `vista_duckdb()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `resources` | Resources in any form accepted by `fhir_resources()`: lists, Bundle, JSON text or file paths. | required |
+| `views` | A view or a named list. Each name is a table. | required |
+| `con_db` | DBI connection. With `NULL`, an in-memory DuckDB database is created. | `NULL` |
+| `overwrite` | `TRUE` replaces the tables; `FALSE` appends rows. | `TRUE` |
+| `server` | Address of the server the data came from. It avoids mixing up patients of different servers. Since 0.6.0.9000. | `NULL` |
+
+**Returns:** The DBI connection, invisibly. Close it when you finish.
+
+```r
+db <- view_duckdb(case, list(patients = view))
+DBI::dbGetQuery(db, "SELECT count(*) AS n FROM patients")
+#>   n
+#> 1 1
+DBI::dbDisconnect(db)
+```
+
+#### `view_sql()`
+
+Returns the DuckDB SQL of a view, without running it. **Experimental.**
+
+**In Spanish:** `vista_sql()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `view` | `ViewDefinition` in any form accepted by `view_read()`. | required |
+| `from` | Files, or name of a table with a `json` column. | `"resources"` |
+| `server` | Address of the server the data came from. It avoids mixing up patients of different servers. Since 0.6.0.9000. | `NULL` |
+
+**Returns:** Text of class `fhir_sql`.
+
+```r
+nchar(view_sql(view)) > 0
+#> [1] TRUE
+```
+
+#### `view_fhirpath()`
+
+Evaluates a FHIRPath expression. Use it to try one before adding it to a view.
+
+**In Spanish:** `vista_fhirpath()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `resources` | Resources in any form accepted by `fhir_resources()`: lists, Bundle, JSON text or file paths. | required |
+| `expression` | Text with the FHIRPath expression. | required |
+| `variables` | Named list of variables, used as `%name`. | `list()` |
+| `simplify` | If `TRUE` and there is one simple value per resource, returns a vector. | `TRUE` |
+| `server` | Address of the server the data came from. It avoids mixing up patients of different servers. Since 0.6.0.9000. | `NULL` |
+
+**Returns:** Vector, or list with one element per resource.
+
+```r
+view_fhirpath(list(resourceType = "Patient", gender = "male"), "gender")
+#> [1] "male"
+```
+
+### Build resources from tables or SQL
+
+#### `fhir_mapping()`
+
+States which FHIR field each column goes to.
+
+**In Spanish:** `fhir_mapa()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `resource` | One of the types in `fhir_mapping_resources()`. | required |
+| `fields` | Named vector: FHIR target = source column. | `character()` |
+| `constants` | Named list: FHIR target = fixed value for every row. | `list()` |
+| `references` | Named vector: `.reference` target = type it points to. | `character()` |
+
+**Returns:** Mapping of class `fhir_mapa`.
+
+```r
+mapping <- fhir_mapping("Patient", c(id = "pid", gender = "sex"))
+class(mapping)
+#> [1] "fhir_mapa"
+```
+
+#### `fhir_mapping_resources()`
+
+Lists the 143 types that can be built and how much each has been tested.
+
+**In Spanish:** `fhir_mapa_recursos()` · **Since:** 0.6.0.9000
+
+It has no arguments.
+
+**Returns:** `data.frame` with `resource` and `level`.
+
+```r
+table(fhir_mapping_resources()$level)
+#>
+#>  general verified
+#>      124       19
+```
+
+#### `fhir_mapping_fields()`
+
+Lists the possible targets of a resource.
+
+**In Spanish:** `fhir_mapa_campos()` · **Since:** 0.6.0.9000
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `resource` | One of the types in `fhir_mapping_resources()`. | required |
+| `depth` | How many objects are opened to reach a field, from 0 to 5. | `2` |
+| `required` | If `TRUE`, returns only what is required. | `FALSE` |
+
+**Returns:** `data.frame` with the field, type, cardinality, references and value set.
+
+```r
+fhir_mapping_fields("Encounter", required = TRUE)[, 1:4]
+#>    field   type min max
+#> 1     id     id   0   1
+#> 2 status   code   1   1
+#> 3  class Coding   1   1
+```
+
+#### `fhir_mapping_codes()`
+
+Lists the codes accepted by a field with a required value set.
+
+**In Spanish:** `fhir_mapa_codigos()` · **Since:** 0.6.0.9000
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `resource` | One of the types in `fhir_mapping_resources()`. | required |
+| `field` | Target or object, for example `"status"`. | required |
+
+**Returns:** `data.frame` with the code and its system.
+
+```r
+fhir_mapping_codes("Patient", "gender")
+#>      code                                    system
+#> 1    male http://hl7.org/fhir/administrative-gender
+#> 2  female http://hl7.org/fhir/administrative-gender
+#> 3   other http://hl7.org/fhir/administrative-gender
+#> 4 unknown http://hl7.org/fhir/administrative-gender
+```
+
+#### `fhir_mapping_check()`
+
+Reviews the whole table and returns the rows with problems.
+
+**In Spanish:** `fhir_mapa_revisar()` · **Since:** 0.6.0.9000
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `data` | `data.frame` with one row per resource. | required |
+| `mapping` | Mapping created with `fhir_mapping()`. | required |
+| `max_errors` | Maximum number of problems to return. `Inf` returns all of them. | `100` |
+
+**Returns:** `data.frame` with `row`, `id`, `field` and `message`. No rows means that all is well.
+
+```r
+fhir_mapping_check(data.frame(pid = c("p1", "p2"), sex = c("male", "M")), mapping)
+#>   row id  field
+#> 1   2 p2 gender
+#>                                                                                                                             message
+#> 1 The code or system/code pair does not belong to the required ValueSet "http://hl7.org/fhir/ValueSet/administrative-gender|4.0.1".
+```
+
+#### `fhir_from_table()`
+
+Builds one resource per row of a `data.frame`.
+
+**In Spanish:** `fhir_desde_tabla()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `data` | `data.frame` with one row per resource. | required |
+| `mapping` | Mapping created with `fhir_mapping()`. | required |
+| `component` | Component created with `fhir_rust_component()`. With `NULL` the checks run in R. | `NULL` |
+
+**Returns:** `fhir_recursos` resources.
+
+```r
+fhir_from_table(data.frame(pid = "p1", sex = "male"), mapping)
+#> <fhir_resources> 1 resource
+#>   Patient: 1
+```
+
+#### `fhir_from_sql()`
+
+Runs a query through DBI and builds one resource per row.
+
+**In Spanish:** `fhir_desde_sql()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con_db` | Open DBI connection. | required |
+| `sql` | Query that gives one row per resource. | required |
+| `mapping` | Mapping created with `fhir_mapping()`. | required |
+| `params` | List of parameters bound by the DBI driver. | `NULL` |
+| `component` | Component created with `fhir_rust_component()`. With `NULL` the checks run in R. | `NULL` |
+
+**Returns:** `fhir_recursos` resources.
+
+```r
+db <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+fhir_from_sql(db, "SELECT ? AS pid, 'male' AS sex", mapping, params = list("p1"))
+#> <fhir_resources> 1 resource
+#>   Patient: 1
+```
+
+#### `fhir_from_sql_batches()`
+
+Does the same in batches, without holding all the resources in memory.
+
+**In Spanish:** `fhir_desde_sql_lotes()` · **Since:** 0.6.0.9000
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con_db` | Open DBI connection. | required |
+| `sql` | Query that gives one row per resource. | required |
+| `mapping` | Mapping created with `fhir_mapping()`. | required |
+| `callback` | Function `function(resources, batch)`. Use this or `file`, not both. | `NULL` |
+| `file` | Output NDJSON. It is replaced only if the whole query ends well. | `NULL` |
+| `batch_size` | Maximum number of rows per batch. | `10000L` |
+| `params` | List of parameters bound by the DBI driver. | `NULL` |
+| `component` | Component created with `fhir_rust_component()`. With `NULL` the checks run in R. | `NULL` |
+
+**Returns:** Invisible list with `batches` and `resources`.
+
+```r
+sql <- "SELECT 'p1' AS pid, 'male' AS sex UNION ALL SELECT 'p2', 'female'"
+unlist(fhir_from_sql_batches(db, sql, mapping, file = tempfile(), batch_size = 1))
+#>   batches resources
+#>         2         2
+DBI::dbDisconnect(db)
+```
+
+#### `fhir_rust_component()`
+
+Selects the external structural validator in Rust. It is optional.
+
+**In Spanish:** `fhir_componente_rust()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `binary` | Path to the compiled executable. | required |
+| `fallback` | If `TRUE`, warns and checks with R when the component fails. | `TRUE` |
+| `timeout` | Limit in seconds of each process, from 1 to 3600. | `60L` |
+
+**Returns:** `fhir_componente_rust` object. It does not run until resources are built.
+
+```r
+component <- fhir_rust_component("path/fhirviews-rust-validator", fallback = FALSE)
+```
+
+### Terminology
+
+#### `tx_expand()`
+
+Requests the list of codes of a `ValueSet` (`$expand`).
+
+**In Spanish:** `tx_expandir()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `valueset` | Canonical URL of the `ValueSet`, or the resource as a list, JSON or file. | required |
+| `filter` | Text to filter the codes by name. | `NULL` |
+| `max` | Maximum number of codes to download. | `Inf` |
+| `page_size` | Codes per request. | `1000L` |
+| `params` | Named list of additional parameters. Useful for names such as `"subject:Patient"`. | `list()` |
+
+**Returns:** `data.frame` with `system`, `code` and `display`.
+
+```r
+tx_expand(con, "https://example.org/fhir/ValueSet/dengue")[, c("code", "display")]
+#>   code                         display
+#> 1  A90 Dengue fever [classical dengue]
+#> 2  A91       Dengue haemorrhagic fever
+```
+
+#### `tx_lookup()`
+
+Looks up the name and properties of a code (`$lookup`).
+
+**In Spanish:** `tx_buscar_codigo()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `system` | URL of the code system, for example `"http://loinc.org"`. | required |
+| `code` | The code to look up. | required |
+| `version` | Version of the code system. | `NULL` |
+| `properties` | Properties to ask for. | `NULL` |
+
+**Returns:** List with `display`, `designations`, `properties` and other data.
+
+```r
+tx_lookup(con, "http://hl7.org/fhir/sid/icd-10", "A90")$display
+#> [1] "Dengue fever [classical dengue]"
+```
+
+#### `tx_validate_code()`
+
+Asks whether each code belongs to a `ValueSet` (`$validate-code`).
+
+**In Spanish:** `tx_validar_codigo()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `con` | Connection created with `fhir_connect()`. | required |
+| `valueset` | Canonical URL of the `ValueSet`, or the resource as a list, JSON or file. | required |
+| `system` | URL of the code system, for example `"http://loinc.org"`. | required |
+| `code` | Vector of codes. | required |
+| `display` | Names that the server also checks. | `NULL` |
+| `batch` | If `TRUE`, sends up to 100 codes per request when possible. | `TRUE` |
+
+**Returns:** `data.frame` with `system`, `code`, `valid`, `display` and `message`.
+
+```r
+tx_validate_code(con, "https://example.org/fhir/ValueSet/dengue",
+                 "http://hl7.org/fhir/sid/icd-10", c("A90", "J00"),
+                 batch = FALSE)[, c("code", "valid")]
+#>   code valid
+#> 1  A90  TRUE
+#> 2  J00 FALSE
+```
+
+### Engine, conformance and RStudio
+
+#### `view_conformance()`
+
+Runs the official SQL on FHIR test suite.
+
+**In Spanish:** `vista_conformidad()` · **Since:** 0.6.0
+
+| Argument | What it accepts | Default |
+|---|---|---|
+| `files` | Test files, for example `"basic.json"`. With `NULL`, all of them. | `NULL` |
+| `download` | If `TRUE`, downloads the suite from GitHub. | `FALSE` |
+| `ref` | Branch, tag or commit to download. | `"main"` |
+| `dir` | Folder with your own copy of the suite. | `NULL` |
+| `report` | Path of a JSON file where the report is saved. | `NULL` |
+| `engine` | Engine that runs the views. | `c("v8", "duckdb")` |
+
+**Returns:** `data.frame` with one row per test.
+
+```r
+view_conformance("basic.json")
+#> SQL on FHIR test suite (FHIR/sql-on-fhir.js@6677c20, 2026-07-09)
+#> fhirviews 0.6.0.9000 · fhirpath.js 5.2.2
+#>
+#>   shareable       11 of  11 passed
+#>   total           11 of  11 passed
+```
+
+#### `fhirviews_engine()`
+
+Tells which FHIRPath engine is used and its versions.
+
+**In Spanish:** `fhirviews_motor()` · **Since:** 0.6.0
+
+It has no arguments.
+
+**Returns:** List with the engine and the versions.
+
+```r
+fhirviews_engine()
+#> FHIRPath engine:   v8
+#> fhirpath.js:       5.2.2
+#> V8:                12.4.254.21
+```
+
+#### `fhirviews_fhirpath_version()`
+
+Version of the bundled fhirpath.js, without starting V8.
+
+**In Spanish:** `fhirviews_version_fhirpath()` · **Since:** 0.6.0
+
+It has no arguments.
+
+**Returns:** Text.
+
+```r
+fhirviews_fhirpath_version()
+#> [1] "5.2.2"
+```
+
+#### `addin_request()`
+
+RStudio addin: runs the selected request. There is no need to call it from code.
+
+**In Spanish:** `addin_peticion()` · **Since:** 0.6.0
+
+It has no arguments.
+
+**Returns:** `NULL`, invisibly.
+
+#### `addin_view()`
+
+RStudio addin: runs the selected `ViewDefinition` on the active server. It downloads at most five pages.
+
+**In Spanish:** `addin_vista()` · **Since:** 0.6.0
+
+It has no arguments.
+
+**Returns:** `NULL`, invisibly.
+
+### Global options
+
+| Option | What it does | Default |
+|---|---|---|
+| `fhirviews.language` or `fhirviews.idioma` | Language of the messages: `"en"` or `"es"` | That of R |
+| `fhirviews.show_details` or `fhirviews.mostrar_detalles` | Shows in the errors what the server answered | `FALSE` |
+| `fhirviews.show_query` or `fhirviews.mostrar_consulta` | Shows the values of the query in the errors | `FALSE` |
+| `fhirviews.addin_pages` or `fhirviews.addin_paginas` | Pages downloaded by the view addin | `5` |
+| `fhirviews.duckdb_extensions` or `fhirviews.extensiones_duckdb` | Local folder of DuckDB extensions, to [work offline](#working-with-duckdb). Since 0.6.0.9000 | `NULL` |
+| `fhirviews.sql_depth` or `fhirviews.sql_profundidad` | Levels of `repeat` translated to SQL | `12` |
+
+## Input and output formats
+
+| Format | Input | Output |
+|---|---|---|
+| R list with `resourceType` | `fhir_resources()` and every function that takes resources | `fhir_read()` |
+| JSON: a resource, a Bundle or an array | `fhir_resources()`, text or `.json` file | `fhir_write(format = "json")`, an array |
+| NDJSON and `.ndjson.gz` | `fhir_resources()`, `view_run_batches()`, `view_run_duckdb()` | `fhir_write()`; `fhir_export()` downloads NDJSON |
+| Parquet | `view_run_duckdb()` | DuckDB, with your own `COPY` |
+| `data.frame` or DBI query | `fhir_from_table()`, `fhir_from_sql()` | `view_run()`, `view_duckdb()` |
+| `ViewDefinition` as JSON | `view_read()` | `view_json()` |
+| XML | Not supported | Not supported |
+
+NDJSON is one resource per line, with no commas between lines:
+
+```r
+data <- data.frame(id = c("o1", "o2"), patient = c("p1", "p2"), value = c("98.00", "131.0"))
+mapping <- fhir_mapping("Observation", c(
+  id = "id", "subject.reference" = "patient", "valueQuantity.value" = "value"
+), constants = list(status = "final", "code.text" = "Glucose"),
+references = c("subject.reference" = "Patient"))
+path <- tempfile(fileext = ".ndjson")
+fhir_write(fhir_from_table(data, mapping), path)
+writeLines(readLines(path))
+#> {"resourceType":"Observation","id":"o1","subject":{"reference":"Patient/p1"},"valueQuantity":{"value":98.00},"status":"final","code":{"text":"Glucose"}}
+#> {"resourceType":"Observation","id":"o2","subject":{"reference":"Patient/p2"},"valueQuantity":{"value":131.0},"status":"final","code":{"text":"Glucose"}}
+```
+
+Look at `98.00`: the value came in as text and keeps its two decimals. A saved
+view looks like this:
+
+```r
+cat(view_json(view_create("Observation", c(value = "value.ofType(Quantity).value"))))
+#> {
+#>   "resourceType": "ViewDefinition",
+#>   "status": "active",
+#>   "resource": "Observation",
+#>   "select": [
+#>     {
+#>       "column": [
+#>         {
+#>           "name": "id",
+#>           "path": "getResourceKey()"
+#>         },
+#>         {
+#>           "name": "value",
+#>           "path": "value.ofType(Quantity).value"
+#>         }
+#>       ]
+#>     }
+#>   ]
+#> }
+```
+
+**R types in the table.** `boolean` becomes logical; `integer`, `positiveInt` and
+`unsignedInt`, integer; `decimal`, numeric; the rest stays as text. Dates stay as
+ISO 8601 text. A column with `collection: true` is a list.
+
+## Frequent errors
+
+Each block really causes the error, with 0.6.0.9000. In earlier versions some
+texts may differ.
+
+### The most common ones
+
+#### Wrong file path
+
+```r
+view_run("my-data.ndjson", view_template("patients"))
+#> Error:
+#> ! Could not find file 'my-data.ndjson'.
+#> ℹ Working directory: '/tmp/RtmpAWYsxx/k370c804a8db2af'.
+```
+
+**Cause and solution:** R looks in the working directory. See `getwd()` or use the full path.
+
+#### A column returns several values
+
+```r
+case <- system.file("extdata", "caso_clinico.ndjson", package = "fhirviews")
+view_run(case, view_create("Patient", c(given = "name.given")))
+#> Error:
+#> ! Column given returned several values for one row.
+#> ✖ `name.given` gave `["Luis","Alberto"]`.
+#> ℹ Use `"collection": true` to keep all the values, or an expression that returns only
+#>   one (for example with `first()`).
+```
+
+**Cause and solution:** A cell holds one value. Use `first()`, `join(' ')`, `for_each` or `collection: true`.
+
+#### The column name is not valid
+
+```r
+view_run(case, view_create("Patient", c("birth date" = "birthDate")))
+#> Error:
+#> ! The ViewDefinition is not valid.
+#> ✖ Column name "birth date" (select[1].column[2]) is not valid: it must start with a
+#>   letter and use only letters, digits and _.
+```
+
+**Cause and solution:** Start with a letter and use letters, digits and `_`. No spaces or accents.
+
+#### The path is misspelled (warning)
+
+```r
+view_validate(view_create("Patient", c(born = "birthDat")))
+#> Warning: The ViewDefinition uses elements that do not exist in FHIR R4.
+#> ! select[1].column[2].path: birthDat is not an element of <Patient> (`birthDat`).
+#> ℹ Those paths return no values: check the spelling.
+#> The ViewDefinition uses elements that do not exist in FHIR R4.
+#> ! select[1].column[2].path: birthDat is not an element of <Patient> (`birthDat`).
+#> ℹ Those paths return no values: check the spelling.
+```
+
+**Cause and solution:** It is not an error: the column would be empty. Correct the path. The warning appears once when the view is created and again when it is validated.
+
+#### The view is not in the catalog
+
+```r
+view_template("patient")
+#> Error in `view_template()`:
+#> ! There is no view named "patient" in the catalog.
+#> ℹ Available views: "allergies", "conditions", "encounters", "immunizations",
+#>   "medications", "notifiable_conditions", "patients", and "vital_signs".
+```
+
+**Cause and solution:** Use a name from `view_catalog()`.
+
+#### A column of the mapping is missing
+
+```r
+mapping <- fhir_mapping("Patient", c(id = "id", gender = "sex", birthDate = "born"))
+fhir_from_table(data.frame(id = "p1", sex = "female"), mapping)
+#> Error:
+#> ! Columns required by the mapping are missing: "born".
+```
+
+**Cause and solution:** The value of each element of `fields` is the exact name of a column.
+
+#### The code is not in the value set
+
+```r
+fhir_from_table(data.frame(id = "p1", sex = "F", born = "1990-05-01"), mapping)
+#> Error:
+#> ! The code or system/code pair does not belong to the required ValueSet
+#>   "http://hl7.org/fhir/ValueSet/administrative-gender|4.0.1".
+#> Row 1.
+#> Target "gender".
+```
+
+**Cause and solution:** FHIR requires `female`, not `F`. See `fhir_mapping_codes()` and recode the column.
+
+#### The id is repeated
+
+```r
+fhir_from_table(data.frame(
+  id = c("p1", "p1"), sex = "female", born = "1990-05-01"
+), mapping)
+#> Error:
+#> ! Each row must produce a unique, non-empty id.
+#> Row 2.
+#> Target "id".
+```
+
+**Cause and solution:** Each row is a resource. Group the query first and use list columns for what repeats.
+
+#### The date is not in FHIR format
+
+```r
+fhir_from_table(data.frame(id = "p1", sex = "female", born = "30/07/2001"), mapping)
+#> Error:
+#> ! Invalid FHIR date or time.
+#> Row 1.
+#> Target "birthDate".
+```
+
+**Cause and solution:** Use `2001-07-30` or a `Date` object. If there is a time, add the time zone, such as `-05:00`.
+
+#### The target does not exist
+
+```r
+fhir_mapping("Patient", c(id = "id", sex = "sex"))
+#> Error:
+#> ! The target does not exist in FHIR R4.
+#> Target "sex".
+```
+
+**Cause and solution:** Targets use the JSON names of FHIR. Find them with `fhir_mapping_fields()`.
+
+#### A required field is missing
+
+```r
+obs_mapping <- fhir_mapping("Observation", c(id = "id"), constants = list(status = "final"))
+fhir_from_table(data.frame(id = "o1"), obs_mapping)
+#> Error:
+#> ! A required field is missing or there are incompatible choice types.
+#> Row 1.
+#> Target "code".
+```
+
+**Cause and solution:** `Observation` requires `code`. Add, for example, `code.text` as a constant or a column.
+
+#### The reference already has the type
+
+```r
+ref_mapping <- fhir_mapping("Observation", c(id = "id", "subject.reference" = "person"),
+  constants = list(status = "final", "code.text" = "Glucose"),
+  references = c("subject.reference" = "Patient"))
+fhir_from_table(data.frame(id = "o1", person = "Patient/p1"), ref_mapping)
+#> Error:
+#> ! The reference needs a valid FHIR key.
+#> Row 1.
+#> Target "subject.reference".
+```
+
+**Cause and solution:** `references` adds `Patient/`. Give only the key: `p1`.
+
+#### The text is not in UTF-8
+
+```r
+name_mapping <- fhir_mapping("Patient", c(id = "id", "name[0].family" = "family"))
+fhir_from_table(data.frame(id = "p1", family = "Mu\xf1oz"), name_mapping)
+#> Error:
+#> ! The text is not in UTF-8.
+#> ℹ Convert the column with `iconv()` or set the encoding when connecting to the
+#>   database.
+#> Row 1.
+#> Target "name[0].family".
+```
+
+**Cause and solution:** Convert the column: `iconv(x, "latin1", "UTF-8")`.
+
+#### Strict mode asks for the type
+
+```r
+view_run_batches(case, view_create("Patient", c(sex = "gender")),
+                 function(table, batch) NULL, strict = TRUE)
+#> Error:
+#> ! Could not complete block 0 in phase "schema". Column id. Declare type for this
+#>   column.
+```
+
+**Cause and solution:** `view_create()` does not declare types. Write the view with `type` in every column and read it with `view_read()`.
+
+#### DuckDB does not translate the expression
+
+```r
+view_run_duckdb(case, view_create("Patient", c(x = "name.repeat(given)")))
+#> Error:
+#> ! Cannot translate `name.repeat(given)` to SQL.
+#> ✖ Function `repeat()` is not in the FHIRPath subset that is translated to SQL.
+#> ℹ Use `view_run()`, which evaluates full FHIRPath with fhirpath.js.
+```
+
+**Cause and solution:** That engine covers a part of FHIRPath. Use `view_run()`.
+
+#### The JSON repeats a name
+
+```r
+fhir_resources_strict('{"resourceType":"Patient","id":"a","id":"b"}')
+#> Error:
+#> ! Strict JSON input rejected: duplicate_member.
+```
+
+**Cause and solution:** The file is ambiguous: correct it at the source. `fhir_resources()` does not detect it.
+
+#### The data come from two servers (warning)
+
+```r
+two <- c(
+  '{"resourceType":"Observation","subject":{"reference":"https://a.example/fhir/Patient/p"}}',
+  '{"resourceType":"Observation","subject":{"reference":"https://b.example/fhir/Patient/p"}}'
+)
+view_run(two, view_create("Observation", c(patient = "subject.getReferenceKey(Patient)")))$patient
+#> Warning: There are references to 2 servers: <https://a.example/fhir> and
+#> <https://b.example/fhir>.
+#> ! The same id on two servers gives the same key.
+#> ℹ Give the one of your data with `server`.
+#> [1] "p" "p"
+```
+
+**Cause and solution:** The two `p` may be different people. Process each server separately with `server`.
+
+#### The server does not respond
+
+```r
+fhir_connect("http://localhost:9/fhir", timeout = 2)
+#> Error:
+#> ! Could not connect to the FHIR server.
+#> ✖ GET http://localhost:9/fhir/metadata
+#> ℹ Failed to perform HTTP request. Caused by error in `curl::curl_fetch_memory()`: !
+#>   Could not connect to server [localhost]: Failed to connect to localhost port 9 after
+#>   0 ms: Could not connect to server
+```
+
+**Cause and solution:** Check the address, the network, the VPN or the proxy. The base URL does not include `/metadata`.
+
+#### The resource does not exist
+
+```r
+fhir_read(con, "Patient/does-not-exist")
+#> Error:
+#> ! The server responded 404 Not Found.
+#> ✖ GET http://localhost:8099/fhir/Patient/does-not-exist
+```
+
+**Cause and solution:** Check the type and the `id`. With 401 or 403 you lack permission; with 405 or 501 the server does not support the operation.
+
+### Other problems
+
+| What happens | What to do |
+|---|---|
+| `could not find function "fhir_upload"` | The function belongs to 0.6.0.9000 and you have 0.5.1 or 0.6.0. See the **Since** column of the [reference](#function-reference). |
+| `could not find function "view_run"` | You have 0.5.1, which only has the Spanish names: `vista_ejecutar()`. |
+| `7.10` becomes `7.1` | R stores numbers without trailing zeros. Bring the value as text with a `CAST` in the query. |
+| There are more rows than resources | You opened a list with `for_each`, or two lists at once. Count distinct `id`s. |
+| A column is all `NA` | Try the path with `view_fhirpath()`. Choice elements are written `value.ofType(Quantity)`, not `valueQuantity`. |
+| The server rejects a reference | The target resource does not exist yet. Upload both in the same call to `fhir_upload()`. |
+| `fhir_search()` behaves differently | The fhircrackr package exports a function with that name. Write `fhirviews::fhir_search()`. |
+| DuckDB does not load the `json` extension | Without internet, set a [local cache](#working-with-duckdb). A duckdb built with `libc++` cannot load it: use `view_run()`. |
+
+### Catching errors in a program
+
+All of them inherit from `fhirviews_error`. The names of the classes and of their
+fields are in Spanish in both languages.
+
+| Class | When it appears |
+|---|---|
+| `fhirviews_error_vista` | The view is not valid or a column gives several values. |
+| `fhirviews_error_mapeo` | A value does not fit the mapping. It has `fila` (row) and `campo` (field) when known. |
+| `fhirviews_error_sql` | The view cannot be translated to DuckDB. |
+| `fhirviews_error_conexion` | The server does not respond. |
+| `fhirviews_error_http`, `fhirviews_error_http_404` | The server responded with an error. `outcome` holds the detail. |
+| `fhirviews_error_version` | The resource changed since you read it. |
+| `fhirviews_error_lotes`, `fhirviews_error_esquema` | A batch failed in strict mode. |
+| `fhirviews_error_json_strict` | The strict reader refused the input. |
+| `fhirviews_error_codificacion` | A file is not in UTF-8. |
+| `fhirviews_error_componente` | The Rust component failed with `fallback = FALSE`. |
+
+```r
+bad <- data.frame(id = c("p1", "p2"), sex = c("male", "M"))
+tryCatch(
+  fhir_from_table(bad, fhir_mapping("Patient", c(id = "id", gender = "sex"))),
+  fhirviews_error_mapeo = function(e) c(row = e$fila, field = e$campo)
+)
+#>      row    field
+#>      "2" "gender"
+```
+
+## Frequently asked questions
+
+**Do I need to know FHIR to start?** No. Use a view of `view_catalog()` on your
+file and look at the table. Then change a column.
+
+**Do I need a server?** No. Everything that reads files works offline. The server
+is only needed for the functions that take `con`.
+
+**Do I use the English or the Spanish names?** Whichever you prefer, if you have
+0.6.0 or later. CRAN 0.5.1 only has the Spanish names.
+
+**Will my 0.5.1 code keep working?** The Spanish names are kept in 0.6.0 and in the
+development version. Read [what's new](https://github.com/f-slg/fhirviews/blob/3a61359b9fabc496bf7598023e542409aec85cf7/NEWS.md)
+before you update: some views of the catalog have new columns.
+
+**V8 or DuckDB?** Start with V8, `view_run()`. Move to DuckDB when the file is large
+and you have checked on a sample that it gives the same table.
+
+**Can I turn a view into a mapping to go back to FHIR?** No. A view loses data: it
+filters, joins and chooses. The way back needs its own mapping.
+
+**Are `fhir_validate()` and the local checks the same?** No. The package reviews the
+base structure of R4. Profiles, invariants and terminology are reviewed by the
+server.
+
+**Does it work for R5?** Compatibility with R5 or R6 is not claimed.
+
+**Can messages be in Spanish?** Yes, if R is in Spanish. To choose it:
+`options(fhirviews.language = "es")`.
+
+**Does it remove personal data?** No. fhirviews copies to the table what you ask
+for. You decide which columns to include and who can see the result.
+
+## Security, privacy and limitations
+
+### Before using real data
+
+- The package does not anonymise, does not encrypt files and does not control who
+  reads them.
+- Tables, NDJSON files and upload records may hold patient data. Keep them in a
+  place with controlled access.
+- Do not write tokens or secrets in the code. Use environment variables.
+- `message`, in the result of `fhir_upload()`, may repeat data of the resource.
+- Try first with fictitious data and on a test server.
+
+### Bug in 0.5.1: the original data can return to the file
+
+**It affects 0.5.1 on CRAN and the GitHub revisions from before 31 December
+2026.** Those installed by this README are already fixed. With the bug, if you change resources with `rapply(how = "replace")` or
+`purrr::modify()`, R shows the new value, but `fhir_write()` and `view_run()`
+use the JSON read at the beginning. There is no warning. If you hide names this
+way, **the real names go into the file**.
+
+```r
+library(fhirviews)
+r <- fhir_resources('{"resourceType":"Patient","id":"demo-1","gender":"female"}')
+changed <- rapply(r, function(x) if (x == "female") "unknown" else x,
+                  classes = "character", how = "replace")
+file <- tempfile(fileext = ".ndjson")
+
+fhir_write(changed, file)                 # with the bug, "female" is written
+
+safe <- fhir_resources(lapply(changed, identity))     # drops the original JSON
+fhir_write(safe, file)
+cat(readLines(file))
+#> {"resourceType":"Patient","id":"demo-1","gender":"unknown"}
+```
+
+If you use 0.5.1, pass the resources through
+`fhir_resources(lapply(x, identity))` after changing them, and **read the
+written file** before sharing it. That step does not keep decimals such as
+`72.00`. Changing a resource with `[[<-` does not have this bug. In the fixed
+versions too, the R object keeps the original text as an attribute: share the file, not an `.rds`.
+
+### Validation and privacy
 
 `view_validate()` checks a view definition. `fhir_validate()` asks the
 **server** to validate a resource with `$validate`; the scope of that validation
@@ -1463,7 +3859,83 @@ access to and storage of clinical data are the responsibility of the
 environment running the analysis. Tokens are kept in memory unless disk caching
 is explicitly requested with `cache_disk = TRUE`.
 
-## Conformance and tests
+### Known limitations
+
+- **FHIR R4 and JSON.** The bundled model is R4; compatibility with R5 or with
+  XML resources is not claimed.
+- **FHIRPath.** Evaluation happens in V8. Remote resolution with `resolve()` is
+  disabled; terminology lookups are done with the `tx_*` functions before the
+  view runs.
+- **Precision and dates.** Evaluation and JSON/NDJSON output preserve decimal
+  literals from the original source. Ordinary R numeric columns do not retain
+  their scale; editing resources with `[[<-` discards their original JSON source (see the [bug in 0.5.1](#bug-in-051-the-original-data-can-return-to-the-file)). Dates
+  stay as ISO 8601 text to allow partial values such as `2025` or `2025-03`.
+- **Memory and schema.** `view_run()` collects the result in memory;
+  block-wise processing requires your function to handle the output. Type
+  conversion warnings should be reviewed before persisting data.
+- **Experimental DuckDB.** The SQL translator covers a subset of FHIRPath.
+  Check your views against V8 before running them at scale.
+- **Server capabilities.** SMART, `$validate`, terminology and `$export` depend
+  on the configuration and permissions of the connected server.
+
+Proposals and their tracking are in
+[GitHub Issues](https://github.com/f-slg/fhirviews/issues).
+
+## Place in the family of seven packages
+
+The seven R packages are installed separately. The historical source
+freeze covers five of them. Only fhirviews is available from CRAN.
+
+| Repository | Responsibility |
+|---|---|
+| [fhircore](https://github.com/f-slg/fhircore) | Exact-version metadata, scoped identity/reference, provenance and structural capability contracts. |
+| [fhirbuild](https://github.com/f-slg/fhirbuild) | Explicit mappings and experimental source-format/cross-version construction; not automatic universal conversion. |
+| **fhirviews** | Client, FHIRPath, SQL-on-FHIR analytics, and explicit R4 table-to-resource mapping. Not a FHIR server. |
+| [fhiretl](https://github.com/f-slg/fhiretl) | Bounded extraction, checkpointed/reconciled ETL and tested source adapters. Planned drivers are not working connections. |
+| [fhirsafe](https://github.com/f-slg/fhirsafe) | Pseudonymizes a defined subset of R4 resources and measures risk in tables. Review remaining identifying information before sharing data. |
+| [fhirstack](https://github.com/f-slg/fhirstack) | Explicit compatibility/version gates, synthetic integration and diagnostics. |
+| [fhircdm](https://github.com/f-slg/fhircdm) | Independent experimental CDM-oriented package; OMOP CDM 5.4 is its first bounded synthetic adapter (three tables on main), outside the five-source freeze and not a validated research CDM. Separate tested development branches add six OMOP shapes and a bounded PCORnet DEMOGRAPHIC preview; see [six-project evidence](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md). |
+
+```mermaid
+flowchart LR
+    Input["Approved data source"] --> ETL["fhiretl"]
+    ETL --> Build["fhirbuild"]
+    Build --> Payload["FHIR resources"]
+    Payload --> Views["fhirviews"]
+    Views --> Table["R tables / SQL analytics"]
+    Core["fhircore: contracts"] -.-> ETL
+    Core -.-> Build
+    Stack["fhirstack: tested pins"] -.-> Core
+    Stack -.-> Views
+    Payload -. "synthetic experiment" .-> OMOP["fhircdm: synthetic OMOP preview"]
+```
+
+Exact source package combinations and model versions are recorded in the
+[final freeze manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md). The R5 structural smoke test uses
+the companion ETL/core model path, **not native R5 support in the released
+fhirviews reader or constructor**. For research or institutional workflows,
+keep source/version identity and terminology provenance, validate against the
+required implementation guide and test locally before any use of real data.
+
+The exact combinations that were tested together are in the
+[evidence](https://github.com/f-slg/fhirviews/blob/main/documentacion/EVIDENCE.md#companion-packages-and-their-boundaries).
+
+## Status, conformance and evidence
+
+Summary. The detail is in
+**[documentacion/EVIDENCE.md](https://github.com/f-slg/fhirviews/blob/main/documentacion/EVIDENCE.md)**,
+with every link, checksum and result.
+
+| Topic | Where we are | Detail |
+|---|---|---|
+| Versions | 0.5.1 on CRAN since 23 December 2026. 0.6.0 prepared and not submitted; its deadline is before 14 January 2027. 0.6.0.9000 in development. | [Versions](https://github.com/f-slg/fhirviews/blob/main/documentacion/EVIDENCE.md#status-and-versions) |
+| Preparation of 0.6.0 | Frozen source, tarball and checks in five configurations. It does not establish acceptance by CRAN. | [Preparation](https://github.com/f-slg/fhirviews/blob/main/documentacion/EVIDENCE.md#release-readiness-and-independent-validation) |
+| R4 construction | 143 types with local tests. The official HL7 validator accepted 59 of 146 examples without errors; HAPI, 145 of 146. They are different methods. | [R4 breadth](https://github.com/f-slg/fhirviews/blob/main/documentacion/EVIDENCE.md#experimental-r4-breadth-distinguish-assembly-parsing-and-validation) |
+| Performance | Historical measurements of V8, DuckDB, Rust and fhircrackr on one computer. They are not a guarantee. | [Performance](https://github.com/f-slg/fhirviews/blob/main/documentacion/EVIDENCE.md#performance) |
+| External pilot | **Pending.** Nobody outside the development has closed the evaluation. | [Pilot](https://github.com/f-slg/fhirviews/blob/main/documentacion/EVIDENCE.md#pilot-and-local-documentation) |
+| Remaining work | Pilot, stable release, federation between servers and R4/R6 adapters. | [Remaining work](https://github.com/f-slg/fhirviews/blob/main/documentacion/EVIDENCE.md#remaining-work-and-priorities) |
+
+### Conformance and tests
 
 The package includes the
 [official SQL on FHIR test suite](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests).
@@ -1481,11 +3953,22 @@ the original numeric literals without changing expected outputs. V8 uses a
 portable JSON reader; DuckDB matches raw numeric tokens to `json_tree()` paths.
 Conformance refers to that suite and does not certify a clinical system.
 
+You can repeat it on your computer. The V8 engine needs no connection:
+
 ```r
-view_conformance()                   # V8 engine
+view_conformance()
+#> SQL on FHIR test suite (FHIR/sql-on-fhir.js@6677c20, 2026-07-09)
+#> fhirviews 0.6.0.9000 · fhirpath.js 5.2.2
+#>
+#>   experimental    11 of  11 passed
+#>   shareable      133 of 133 passed
+#>   total          144 of 144 passed
+```
+
+```r
 view_conformance(engine = "duckdb")   # requires DuckDB and its json extension
-view_conformance(download = TRUE)  # compare with the current GitHub suite
-view_conformance(report = "sof-test-results.json") # public matrix report format
+view_conformance(download = TRUE)  # compare with the current suite on GitHub
+view_conformance(report = "sof-test-results.json") # format of the public matrix
 ```
 
 144/144 does not imply support for every FHIRPath expression in SQL. Decimal
@@ -1498,624 +3981,10 @@ normalized tables, only their current JSON representation is available; an
 earlier lost scale cannot be reconstructed. Views without decimal boundaries
 do not incur the token and path extraction cost.
 
-CI checks the package on Windows, macOS Intel and Linux, plus R-devel and R 4.1.
-macOS uses `macos-26-intel` by default; this matrix does not validate Apple
-Silicon. The workflow can be run manually, choosing between macOS 26 Intel and
-macOS 15 Intel, to retry availability problems. The selector does not guarantee
-provider capacity: macOS remains a required check. On R 4.1 and R-devel, the
-client and V8 are checked. The three systems on R release include DuckDB and its
-SQL tests.
-
-The Bulk Data privacy test uses a complete fictitious credential and a folder
-containing `abc`: it requires the path to be shown and the token to remain
-hidden, without mistaking path text for an exposed credential. It also checks
-the exact download authorization header.
-
-HTTP tests use mocked responses. The write integration is enabled
-separately against **your own test server**:
-
-```sh
-FHIRVIEWS_SERVIDOR_ESCRITURA=http://localhost:8080/fhir \
-FHIRVIEWS_SOLO_SERVIDOR_PROPIO=true NOT_CRAN=true \
-  Rscript -e 'testthat::test_local(filter = "^servidor$")'
-```
-
-That server must allow writes; some tests require terminology and Bulk Data. The
-suite skips operations the server does not support. See
-[`tests/testthat/test-servidor.R`](https://github.com/f-slg/fhirviews/blob/main/tests/testthat/test-servidor.R) to set up an
-isolated HAPI server.
-
-To run the full integration reproducibly from the repository, with Docker or
-Podman and the test dependencies installed (in addition to the package's
-required dependencies: `pkgload`, `testthat`, `DBI` and `duckdb`):
-
-```sh
-bash data-raw/probar-hapi.sh
-```
-
-The script uses an image pinned by digest, opens a random port on localhost only
-and removes its own container when it finishes, even if the tests fail. It
-prints the folder that keeps the logs, the JSON and CSV summary, the skips and
-the R environment. The run requires writes, transactions, basic terminology and
-Bulk Data and the SQL → FHIR → server → table round trip; an unexpected skip
-makes the test fail. The inline ValueSet variant
-that HAPI does not support is recorded separately. The **Integracion HAPI**
-workflow runs this same script and keeps the results for 14 days. On its first
-run it may download the image and DuckDB's JSON extension.
-
-### SQL → FHIR validation against R4 profiles
-
-The required `SQL a FHIR, perfiles R4, referencias y retorno a tablas` group
-uses a fictional Patient and two Observations from parameterized DuckDB queries:
-
-1. Builds and writes the resources, preserving the decimal `72.00`.
-2. Calls `$validate` with the explicit base profiles
-   `http://hl7.org/fhir/StructureDefinition/Patient` and
-   `http://hl7.org/fhir/StructureDefinition/Observation`.
-3. Persists the test resources and checks that `Observation.subject.reference`
-   points to the created Patient.
-4. Supplies an invalid `gender` and requires the validator to report an error.
-5. Reads with `fhir_read(..., como_recursos = TRUE)` and compares values,
-   references and decimal boundaries in V8 and native SQL.
-6. Deletes the test resources; the script also removes its own container.
-
-The summary records failures, errors, warnings, assertions and skip reasons.
-Acceptance fails if this required group is missing. This covers **base R4
-profiles**; clinical or national profiles need explicit checks against their
-canonical URLs.
-
-**Local R4 milestone run:** integration passed with digest-pinned HAPI 8.12.0-2,
-**130 assertions** and no failures, errors or warnings: the 16 original
-SQL → FHIR checks, 20 Encounter/Condition checks, 38 Immunization checks and
-10 new candidate checks. The two expected skips (public-server reads and
-inline ValueSet validation) were recorded, and the container was removed.
-The [0.5.0.9000 integration evidence](https://github.com/f-slg/fhirviews/blob/main/data-raw/validacion-0.5.0.9000/cierre-r4/hapi/resumen.json)
-records each group, with logs and the R environment alongside it. The
-[previous 120-assertion run](https://github.com/f-slg/fhirviews/blob/main/data-raw/validacion-0.5.0.9000/immunization-hapi/resumen.json)
-is retained as historical evidence. Both use fictional data.
-
-The required `Encounter y Condition desde SQL, perfiles R4 y referencias`
-group builds Patient → Encounter → Condition from bound DuckDB queries.
-It validates explicit base profiles, persists and reads the three resources,
-and checks references and V8/DuckDB tables. Negative controls require HAPI
-to reject invalid Encounter status and Condition clinical codes, and an
-incorrect reference target with explicit `Reference.type`. This server did
-not reject the wrong literal reference when `Reference.type` was absent:
-examples therefore declare it, and the mapper also checks identifiable
-types in literal references.
-
-The required `Immunization desde SQL, perfil R4, dosis y referencias` group
-adds two fictional events with dateTime/string occurrence, integer/text dose
-number and a `0.50` quantity. It checks profiles, persisted Patient/Encounter
-references, scale-preserving reads, V8/DuckDB tables and the catalog view.
-Negative controls require the server to reject invalid status, an incorrect
-explicit patient type, a SimpleQuantity comparator and an education entry
-violating imm-1. Acceptance fails if this group is skipped.
-
-### SQL → FHIR with PostgreSQL and SQL Server
-
-In addition to local DuckDB and SQLite tests,
-`data-raw/probar-sql-dbi.sh` runs queries against **two real, isolated
-databases**. It creates its own PostgreSQL and SQL Server Developer containers,
-pinned by digest in `data-raw/postgres-image.txt` and
-`data-raw/sqlserver-image.txt`, and removes them on exit. Random ports are
-bound to localhost and random, single-use credentials are excluded from
-reports. All data is fictional.
-
-Requirements: Docker or Podman, `openssl`, the R packages below and a
-**Microsoft ODBC Driver 18 for SQL Server** available to `odbc`.
-`RPostgres` needs PostgreSQL libraries; `odbc` needs unixODBC. Running the
-script starts SQL Server with `ACCEPT_EULA=Y` and the Developer edition for
-development and testing under Microsoft's image terms.
-
-```r
-install.packages(c("DBI", "RPostgres", "odbc", "duckdb", "pkgload", "testthat"))
-```
-
-```sh
-# Run from the repository root; the output directory must be new.
-FHIRVIEWS_CONTENEDOR=podman bash data-raw/probar-sql-dbi.sh /tmp/fhirviews-sql-dbi
-# FHIRVIEWS_CONTENEDOR=docker is also supported.
-```
-
-`FHIRVIEWS_ODBC_DRIVER` can specify another registered driver name or an
-absolute library path; the default is `ODBC Driver 18 for SQL Server`.
-`FHIRVIEWS_SQL_ESPERA` sets the connection wait in seconds, defaulting to 120.
-The test ODBC connection uses encryption and trusts the local container's
-certificate; this setting belongs to the isolated test environment.
-
-Each database must pass five required groups:
-
-1. Native `Date` values, booleans, accented text and BIGINT keys above `2^53`,
-   read as text without rounding.
-2. Patient construction with names, birth date, active status and omitted
-   SQL `NULL` values.
-3. Bound parameters (`$1` for RPostgres; `?` for ODBC), zero rows, text
-   containing SQL characters, and rejected duplicate IDs or invalid codes.
-4. Observation construction with patient references, UTC timestamps and a
-   `DECIMAL(12,2)` read as text to preserve `72.00`. SQL Server explicitly
-   converts `DATETIMEOFFSET` to UTC and `DATETIME2` before reading it as
-   `POSIXct`.
-5. NDJSON writing and reading and comparison of values and decimal boundaries
-   when projecting the resources to tables with V8 and DuckDB.
-
-Queries and casts are specific to each database; `fhir_from_sql()` runs
-them through DBI. Base R4 profile validation is covered separately by the
-HAPI integration described above.
-
-**Local result on 14 November 2026:** 72 passing assertions with no failures,
-errors, warnings or skips. Tested PostgreSQL 17.12 with RPostgres 1.4.10 and
-SQL Server 2022 CU27 (16.0.4295.3) with `odbc` 1.7.2 and Microsoft ODBC
-18.6.1.1. Both containers were removed. The
-[DBI evidence](https://github.com/f-slg/fhirviews/blob/main/data-raw/validacion-0.5.0.9000/sql-dbi/resumen.json)
-records versions and each group's results; fictional output resources,
-logs and the R environment are kept alongside it. Executable queries are
-in the repository script.
-
-The **Integracion SQL DBI** workflow runs the same procedure and retains its
-results for 14 days. All ten groups are required; any failure, warning or
-skip fails acceptance. Check the CI results for the commit being published
-to confirm its R coverage on Windows, macOS and Linux as well.
-
-### Candidate check sequence
-
-The R-CMD-check matrix first tests the package and then installs the built
-source archive in a new library. Acceptance runs in a separate R process and
-checks the load path, the help, the vignettes and the report for the requested
-profile. Both profiles require the five R4 types; the complete profile adds
-parameterised SQL, V8/DuckDB comparison and transactional recovery.
-
-```mermaid
-flowchart TD
-    A["Commit on GitHub"] --> B["R CMD build with vignettes"]
-    B --> C["R CMD check and package tests"]
-    C --> D["Install the same tar.gz in a new library"]
-    D --> E["Separate R process: check package and documentation"]
-    E --> F["Five R4 types and basic or complete profile"]
-    F --> G{"Technical result"}
-    G -->|"No errors or warnings"| H["Approved for that profile"]
-    G -->|"Warnings"| I["Needs review, non-zero exit"]
-    G -->|"Error"| J["Not approved, non-zero exit"]
-    A --> K["HAPI workflow: isolated integration"]
-    A --> L["PostgreSQL and SQL Server integration"]
-    A --> P["Local pkgdown; Pages on main"]
-    H --> T["Review all checks for the same commit"]
-    K --> T
-    L --> T
-    P --> T
-    T --> M["External pilot with the R4 protocol"]
-    M --> N["Address findings and select a stable version"]
-```
-
-Acceptance reports are stored as `piloto-*` artifacts for 14 days. Approval of
-a basic profile does not evaluate recovery with DuckDB; that check is recorded
-as `no_evaluado` (not evaluated). The workflows verify the declared scope, and
-their result should be checked for the specific commit being delivered.
-
-## Performance
-
-### Measuring the Rust API in 0.5.0.9002
-
-The [verification report](https://github.com/f-slg/fhirviews/tree/main/data-raw/validacion-0.5.0.9002)
-uses the package installed with R bytecode from commit `8d6a122`, Ubuntu
-26.04.1, Intel i7-10750H, R 4.5.2 and Rust 1.75.0. It compares the seven
-fictitious mappings in `tests/testthat/helper-constructor-r4.R`: **126 samples**,
-300 and 3,000 rows, three repetitions and randomized order. Every call
-produced exactly the same JSON as the R path.
-
-The measurement used the locally compiled GNU Linux executable. Distribution
-ZIPs have separate functional tests; these timings do not measure the musl,
-Windows or macOS executables.
-
-Medians for **3,000 rows**, in seconds:
-
-| Resource | R (s) | R with plan (s) | Rust component (s) | R / Rust |
-|---|---:|---:|---:|---:|
-| Condition | 6.983 | 6.703 | 2.307 | 3.03× |
-| DiagnosticReport | 19.695 | 15.755 | 6.352 | 3.10× |
-| Encounter | 8.666 | 5.500 | 2.642 | 3.28× |
-| Immunization | 9.317 | 5.837 | 3.116 | 2.99× |
-| Observation | 10.098 | 6.043 | 2.986 | 3.38× |
-| Patient | 3.362 | 1.855 | 1.538 | 2.19× |
-| Specimen | 9.564 | 6.382 | 3.447 | 2.77× |
-
-For these maps and this machine, the component was **2.19–3.38 times** faster
-than public R and **1.21–2.91 times** faster than the experimental prepared R
-plan. The mappings have different structures; these numbers do not compare
-resource complexity or establish that R optimization has been exhausted.
-
-**Small batches can favor R.** For 300 Patient rows, R took 0.341 s, prepared
-R 0.166 s and the component 0.437 s. Prepared R also outperformed Rust on some
-other 300-row batches. Selection is therefore explicit and R remains the
-default; no automatic activation threshold has been validated for other loads.
-
-Experimental R plan preparation took 0.692 s, and the component's first call
-with three Patient resources took 0.437 s; these are recorded separately.
-Per-batch times include executable checks, startup, temporary-file transport
-and plan parsing. Compilation, installation, input/map creation, result
-comparison and prior GC are excluded. Individual samples are retained and
-show variation; three repetitions do not constitute a general performance
-study. This measurement does not cover memory, performance on other systems,
-clinical profiles, SQL on FHIR queries or Helios.
-
-The checked source archive passed `R CMD check --as-cran --no-manual` with
-**0 errors, 0 warnings and 1 note for the development version numbering**.
-All ten code CI checks passed: five R configurations, the Rust component on
-three platforms, HAPI and SQL DBI. Each platform ran 286 targeted checks and
-the 587 laboratory checks; the Rust core has 12 native tests. Results and
-SHA-256 hashes are retained with the [measurement script](https://github.com/f-slg/fhirviews/blob/main/data-raw/medir-componente-rust.R).
-
-<details>
-<summary>Historical Rust laboratory for 0.5.0.9000</summary>
-
-### Experimental Rust evaluation
-
-The public constructor uses R by default; from 0.5.0.9002 it can select the
-CLI component described above. The [Rust laboratory](https://github.com/f-slg/fhirviews/tree/main/data-raw/experimento-rust)
-is outside the installed package. Its baseline measurements use **0.5.0.9000**,
-Ubuntu 26.04.1, R 4.5.2, Rust 1.75.0 and Intel i7-10750H; they predate 0.5.0.9001.
-Medians for 3,000 rows, three repeats per method:
-
-| Resource | Current R (s) | R with plan (s) | R + Rust (s) | Current R / Rust |
-|---|---:|---:|---:|---:|
-| Patient | 6.031 | 3.444 | 2.856 | 2.11× |
-| Encounter | 12.231 | 7.988 | 2.748 | 4.45× |
-| Condition | 13.753 | 8.888 | 3.153 | 4.36× |
-| Observation | 10.904 | 5.891 | 2.553 | 4.27× |
-| Immunization | 11.799 | 7.173 | 3.052 | 3.87× |
-
-The 90 timing samples compare exact JSON for every batch and include Rust
-startup, plan parsing and temporary-file transport. Shared setup is 0.52 s.
-Against the R plan, Rust was 1.21–2.91 times faster on this machine.
-In one separate 3,000-Immunization run, sampled summed RSS was 170.2 MiB
-(current R), 184.1 MiB (R plan) and 192.6 MiB (Rust); shared pages can be counted
-twice. These Linux measurements do not establish memory savings.
-
-Seven Rust tests and 587 differential checks passed on Windows, macOS and
-Linux. CI also checks parity against later development versions. The
-0.5.0.9002 CLI API retains complete R diagnostics and explicit fallback;
-native linking, its ABI/toolchain and distribution inside the R package
-would require additional work.
-See [results, hashes and reproduction](https://github.com/f-slg/fhirviews/blob/main/data-raw/experimento-rust/README.md).
-
-</details>
-
-<details>
-<summary>Historical engine benchmarks and fhircrackr comparison</summary>
-
-### Earlier V8 and DuckDB measurements
-
-The measurements below predate the precision changes in 0.5.0.9000 and have
-not been repeated with this development version.
-
-The following measurement compares both engines with synthetic patients and a
-view that includes `where`, four columns and `forEach` over `name`.
-
-<img src="man/figures/README-rendimiento.png" width="90%" alt="Measured times to turn NDJSON into tables: V8 and DuckDB compared by number of patients" />
-
-| Patients | Rows | V8 engine | DuckDB engine | Times faster |
-|---:|---:|---:|---:|---:|
-| 10,000 | 17,824 | 2.3 s | 0.22 s | 11 |
-| 50,000 | 89,128 | 11.0 s | 0.92 s | 12 |
-| 100,000 | 178,062 | 23.2 s | 1.18 s | 20 |
-| 250,000 | 444,912 | 58.9 s | 1.56 s | 38 |
-| 1,000,000 | 1,780,958 | — | 5.8 s | — |
-
-End-to-end time, from the NDJSON file to the `data.frame`, with synthetic
-patients and a view with `where`, four columns and `forEach` over `name`
-(`data-raw/motor-duckdb.R`; Linux, 8 cores, R 4.5.2, duckdb 1.5.6).
-
-These are results for that machine and that view, not a performance guarantee.
-Collection expansion, result size, disk and memory can change the behaviour.
-The reproducible script is in
-[`data-raw/motor-duckdb.R`](https://github.com/f-slg/fhirviews/blob/main/data-raw/motor-duckdb.R).
-
-### Comparison with fhircrackr
-
-[fhircrackr](https://CRAN.R-project.org/package=fhircrackr) is a
-CRAN package for flattening FHIR resources in R. It describes columns with
-XPath over XML Bundles and expands collections with `fhir_melt()`. The
-comparison produces **the same table** with both packages: a date filter, four
-columns per patient and one row per name. Before timing, the script checks that
-the three results are identical.
-
-| Patients | Rows | fhircrackr 2.4.0 · 1 core | fhircrackr 2.4.0 · 8 cores | fhirviews · V8 | fhirviews · DuckDB |
-|---:|---:|---:|---:|---:|---:|
-| 1,000 | 1,752 | 0.56 s | 0.35 s | 0.16 s | 0.10 s |
-| 10,000 | 17,824 | 4.4 s | 1.6 s | 1.3 s | 0.18 s |
-| 50,000 | 89,180 | 25.1 s | 6.9 s | 7.2 s | 0.60 s |
-| 100,000 | 178,316 | 48.5 s | 15.8 s | 15.4 s | 1.11 s |
-
-End-to-end time, from the files to the `data.frame`, median of three runs. Each
-package reads its natural format: NDJSON in fhirviews and XML Bundles of 500
-resources in fhircrackr. With the data already in memory, transformation only,
-the V8 engine is 4 to 5 times faster than `fhir_crack()` + `fhir_melt()`.
-
-How to read these numbers:
-
-- The V8 engine uses a single core. Compared with fhircrackr on one core it is
-  about **3 times faster**; with `ncores = 8`, fhircrackr reaches times similar
-  to V8. DuckDB uses all available cores, so its advantage combines the engine
-  with parallelism.
-- A single, simple synthetic resource type (`Patient`) was used, on a single
-  machine (Linux, 12 cores, R 4.5.2, duckdb 2.0.0). With more deeply nested
-  resources the result may differ.
-- In fhirviews the extraction is a standard, portable `ViewDefinition`. In
-  fhircrackr, the date filter and the numbering of names are done in R after
-  `fhir_crack()`, because XPath 1.0 cannot compare dates.
-
-The reproducible script is
-[`data-raw/benchmark-fhircrackr.R`](https://github.com/f-slg/fhirviews/blob/main/data-raw/benchmark-fhircrackr.R), and the
-results are in [`data-raw/benchmark-fhircrackr.csv`](https://github.com/f-slg/fhirviews/blob/main/data-raw/benchmark-fhircrackr.csv)
-(one core) and
-[`data-raw/benchmark-fhircrackr-ncores8.csv`](https://github.com/f-slg/fhirviews/blob/main/data-raw/benchmark-fhircrackr-ncores8.csv)
-(eight cores).
-
-#### A more nested resource: Observation
-
-The same comparison with 100,000 more complex `Observation` resources: two
-codings per resource that must be filtered by system, choice elements
-(`effective[x]`, `value[x]`), the patient reference and one row per blood
-pressure component (`forEachOrNull`).
-
-| Observations | Rows | fhircrackr · 1 core | fhircrackr · 8 cores | fhirviews · V8 | fhirviews · DuckDB |
-|---:|---:|---:|---:|---:|---:|
-| 1,000 | 1,274 | 0.44 s | 0.32 s | 0.18 s | 0.07 s |
-| 10,000 | 12,639 | 4.1 s | 1.6 s | 1.6 s | 0.18 s |
-| 50,000 | 63,059 | 20.8 s | 7.2 s | 8.4 s | 0.72 s |
-| 100,000 | 125,578 | 44.0 s | out of memory | 17.6 s | 1.42 s |
-
-The result holds on one core: V8 is about 2.5 times faster than fhircrackr.
-With eight cores, fhircrackr matches V8 or is slightly faster, but each parallel
-process copies the data: with 100,000 observations the eight processes exceeded
-the machine's 14 GB of memory and the system stopped them. V8 and DuckDB handled
-that size without problems.
-
-Script: [`data-raw/benchmark-fhircrackr-observation.R`](https://github.com/f-slg/fhirviews/blob/main/data-raw/benchmark-fhircrackr-observation.R).
-
-</details>
-
-## Scope and limitations
-
-- **FHIR R4 and JSON.** The bundled model is R4; compatibility with R5 or with
-  XML resources is not claimed.
-- **FHIRPath.** Evaluation happens in V8. Remote resolution with `resolve()` is
-  disabled; terminology lookups are done with the `tx_*` functions before the
-  view runs.
-- **Precision and dates.** Evaluation and JSON/NDJSON output preserve decimal
-  literals from the original source. Ordinary R numeric columns do not retain
-  their scale; editing resources discards their original JSON source. Dates
-  stay as ISO 8601 text to allow partial values such as `2025` or `2025-03`.
-- **Memory and schema.** `view_run()` collects the result in memory;
-  block-wise processing requires your function to handle the output. Type
-  conversion warnings should be reviewed before persisting data.
-- **Experimental DuckDB.** The SQL translator covers a subset of FHIRPath.
-  Check your views against V8 before running them at scale.
-- **Server capabilities.** SMART, `$validate`, terminology and `$export` depend
-  on the configuration and permissions of the connected server.
-
-Proposals and their tracking are in
-[GitHub Issues](https://github.com/f-slg/fhirviews/issues).
-
-## Stabilising R4
-
-The current priority is to consolidate **FHIR R4 4.0.1** before federation or
-R4/R6 conversion. The updated pilot candidate is `0.5.0.9003`. The kit's historical acceptance control covers six fictitious
-resources across five types; a separate full-level task, required under seven-type scope, runs
-the Specimen and DiagnosticReport laboratory example. Verifying a candidate
-does not publish a release, change its version or issue a DOI.
-
-| Component | Scope of the R4 milestone |
-|---|---|
-| Client and V8 views | R4 resources and operations supported by the connected server. |
-| Construction from tables or DBI | Seven types: Patient, Observation, Encounter, Condition, Immunization, Specimen and DiagnosticReport; one row per resource, explicit mappings. |
-| Local validation | Types, cardinalities, choices, dates, Reference targets and enumerable required bindings. Code permits only single internal spaces; URI, URL and canonical reject whitespace, including Unicode separators, following the [R4 primitive rules](https://hl7.org/fhir/R4/datatypes.html#primitive). Values are rejected rather than altered. |
-| Profiles and terminology | HAPI checks base profiles; project profiles, invariants and external terminology require the agreed environment. |
-| DuckDB engine | Remains experimental, with the documented FHIRPath subset and comparison against V8. |
-| Rust component | Optional external CLI, with explicit R fallback. Executable distribution and native linking remain separate from the R package. |
-| Additional resources and versions | Medication and actor constructors, server federation and R4/R6 conversion remain pending. No multiversion API is enabled. |
-
-Both acceptance profiles of the pilot require `r4_cinco_recursos`: six fictitious resources
-of five types, including two Immunization records. It checks references,
-false booleans, missing optional objects, date and dose choices, JSON/NDJSON
-round trips and the five V8 views. Decimal literals `72.00` and `0.50` retain
-their lower boundaries `71.995` and `0.495`. Five invalid cases must be rejected:
-missing required subject, duplicate ids, invalid status, missing patient and a
-prohibited SimpleQuantity comparator.
-
-The complete profile builds through parameterised DBI/DuckDB queries and checks
-all five views with the SQL engine. A mandatory HAPI group validates the exact
-six JSON resources against their base profiles and rejects an altered Patient.
-The separate R09/F09 task, required for seven-type scope and excluded with a reason for core scope, runs the installed laboratory example for
-Patient, Specimen, two Observations and DiagnosticReport, including variable
-result references and V8/DuckDB comparison.
-PostgreSQL and SQL Server integration continues to check native database types.
-
-An external participant must install the exact tested candidate, interpret the
-results, change a view, compare it with NDJSON and repeat the agreed tasks.
-[`PILOTO-R4.md`](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md), included in the updated kit, provides
-the protocol in English, with matching Spanish materials. Automated reports retain
-`validacion_usuario_externo = pendiente`; the local trial marks profile
-validation as unevaluated, with HAPI evidence recorded separately.
-
-After addressing the pilot findings, select the stable version and artifact.
-The earlier 0.5.0.9000 archive has a verified DOI and author ORCID;
-the 0.5.0.9003 candidate has separate citation metadata. Later work will address
-federation between R4 servers, followed by resource-specific R4/R6 adapters
-and export. Rust has an optional CLI interface and separately built and
-consumer-tested platform ZIPs. Native integration within the R package
-remains separate work. Historical timings belong to their frozen laboratory
-commit; the current public API has its own measurement report.
-
-## Remaining work and priorities
-
-Automated tests, the Zenodo archive and the Rust laboratory have recorded
-evidence. The following work remains:
-
-| Priority | Task | Completion criterion |
-|---|---|---|
-| 1 | **External R4 pilot** | An independent participant installs the identified candidate, repeats the tasks and records understanding, assistance and findings using the [R4 protocol](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md). CI does not replace this assessment. |
-| 2 | **Stable R4 delivery** | Address findings, select the version and artifact, check that exact archive and verify its citation. CRAN publication follows its own process. |
-| 3 | **Further Rust evaluation** | The API, R fallback and ZIPs for four platforms have separate tests. Evaluate other loads, machines and memory. Existing API timings used the GNU Linux executable and do not measure the new ZIPs. Native linking within the R package would require separate ABI, toolchain, vendoring and licence work. |
-| 4 | **More verified R4 constructors** | 143 types can be built and 19 are verified with SQL examples and base profiles. Others move to that level as needed, with a SQL → FHIR → profiles → tables round trip. |
-| 5 | **Federation across R4 servers** | Preserve origin and provenance, distinguish repeated ids across servers, review references and compare joint queries. |
-| 6 | **R4/R6 adapters** | Select resources and version-specific rules, preserve originals and document losses or unmapped fields before export. |
-
-The new `allergies` view extends **AllergyIntolerance** extraction; SQL → FHIR
-construction also supports this type. Neither replaces profile validation.
-
-## Pilot and local documentation
-
-### Current R4 protocol
-
-**[Download the external R4 pilot kit ZIP](https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-r4-v2.zip)**
-· [ZIP SHA-256](https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-r4-v2.zip.sha256)
-
-Protocol **2.1** provides **English and Spanish** guides and a bilingual form.
-It separates participant profile, technical level and core/seven scope. Each
-profile has nine different tasks with understanding questions, observable
-criteria, evidence, assistance, active/wait times and per-task repetition.
-Seven-type scope requires full level and laboratory R09/F09; core excludes it
-explicitly. Independence is limited to evidenced unassisted task repeats.
-[Detailed evaluation](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.en.md)
-· [Español](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.md).
-Retain 2.0 records with their original kit/hash; they cannot be imported into 2.1.
-
-The kit includes the **checked 0.5.0.9003 package**, its identity, a launcher,
-R/FHIR protocols and a local bilingual form. Materials are available in English
-and Spanish. Extract the
-entire ZIP and open R in that folder. Install the dependencies listed in
-`LEEME.en.md`, then run:
-
-```r
-source("INICIAR.R")
-iniciar_piloto("basico", "sesion-P01-intento01")
-abrir_sesion("sesion-P01-intento01")
-```
-
-The launcher verifies the archive before installing into an isolated library.
-The complete profile adds DBI/DuckDB and requires R >= 4.2 in this kit; basic
-uses R >= 4.1. The form keeps separate profiles, tasks, assistance and issues,
-with JSON/CSV/text export. It does not run R or send results. Technical checks
-leave human tasks and closure decisions pending. The
-[kit instructions](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/LEEME.en.md)
-are the detailed participant guide: they explain download verification, profile
-and technical-level selection, task execution and repetition, the five
-acceptance checks, form export and privacy-aware evidence sharing. The
-[R and FHIR profile protocols](https://github.com/f-slg/fhirviews/tree/main/data-raw/piloto-r4-v2)
-describe the individual tasks. The form and launcher serve different purposes:
-the form records the session; the launcher installs the candidate and runs
-technical checks.
-
-The [R4 participant guide](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md) is included in the kit. The legacy acceptance run checks six resources across five types; R09/F09 is required for seven-type scope at full level and runs the Specimen and DiagnosticReport example. To run only the six-resource acceptance round trip:
-
-```r
-Sys.setenv(FHIRVIEWS_R4_SALIDA = "r4-basico-01", FHIRVIEWS_R4_SQL = "false")
-source(system.file("examples", "r4-estabilidad.R", package = "fhirviews"))
-```
-
-Use `FHIRVIEWS_R4_SQL = "true"` for parameterised DBI/DuckDB queries and both
-view engines. Each output folder must be new. The trial uses fictitious data
-and retains the JSON resources and summary locally.
-
-### Previous participant kit: candidate 0.5.0
-
-<details>
-<summary>Historical participant kit for 0.5.0</summary>
-
-**[Download the pilot kit (ZIP)](https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-v1.zip)**
-
-1. Download and unzip the file.
-2. Open `FORMULARIO-PILOTO.html` in a browser.
-3. Choose the **R** or **FHIR** profile, record the candidate and follow the tasks.
-4. Export the JSON to keep both forms and prepare the notice to the maintainer.
-   It is sent manually through the agreed channel.
-
-The kit includes detailed protocols, checklists, a log for time and help,
-issues, closing criteria and an annex for the observer. The form works locally
-and does not transmit any information automatically. Browser storage does not
-replace exporting the report. The kit materials are in Spanish.
-
-You can also read the protocols in the repository:
-
-- [R profile: analyst, researcher or epidemiologist](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/PROTOCOLO-PERFIL-R.md).
-- [FHIR profile: interoperability and health informatics](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/PROTOCOLO-PERFIL-FHIR.md).
-- [Kit instructions and files](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-participantes-v1/LEEME.md).
-
-The ZIP contains the evaluation materials, not the R package. For a pilot,
-the maintainer provides the candidate archive identified in the manifest,
-so that exactly the same version is evaluated.
-The v1 kit retains its historical reference to candidate 0.5.0. Use the current
-R4 protocol above for the SQL → FHIR R4 milestone.
-
-</details>
-
-### Advanced alternative: run the package's technical check
-
-This manual procedure installs a source archive and runs the technical example
-bundled with the R package. **It does not replace the external pilot kit**: it
-does not verify the complete ZIP, install into the kit's isolated library, or
-include participant observation, session forms or human closure. To take part,
-follow the section above and its
-[detailed participant guide](https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/LEEME.en.md).
-
-Use this procedure only when the maintainer explicitly asks you to repeat that
-technical check. The source archive must be the exact candidate identified in
-`CANDIDATO.json`; do not present another version's archive as a kit result.
-
-#### Manual technical check (not a complete pilot session)
-
-This check uses bundled fictitious data. Install the dependencies and the
-source archive provided by the maintainer:
-
-```r
-install.packages(c("cli", "httr2", "jsonlite", "rlang", "V8"))
-install.packages("fhirviews_0.5.0.9003.tar.gz", repos = NULL, type = "source")
-```
-
-Restart R, choose a new folder and run:
-
-```r
-Sys.setenv(
-  FHIRVIEWS_PILOTO_SALIDA = "piloto-basico-01",
-  FHIRVIEWS_PILOTO_PERFIL = "basico"
-)
-source(system.file("examples", "piloto.R", package = "fhirviews"))
-```
-
-Open `piloto-basico-01/aceptacion.csv` to see the checks and `aceptacion.json`
-for their diagnostics. The statuses are `aprobado`, `fallo`,
-`requiere_revision`, `pendiente` and `no_evaluado` (approved, failed, needs
-review, pending and not evaluated). Any warning requires review and prevents
-automatic approval; the report records safe codes without copying the original
-messages.
-
-Reports now use `esquema_informe = 2`. The `basico` profile checks the API,
-surveillance results, strict rejection of an incompatible block and the five
-R4 types constructed from tables. To also check rollback, parameterised SQL
-and both implementations of the five views, install `DBI` and `duckdb`, change
-the profile to `completo` and use another new folder.
-The files stay local; fill in `experiencia-usuario.txt` with the obstacles, the
-help you needed and your assessment. Technical approval leaves that human
-evaluation pending and does not validate a server or your own data.
-
-Help and vignettes are available in the installation:
-
-```r
-help(package = "fhirviews")
-help("view_run_batches", package = "fhirviews")
-browseVignettes("fhirviews")
-```
-
-The [maintainer's guide](https://github.com/f-slg/fhirviews/blob/main/inst/examples/PILOTO-MANTENEDOR.md) (in Spanish)
-describes how to build and verify the candidate, interpret the codes and close
-the pilot. It is also distributed with the package, in
-`examples/PILOTO-MANTENEDOR.md`.
-
 ## Guides and reference
 
 The source code is available in the public repository. Help and vignettes can
-also be read locally, as described in the previous section, without depending
+also be read locally, as described at the end of this section, without depending
 on the website being available. Installed package guides are in English;
 the external pilot kit includes equivalent English and Spanish guides.
 
@@ -2124,7 +3993,7 @@ the external pilot kit includes equivalent English and Spanish guides.
 | [Getting started](https://f-slg.github.io/fhirviews/articles/fhirviews.html) | Client, resources and first views with the clinical case |
 | [ViewDefinition in detail](https://f-slg.github.io/fhirviews/articles/views.html) | Columns, collections, filters, types and SQL |
 | [Servers and large volumes](https://f-slg.github.io/fhirviews/articles/servers-and-volume.html) | SMART, bulk export and DuckDB |
-| [From an SQL table to a FHIR server](https://f-slg.github.io/fhirviews/articles/sql-to-fhir.html) | Vaccinations and laboratory results from a database: review, build and upload |
+| [From an SQL table to a FHIR server](https://github.com/f-slg/fhirviews/blob/3a61359b9fabc496bf7598023e542409aec85cf7/vignettes/sql-to-fhir.Rmd) | Vaccinations and laboratory results from a database: review, build and upload |
 | [Rates by canton](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html) | Indicators with FHIR and Ecuador's population |
 | [Architecture](https://f-slg.github.io/fhirviews/articles/arquitectura.html) | Engines, batch evaluation and security |
 | [Function reference](https://f-slg.github.io/fhirviews/reference/) | Signatures, arguments and API examples |
@@ -2137,6 +4006,40 @@ article](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html) shows
 the full path from FHIR data to rates and a map. [aprende-fhir](https://github.com/f-slg/aprende-fhir)
 provides teaching material with a fictitious clinical case.
 
+Help and vignettes are available in the installation:
+
+```r
+help(package = "fhirviews")
+help("view_run_batches", package = "fhirviews")
+browseVignettes("fhirviews")
+```
+
+## Development and tests
+
+With the repository cloned and the test dependencies installed:
+
+```r
+testthat::test_local()            # package tests, with simulated HTTP
+```
+
+```sh
+R CMD build .
+R CMD check --no-manual fhirviews_*.tar.gz
+```
+
+The tests against a HAPI server, PostgreSQL and SQL Server use local containers.
+Their requirements and results are in the
+[evidence](https://github.com/f-slg/fhirviews/blob/main/documentacion/EVIDENCE.md#sql--fhir-validation-against-r4-profiles).
+
+## Contributing
+
+For usage questions, join the [Discussions](https://github.com/f-slg/fhirviews/discussions).
+For bugs or proposals, open an [issue](https://github.com/f-slg/fhirviews/issues/new/choose)
+with a minimal reproducible example and fictitious data. Issues and discussions
+in English are welcome. See the
+[contributing guide](https://github.com/f-slg/fhirviews/blob/main/.github/CONTRIBUTING.md) and the
+[code of conduct](https://github.com/f-slg/fhirviews/blob/main/.github/CODE_OF_CONDUCT.md).
+
 ## Citing the package
 
 **Author and maintainer:** Ronald Fabricio Salas Guerrero,
@@ -2144,7 +4047,31 @@ provides teaching material with a fictitious clinical case.
 
 ```r
 citation("fhirviews")
+#> To cite package 'fhirviews' in publications use:
+#>
+#>   Salas Guerrero, R. F. (2026). fhirviews: HL7 FHIR Client and SQL on FHIR
+#>   View Engine. R package version 0.6.0.9000.
+#>   https://doi.org/10.5281/zenodo.24238725
+#>
+#> A BibTeX entry for LaTeX users is
+#>
+#>   @Manual{fhirviews,
+#>     title = {fhirviews: HL7 FHIR Client and SQL on FHIR View Engine},
+#>     author = {Ronald Fabricio {Salas Guerrero}},
+#>     year = {2026},
+#>     note = {R package version 0.6.0.9000},
+#>     doi = {10.5281/zenodo.24238725},
+#>     url = {https://github.com/f-slg/fhirviews},
+#>   }
 toBibtex(citation("fhirviews"))
+#> @Manual{fhirviews,
+#>   title = {fhirviews: HL7 FHIR Client and SQL on FHIR View Engine},
+#>   author = {Ronald Fabricio {Salas Guerrero}},
+#>   year = {2026},
+#>   note = {R package version 0.6.0.9000},
+#>   doi = {10.5281/zenodo.24238725},
+#>   url = {https://github.com/f-slg/fhirviews},
+#> }
 ```
 
 | What you used | How to identify it |
@@ -2167,15 +4094,6 @@ describes authorship, archives, hashes and later versions. The
 identifies the actual preserved ZIP; the supplementary GitHub R package has a
 different hash and separate evidence. New changes do not modify the archive
 identified by the earlier DOI.
-
-## Contributing
-
-For usage questions, join the [Discussions](https://github.com/f-slg/fhirviews/discussions).
-For bugs or proposals, open an [issue](https://github.com/f-slg/fhirviews/issues/new/choose)
-with a minimal reproducible example and fictitious data. Issues and discussions
-in English are welcome. See the
-[contributing guide](.github/CONTRIBUTING.md) and the
-[code of conduct](.github/CODE_OF_CONDUCT.md).
 
 ## License
 
