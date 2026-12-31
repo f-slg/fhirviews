@@ -63,7 +63,11 @@ GitHub or Zenodo publication is independent of CRAN acceptance.
 | [LLVM 23/libc++ corrective check](https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md) | With DuckDB 2.0.1, actual disabled JSON-extension default reproduced, error diagnostic and V8 fallback verified; 137 targeted assertions, 3 capability skips (including the two former failing cases). R-devel as-CRAN/no-manual: 1719 pass, 27 skip, zero errors/warnings/notes. | Ubuntu approximation of the critical ABI, **not Fedora CRAN infrastructure**. Remote incoming and clock checks disabled. |
 | [Final five-source freeze and manifest](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) · [CI 52006642444](https://github.com/f-slg/fhircore/actions/runs/52006642444) | Exact 0.6.0 source tarball built and verified together with four companion packages, R4/R5 synthetic interoperability smoke tests, private no-egress execution and file/content integrity gates. | Source staging only; no release, CRAN upload, acceptance, full remote checks or production validation. |
 
-Frozen source: `364106e780db7719f5d8e84be09b21ceddd60be9`. The
+> **Replaced on 31 December 2026.** Source `364106e` and its two files,
+> described below, have the bug fixed in [#53](https://github.com/f-slg/fhirviews/pull/53). Do not submit
+> them to CRAN. The current 0.6.0 source is `73ca3290824a80a9f3fc2d0278fc5cf0dfee1a7b`.
+
+Earlier frozen source: `364106e780db7719f5d8e84be09b21ceddd60be9`. The
 `fhirviews_0.6.0.tar.gz` prepared for CRAN is 2,040,943 bytes with SHA256
 `54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6`.
 A separate GitHub build of the same commit, used in the five-package check, is
@@ -152,7 +156,7 @@ an evaluator can optionally install the exact GitHub corrective source:
 ```r
 install.packages("pak")  # once
 # Optional: prepared English + Spanish API, NOT a CRAN release
-pak::pak("f-slg/fhirviews@364106e780db7719f5d8e84be09b21ceddd60be9")
+pak::pak("f-slg/fhirviews@73ca3290824a80a9f3fc2d0278fc5cf0dfee1a7b")
 packageVersion("fhirviews") # 0.6.0
 ```
 

@@ -233,10 +233,10 @@ quieres reemplazar la de CRAN.
 install.packages("pak")  # una sola vez
 
 # 0.6.0: preparada para CRAN, todavía no publicada allí
-pak::pak("f-slg/fhirviews@364106e780db7719f5d8e84be09b21ceddd60be9")
+pak::pak("f-slg/fhirviews@73ca3290824a80a9f3fc2d0278fc5cf0dfee1a7b")
 
 # 0.6.0.9000: la versión de desarrollo que describe este README
-pak::pak("f-slg/fhirviews@2772092fa8e075ea5b456e88db337bd081710aec")
+pak::pak("f-slg/fhirviews@3a61359b9fabc496bf7598023e542409aec85cf7")
 ```
 
 Conserva `sessionInfo()`, el commit y la identidad de los datos y las vistas.
@@ -3391,6 +3391,7 @@ No tiene argumentos.
 | `fhirviews.mostrar_detalles` o `fhirviews.show_details` | Muestra en los errores lo que respondió el servidor | `FALSE` |
 | `fhirviews.mostrar_consulta` o `fhirviews.show_query` | Muestra los valores de la consulta en los errores | `FALSE` |
 | `fhirviews.addin_paginas` o `fhirviews.addin_pages` | Páginas que baja el addin de vistas | `5` |
+| `fhirviews.extensiones_duckdb` o `fhirviews.duckdb_extensions` | Carpeta local de extensiones de DuckDB, para [trabajar sin internet](#trabajar-con-duckdb). Desde 0.6.0.9000 | `NULL` |
 | `fhirviews.sql_profundidad` o `fhirviews.sql_depth` | Niveles de `repeat` que traduce a SQL | `12` |
 
 ## Formatos de entrada y salida
@@ -3709,7 +3710,7 @@ fhir_leer(con, "Patient/no-existe")
 | Una columna sale toda en `NA` | Prueba la ruta con `vista_fhirpath()`. Los elementos de elección se escriben `value.ofType(Quantity)`, no `valueQuantity`. |
 | El servidor rechaza una referencia | El recurso de destino todavía no existe. Sube los dos en la misma llamada a `fhir_subir()`. |
 | `fhir_search()` se comporta de otra forma | El paquete fhircrackr exporta una función con ese nombre. Escribe `fhirviews::fhir_search()`. |
-| DuckDB no carga la extensión `json` | Sin internet, o con un duckdb compilado con `libc++`, no se puede. Usa `vista_ejecutar()`. |
+| DuckDB no carga la extensión `json` | Sin internet, indica una [caché local](#trabajar-con-duckdb). Con un duckdb compilado con `libc++` no se puede: usa `vista_ejecutar()`. |
 
 ### Capturar los errores en un programa
 
@@ -3783,10 +3784,11 @@ Decide tú qué columnas incluir y quién puede ver el resultado.
 - `mensaje`, en el resultado de `fhir_subir()`, puede repetir datos del recurso.
 - Prueba primero con datos ficticios y en un servidor de pruebas.
 
-### Fallo conocido: los datos originales pueden volver al archivo
+### Fallo de la 0.5.1: los datos originales pueden volver al archivo
 
-**Afecta a la 0.5.1 de CRAN, a la 0.6.0 y a la 0.6.0.9000 en los commits que
-instala este README.** Si cambias recursos con `rapply(how = "replace")` o
+**Afecta a la 0.5.1 de CRAN y a las revisiones de GitHub anteriores al 31 de
+diciembre de 2026.** Las que instala este README ya están corregidas. Con el
+fallo, si cambias recursos con `rapply(how = "replace")` o
 `purrr::modify()`, R muestra el valor nuevo, pero `fhir_escribir()` y
 `vista_ejecutar()` usan el JSON leído al principio. No hay ningún aviso. Si
 ocultas nombres así, **los nombres reales salen en el archivo**.
@@ -3806,11 +3808,11 @@ cat(readLines(archivo))
 #> {"resourceType":"Patient","id":"demo-1","gender":"unknown"}
 ```
 
-Hasta que instales una versión corregida, pasa los recursos por
+Si usas la 0.5.1, pasa los recursos por
 `fhir_recursos(lapply(x, identity))` después de cambiarlos y **lee el archivo
 escrito** antes de compartirlo. Ese paso no conserva decimales como `72.00`.
-Cambiar un recurso con `[[<-` no tiene este fallo. Aunque esté corregido, el
-objeto de R guarda el texto original como atributo: comparte el archivo, no un `.rds`.
+Cambiar un recurso con `[[<-` no tiene este fallo. También en las versiones
+corregidas, el objeto de R guarda el texto original como atributo: comparte el archivo, no un `.rds`.
 
 ### Validación y privacidad
 
@@ -3871,7 +3873,7 @@ solicite explícitamente caché en disco con `cache_disco = TRUE`.
   las funciones `tx_*` antes de ejecutar la vista.
 - **Precisión y fechas.** La evaluación y salida JSON/NDJSON conservan los
   literales decimales de la fuente original. Las columnas numéricas ordinarias
-  de R no conservan su escala; modificar recursos con `[[<-` descarta su fuente JSON (mira el [fallo conocido](#fallo-conocido-los-datos-originales-pueden-volver-al-archivo)).
+  de R no conservan su escala; modificar recursos con `[[<-` descarta su fuente JSON (mira el [fallo de la 0.5.1](#fallo-de-la-051-los-datos-originales-pueden-volver-al-archivo)).
   Las fechas quedan como texto ISO 8601 para admitir `2025` o `2025-03`.
 - **Memoria y esquema.** `vista_ejecutar()` reúne el resultado en memoria;
   el procesamiento por bloques requiere que tu función gestione la salida.

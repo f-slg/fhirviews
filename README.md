@@ -235,10 +235,10 @@ not want to replace the one from CRAN.
 install.packages("pak")  # once
 
 # 0.6.0: prepared for CRAN, not published there yet
-pak::pak("f-slg/fhirviews@364106e780db7719f5d8e84be09b21ceddd60be9")
+pak::pak("f-slg/fhirviews@73ca3290824a80a9f3fc2d0278fc5cf0dfee1a7b")
 
 # 0.6.0.9000: the development version described in this README
-pak::pak("f-slg/fhirviews@2772092fa8e075ea5b456e88db337bd081710aec")
+pak::pak("f-slg/fhirviews@3a61359b9fabc496bf7598023e542409aec85cf7")
 ```
 
 Retain `sessionInfo()`, the commit and the identity of the data and views.
@@ -672,7 +672,7 @@ a prefix of your own or `method = "POST"`.
 
 The long guide, with laboratory results and upload in batches, is
 `vignette("sql-to-fhir")`. You can also read its
-[source in the repository](https://github.com/f-slg/fhirviews/blob/2772092fa8e075ea5b456e88db337bd081710aec/vignettes/sql-to-fhir.Rmd).
+[source in the repository](https://github.com/f-slg/fhirviews/blob/3a61359b9fabc496bf7598023e542409aec85cf7/vignettes/sql-to-fhir.Rmd).
 It is not on the website yet.
 
 ### Walkthrough 3: query a server
@@ -3384,6 +3384,7 @@ It has no arguments.
 | `fhirviews.show_details` or `fhirviews.mostrar_detalles` | Shows in the errors what the server answered | `FALSE` |
 | `fhirviews.show_query` or `fhirviews.mostrar_consulta` | Shows the values of the query in the errors | `FALSE` |
 | `fhirviews.addin_pages` or `fhirviews.addin_paginas` | Pages downloaded by the view addin | `5` |
+| `fhirviews.duckdb_extensions` or `fhirviews.extensiones_duckdb` | Local folder of DuckDB extensions, to [work offline](#working-with-duckdb). Since 0.6.0.9000 | `NULL` |
 | `fhirviews.sql_depth` or `fhirviews.sql_profundidad` | Levels of `repeat` translated to SQL | `12` |
 
 ## Input and output formats
@@ -3704,7 +3705,7 @@ fhir_read(con, "Patient/does-not-exist")
 | A column is all `NA` | Try the path with `view_fhirpath()`. Choice elements are written `value.ofType(Quantity)`, not `valueQuantity`. |
 | The server rejects a reference | The target resource does not exist yet. Upload both in the same call to `fhir_upload()`. |
 | `fhir_search()` behaves differently | The fhircrackr package exports a function with that name. Write `fhirviews::fhir_search()`. |
-| DuckDB does not load the `json` extension | Without internet, or with a duckdb built with `libc++`, it cannot. Use `view_run()`. |
+| DuckDB does not load the `json` extension | Without internet, set a [local cache](#working-with-duckdb). A duckdb built with `libc++` cannot load it: use `view_run()`. |
 
 ### Catching errors in a program
 
@@ -3746,7 +3747,7 @@ is only needed for the functions that take `con`.
 0.6.0 or later. CRAN 0.5.1 only has the Spanish names.
 
 **Will my 0.5.1 code keep working?** The Spanish names are kept in 0.6.0 and in the
-development version. Read [what's new](https://github.com/f-slg/fhirviews/blob/2772092fa8e075ea5b456e88db337bd081710aec/NEWS.md)
+development version. Read [what's new](https://github.com/f-slg/fhirviews/blob/3a61359b9fabc496bf7598023e542409aec85cf7/NEWS.md)
 before you update: some views of the catalog have new columns.
 
 **V8 or DuckDB?** Start with V8, `view_run()`. Move to DuckDB when the file is large
@@ -3779,10 +3780,10 @@ for. You decide which columns to include and who can see the result.
 - `message`, in the result of `fhir_upload()`, may repeat data of the resource.
 - Try first with fictitious data and on a test server.
 
-### Known bug: the original data can return to the file
+### Bug in 0.5.1: the original data can return to the file
 
-**It affects 0.5.1 on CRAN, 0.6.0, and 0.6.0.9000 in the commits installed by
-this README.** If you change resources with `rapply(how = "replace")` or
+**It affects 0.5.1 on CRAN and the GitHub revisions from before 31 December
+2026.** Those installed by this README are already fixed. With the bug, if you change resources with `rapply(how = "replace")` or
 `purrr::modify()`, R shows the new value, but `fhir_write()` and `view_run()`
 use the JSON read at the beginning. There is no warning. If you hide names this
 way, **the real names go into the file**.
@@ -3802,11 +3803,11 @@ cat(readLines(file))
 #> {"resourceType":"Patient","id":"demo-1","gender":"unknown"}
 ```
 
-Until you install a fixed version, pass the resources through
+If you use 0.5.1, pass the resources through
 `fhir_resources(lapply(x, identity))` after changing them, and **read the
 written file** before sharing it. That step does not keep decimals such as
-`72.00`. Changing a resource with `[[<-` does not have this bug. Even when it is
-fixed, the R object keeps the original text as an attribute: share the file, not an `.rds`.
+`72.00`. Changing a resource with `[[<-` does not have this bug. In the fixed
+versions too, the R object keeps the original text as an attribute: share the file, not an `.rds`.
 
 ### Validation and privacy
 
@@ -3867,7 +3868,7 @@ is explicitly requested with `cache_disk = TRUE`.
   view runs.
 - **Precision and dates.** Evaluation and JSON/NDJSON output preserve decimal
   literals from the original source. Ordinary R numeric columns do not retain
-  their scale; editing resources with `[[<-` discards their original JSON source (see the [known bug](#known-bug-the-original-data-can-return-to-the-file)). Dates
+  their scale; editing resources with `[[<-` discards their original JSON source (see the [bug in 0.5.1](#bug-in-051-the-original-data-can-return-to-the-file)). Dates
   stay as ISO 8601 text to allow partial values such as `2025` or `2025-03`.
 - **Memory and schema.** `view_run()` collects the result in memory;
   block-wise processing requires your function to handle the output. Type
@@ -3992,7 +3993,7 @@ the external pilot kit includes equivalent English and Spanish guides.
 | [Getting started](https://f-slg.github.io/fhirviews/articles/fhirviews.html) | Client, resources and first views with the clinical case |
 | [ViewDefinition in detail](https://f-slg.github.io/fhirviews/articles/views.html) | Columns, collections, filters, types and SQL |
 | [Servers and large volumes](https://f-slg.github.io/fhirviews/articles/servers-and-volume.html) | SMART, bulk export and DuckDB |
-| [From an SQL table to a FHIR server](https://github.com/f-slg/fhirviews/blob/2772092fa8e075ea5b456e88db337bd081710aec/vignettes/sql-to-fhir.Rmd) | Vaccinations and laboratory results from a database: review, build and upload |
+| [From an SQL table to a FHIR server](https://github.com/f-slg/fhirviews/blob/3a61359b9fabc496bf7598023e542409aec85cf7/vignettes/sql-to-fhir.Rmd) | Vaccinations and laboratory results from a database: review, build and upload |
 | [Rates by canton](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html) | Indicators with FHIR and Ecuador's population |
 | [Architecture](https://f-slg.github.io/fhirviews/articles/arquitectura.html) | Engines, batch evaluation and security |
 | [Function reference](https://f-slg.github.io/fhirviews/reference/) | Signatures, arguments and API examples |

@@ -64,7 +64,11 @@ Publicar en GitHub o Zenodo y ser aceptado por CRAN son procesos independientes.
 | [Prueba correctiva LLVM 23/libc++](https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md) | DuckDB 2.0.1 realmente desactivó extensiones JSON; se verificó el diagnóstico y alternativa V8. 137 comprobaciones dirigidas, 3 omisiones por capacidad (incluidas las dos pruebas que antes fallaban). R-devel as-CRAN/no-manual: 1719 aprobadas, 27 omitidas, cero errores/advertencias/notas. | Aproximación de la ABI crítica con Ubuntu, **no Fedora oficial de CRAN**. Verificaciones remotas de recepción y reloj desactivadas. |
 | [Congelación final y manifiesto de cinco paquetes](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) · [CI 52006642444](https://github.com/f-slg/fhircore/actions/runs/52006642444) | Tarball de fuente exacta 0.6.0 construido y verificado junto con cuatro paquetes, pruebas sintéticas R4/R5, aislamiento sin salida a la red y controles de archivos/contenido. | Preparación local; sin lanzamiento, envío a CRAN, aceptación, verificaciones remotas completas ni validación productiva. |
 
-Fuente congelada: `364106e780db7719f5d8e84be09b21ceddd60be9`. El archivo
+> **Reemplazada el 31 de diciembre de 2026.** La fuente `364106e` y sus dos
+> archivos, descritos aquí abajo, tienen el fallo corregido en
+> [#53](https://github.com/f-slg/fhirviews/pull/53). No los envíes a CRAN. La fuente actual de la 0.6.0 es `73ca3290824a80a9f3fc2d0278fc5cf0dfee1a7b`.
+
+Fuente congelada anterior: `364106e780db7719f5d8e84be09b21ceddd60be9`. El archivo
 `fhirviews_0.6.0.tar.gz` preparado para CRAN ocupa 2.040.943 bytes y tiene SHA256
 `54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6`.
 Otra construcción del mismo commit, hecha en GitHub para la prueba de cinco
@@ -153,7 +157,7 @@ opcionalmente la fuente correctiva exacta de GitHub:
 ```r
 install.packages("pak")  # una sola vez
 # Opcional: API en inglés y español preparada, NO publicación en CRAN
-pak::pak("f-slg/fhirviews@364106e780db7719f5d8e84be09b21ceddd60be9")
+pak::pak("f-slg/fhirviews@73ca3290824a80a9f3fc2d0278fc5cf0dfee1a7b")
 packageVersion("fhirviews") # 0.6.0
 ```
 
