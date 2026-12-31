@@ -49,8 +49,9 @@ with an expected error. Tests have a profile: \code{shareable} (those that every
 implementation must pass) or \code{experimental}.
 
 The package includes a copy of the suite (see \code{FUENTE} in
-\code{system.file("sof-tests", package = "fhirviews")}), so no internet connection is needed.
-With \code{download = TRUE} the latest version is used.
+\code{system.file("sof-tests", package = "fhirviews")}). With \code{download = TRUE}
+the latest version is used. To run the included tests offline with DuckDB,
+see the local extension cache option in \code{\link[=view_run_duckdb]{view_run_duckdb()}}.
 }
 \examples{
 view_conformance("basic.json")
