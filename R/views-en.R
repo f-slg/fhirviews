@@ -526,10 +526,17 @@ view_sql <- function(view, from = "resources", server = NULL) {
 #' suggests using [view_run()].
 #'
 #' Requires the 'DBI' and 'duckdb' (version 1.5.5 or later) packages and the `json`
-#' extension of DuckDB, which the 'duckdb' package does not include: DuckDB
-#' downloads it the first time it is used in each R session (an internet connection
-#' is needed). The connection created by this function stores the extensions in the
-#' temporary folder of the session, not in `~/.duckdb`.
+#' extension of DuckDB. By default, fhirviews uses the session's temporary
+#' directory where supported and may download a missing extension.
+#'
+#' To use a trusted local cache without installing extensions, set
+#' `options(fhirviews.duckdb_extensions = "~/.duckdb/extensions")` before
+#' opening a connection. Point to the root containing the version and platform
+#' directories. DuckDB must support extensions and have a matching copy of
+#' `json`. Connections opened by fhirviews then disable automatic extension
+#' installation. If you supply `con_db`, its settings stay unchanged and
+#' `LOAD json` must work on that connection. With the option set, fhirviews
+#' skips `INSTALL json` in both cases. This option only controls extensions.
 #'
 #' @param files Paths of `.ndjson`, `.ndjson.gz` or `.parquet` files (wildcards such
 #'   as `"data/*.ndjson"` are allowed), the name of a table of `con_db` with a `json`
@@ -749,8 +756,9 @@ view_template <- function(name, constants = NULL) {
 #' implementation must pass) or `experimental`.
 #'
 #' The package includes a copy of the suite (see `FUENTE` in
-#' `system.file("sof-tests", package = "fhirviews")`), so no internet connection is needed.
-#' With `download = TRUE` the latest version is used.
+#' `system.file("sof-tests", package = "fhirviews")`). With `download = TRUE`
+#' the latest version is used. To run the included tests offline with DuckDB,
+#' see the local extension cache option in [view_run_duckdb()].
 #'
 #' @param files Names of the test files to run (for example `"basic.json"`). By default, all
 #'   of them.

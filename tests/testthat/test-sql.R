@@ -63,6 +63,9 @@ test_that("lo que no se traduce da un error que sugiere vista_ejecutar()", {
 
 test_that("el error de la extension json distingue la causa", {
   skip_if_not_installed("DBI")
+  anterior <- options(fhirviews.duckdb_extensions = NULL,
+                      fhirviews.extensiones_duckdb = NULL)
+  on.exit(options(anterior), add = TRUE)
   local_mocked_bindings(
     dbExecute = function(...) stop("extension loading is disabled; use duckdb(allow_extensions = TRUE)"),
     .package = "DBI")
@@ -70,9 +73,72 @@ test_that("el error de la extension json distingue la causa", {
   expect_s3_class(e, "fhirviews_error")
   expect_match(conditionMessage(e), "vista_ejecutar", fixed = TRUE)
   expect_no_match(conditionMessage(e), "INSTALL json", fixed = TRUE)
-  local_mocked_bindings(dbExecute = function(...) stop("HTTP {error}"), .package = "DBI")
+  local_mocked_bindings(
+    dbExecute = function(...) stop("HTTP {error}"),
+    dbGetQuery = function(...) data.frame(instalar = TRUE, installed = FALSE),
+    .package = "DBI")
   e <- tryCatch(cargar_json_duckdb(NULL), error = identity)
   expect_match(conditionMessage(e), "INSTALL json", fixed = TRUE)
+})
+
+test_that("solo se instala json cuando falta y la conexion lo permite", {
+  skip_if_not_installed("DBI")
+  anterior <- options(fhirviews.duckdb_extensions = NULL,
+                      fhirviews.extensiones_duckdb = NULL,
+                      fhirviews.language = "en")
+  on.exit(options(anterior), add = TRUE)
+  sentencias <- character()
+  estado <- data.frame(instalar = TRUE, installed = FALSE)
+  fallo <- "Extension not found.\nInstall it first using INSTALL json."
+  local_mocked_bindings(
+    dbExecute = function(con, statement) {
+      sentencias <<- c(sentencias, statement)
+      if (length(sentencias) == 1L && !is.null(fallo)) stop(fallo)
+      0L
+    },
+    dbGetQuery = function(...) estado,
+    .package = "DBI")
+
+  expect_true(cargar_json_duckdb(NULL))
+  expect_identical(sentencias, c("LOAD json", "INSTALL json", "LOAD json"))
+  sentencias <- character()
+  fallo <- NULL
+  expect_true(cargar_json_duckdb(NULL))
+  expect_identical(sentencias, "LOAD json")
+
+  fallo <- "Extension not found. Install it first using INSTALL json."
+  for (estado in list(data.frame(instalar = FALSE, installed = FALSE),
+                      data.frame(instalar = TRUE, installed = TRUE), NULL)) {
+    sentencias <- character()
+    e <- tryCatch(cargar_json_duckdb(NULL), error = identity)
+    expect_s3_class(e, "fhirviews_error")
+    expect_no_match(conditionMessage(e), "INSTALL json", fixed = TRUE)
+    expect_identical(sentencias, "LOAD json")
+  }
+
+  estado <- data.frame(instalar = TRUE, installed = FALSE)
+  sentencias <- character()
+  fallo <- "DuckDB extension loading is disabled.\nallow_extensions = TRUE"
+  expect_error(cargar_json_duckdb(NULL), "vista_ejecutar", class = "fhirviews_error")
+  expect_identical(sentencias, "LOAD json")
+
+  sentencias <- character()
+  fallo <- "Extension /allow_extensions/json not found.\nInstall it first using INSTALL json."
+  options(fhirviews.extensiones_duckdb = tempdir(), fhirviews.language = "es")
+  e <- tryCatch(cargar_json_duckdb(NULL), error = identity)
+  expect_s3_class(e, "fhirviews_error")
+  expect_match(conditionMessage(e), "plataforma")
+  expect_no_match(conditionMessage(e), "INSTALL json", fixed = TRUE)
+  expect_identical(sentencias, "LOAD json")
+
+  sentencias <- character()
+  options(fhirviews.duckdb_extensions = tempdir(), fhirviews.extensiones_duckdb = NULL,
+          fhirviews.language = "en")
+  e <- tryCatch(cargar_json_duckdb(NULL), error = identity)
+  expect_match(conditionMessage(e), "platform")
+  expect_identical(sentencias, "LOAD json")
+  expect_true(cargar_json_duckdb(NULL))
+  expect_identical(sentencias, rep("LOAD json", 2L))
 })
 
 # Las pruebas que ejecutan SQL necesitan la extension json de DuckDB

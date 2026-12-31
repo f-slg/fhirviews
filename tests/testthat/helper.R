@@ -11,8 +11,8 @@ ejecutar_callado <- function(guion) {
   utils::capture.output(source(guion))
 }
 
-# El motor SQL necesita la extension json de DuckDB. Se descarga la primera
-# vez, y duckdb compilado con libc++ en Linux no permite cargarla.
+# Una cache configurada de forma explicita debe funcionar en las pruebas.
+# Sin ella, json puede no estar disponible (p. ej., con libc++ en Linux).
 skip_sin_json_duckdb <- function() {
   skip_on_cran()
   skip_if_not_installed("DBI")
@@ -21,6 +21,9 @@ skip_sin_json_duckdb <- function() {
     con <- conectar_duckdb()
     on.exit(DBI::dbDisconnect(con), add = TRUE)
     cargar_json_duckdb(con)
-  }, error = function(e) FALSE)
+  }, error = function(e) {
+    if (!is.null(extensiones_duckdb())) stop(e)
+    FALSE
+  })
   skip_if_not(disponible, "the DuckDB json extension is not available")
 }

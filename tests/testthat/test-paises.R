@@ -174,15 +174,7 @@ test_that("una extension sin dato en la fila no se escribe", {
   expect_true(all(vapply(fija, function(r) r$extension[[1]]$valueCode == "z", TRUE)))
 })
 
-skip_on_cran()
-skip_if_not_installed("DBI")
-skip_if_not_installed("duckdb", "1.5.5")
-skip_if_not(tryCatch({
-  con <- conectar_duckdb()
-  cargar_json_duckdb(con)
-  DBI::dbDisconnect(con)
-  TRUE
-}, error = function(e) FALSE), "the DuckDB json extension is not available")
+skip_sin_json_duckdb()
 
 test_that("V8 y DuckDB dan los mismos diagnosticos de cada pais", {
   for (k in list(NULL, list(sistemas_cie10_nacionales = ""))) {

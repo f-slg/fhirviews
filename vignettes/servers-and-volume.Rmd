@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
-# The DuckDB engine downloads the json extension the first time it is used
+# DuckDB may download the json extension the first time it is used
 # (INSTALL json). These chunks need an explicit opt-in so that R CMD build and
 # R CMD check do not depend on the network.
 has_duckdb <- requireNamespace("duckdb", quietly = TRUE) &&
@@ -177,9 +177,11 @@ manifest), they are downloaded to a subfolder and a warning is given.
 ## 3. DuckDB engine: millions of resources {#duckdb-engine}
 
 The chunks of this section run when the vignette is built only with `FHIRVIEWS_VINETAS_DUCKDB=true`.
-The standard build skips them to avoid downloads. Without internet, first install the `json` extension
-for the same version of DuckDB in the extension directory that the process will use, and check
-`LOAD json` before running the SQL engine.
+The standard build skips them to avoid downloads. For an offline run, set
+`options(fhirviews.duckdb_extensions = "~/.duckdb/extensions")` before opening the connection.
+Use a trusted directory that already contains the `json` extension for your DuckDB version and
+platform. With this option, fhirviews skips installation. A connection supplied through `con_db`
+keeps its own extension directory and must be able to run `LOAD json`.
 
 `view_run()` evaluates FHIRPath with fhirpath.js inside R: it is complete and precise, but it works in
 memory and its time grows with each resource. For large volumes, `view_run_duckdb()` **translates the
