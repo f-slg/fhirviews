@@ -27,15 +27,21 @@ public server.
 id are rejected, creations are not repeated after a 503, and text is never treated
 as a URL to download when JSON is expected.
 
+6. It fixes a privacy bug, also present in 0.5.1. Resources changed with
+`rapply(how = "replace")` or `purrr::modify()` kept the JSON text read at the
+beginning as an attribute, and the package wrote that original text instead of the
+changed values, without any warning. New tests check this case.
+
 Some tests set `options(fhirviews.idioma = "es")` because they check the messages
 in both languages, so a test log may contain Spanish text.
 
 ## Test environments
 
-* Local: Ubuntu Linux, R 4.5.2 (`R CMD check --as-cran`)
-* Local container: R-devel (2026-12-22 r91143), clang 23 with libc++ and
-  duckdb 2.0.1 without extensions (`R CMD check`, no manual or vignettes).
-  It reproduces the two failures with 0.5.1; this version passes
+* Local: Ubuntu Linux, R 4.5.2 (`R CMD check --as-cran`, with the PDF manual)
+* Local container: R-devel (2026-12-29 r91195), clang 23 with libc++ and
+  duckdb 2.0.1 without extensions (`R CMD check --as-cran --no-manual`, without
+  the incoming checks). It reproduces the two failures with 0.5.1; this version
+  passes
 * Local, also: without the packages in Suggests
   (`_R_CHECK_DEPENDS_ONLY_=true`) and in the C, ISO8859-15 and Spanish locales
 * GitHub Actions: R release on Windows, macOS and Ubuntu; client/V8 on
@@ -46,8 +52,7 @@ in both languages, so a test log may contain Spanish text.
 
 0 errors | 0 warnings | 1 note
 
-* Days since last update: this update fixes the ERROR described above.
-  The same NOTE lists <https://orcid.org/0000-0001-5077-1522> with status 403;
+* The NOTE lists <https://orcid.org/0000-0001-5077-1522> with status 403;
   the address is valid and orcid.org rejects automated requests.
 
 ## Notes for the reviewers
