@@ -46,9 +46,10 @@ collection with its source JSON.
 ## Examples
 
 ``` r
+if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://hapi.fhir.org/baseR4")
 con <- fhir_connect("https://hapi.fhir.org/baseR4")
 one <- fhir_search(con, "Patient", `_count` = 1, max_pages = 1)
 patient <- fhir_read(con, "Patient", one[[1]]$id)
 patient$resourceType
-#> [1] "Patient"
+}
 ```

@@ -33,25 +33,9 @@ The response, as in
 ## Examples
 
 ``` r
+if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://hapi.fhir.org/baseR4")
 con <- fhir_connect("https://hapi.fhir.org/baseR4")
 fhir_run_text("GET Patient?_summary=count", con)
-#> <fhir_response> 200 · Bundle (searchset, total 45632, 0 entries)
-#> {
-#>   "resourceType": "Bundle",
-#>   "id": "dd887e4d-9ec3-460c-884a-980d06387919",
-#>   "meta": {
-#>     "lastUpdated": "2026-12-24T14:09:09.632-05:00",
-#>     "tag": [
-#>       {
-#>         "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationValue",
-#>         "code": "SUBSETTED",
-#>         "display": "Resource encoded in summary mode"
-#>       }
-#>     ]
-#>   },
-#>   "type": "searchset",
-#>   "total": 45632
-#> }
 
 fhir_run_text('
 POST Patient/$validate
@@ -59,46 +43,5 @@ Prefer: return=OperationOutcome
 
 {"resourceType": "Patient", "gender": "female"}
 ', con)
-#> <fhir_response> 200 · OperationOutcome
-#> {
-#>   "resourceType": "OperationOutcome",
-#>   "text": {
-#>     "status": "generated",
-#>     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h1>Operation Outcome<\/h1><table border=\"0\"><tr><td style=\"font-weight: bold;\">WARNING<\/td><td>[Patient, Line[1] Col[48]]<\/td><td>Constraint failed: dom-6: 'A resource should have narrative for robust management' (defined in http://hl7.org/fhir/StructureDefinition/DomainResource) (Best Practice Recommendation)<\/td><\/tr><\/table><\/div>"
-#>   },
-#>   "issue": [
-#>     {
-#>       "extension": [
-#>         {
-#>           "url": "http://hl7.org/fhir/StructureDefinition/operationoutcome-issue-line",
-#>           "valueInteger": 1
-#>         },
-#>         {
-#>           "url": "http://hl7.org/fhir/StructureDefinition/operationoutcome-issue-col",
-#>           "valueInteger": 48
-#>         },
-#>         {
-#>           "url": "http://hl7.org/fhir/StructureDefinition/operationoutcome-message-id",
-#>           "valueString": "http://hl7.org/fhir/StructureDefinition/DomainResource#dom-6"
-#>         }
-#>       ],
-#>       "severity": "warning",
-#>       "code": "processing",
-#>       "details": {
-#>         "coding": [
-#>           {
-#>             "system": "http://hl7.org/fhir/java-core-messageId",
-#>             "code": "http://hl7.org/fhir/StructureDefinition/DomainResource#dom-6"
-#>           }
-#>         ]
-#>       },
-#>       "diagnostics": "Constraint failed: dom-6: 'A resource should have narrative for robust management' (defined in http://hl7.org/fhir/StructureDefinition/DomainResource) (Best Practice Recommendation)",
-#>       "location": [
-#>         "Patient",
-#>         "Line[1] Col[48]"
-#>       ],
-#>       "expression": [
-#>         "Patient"
-#>       ]
-#> ... (3 more lines)
+}
 ```

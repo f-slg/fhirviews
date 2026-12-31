@@ -2,6 +2,21 @@
 
 ## fhirviews 0.6.0
 
+- Resources changed with `rapply(how = "replace")` or
+  [`purrr::modify()`](https://purrr.tidyverse.org/reference/modify.html)
+  no longer give back their original content. These functions keep the
+  attributes of the object, and
+  [`fhir_write()`](https://f-slg.github.io/fhirviews/reference/fhir_write.md),
+  [`view_run()`](https://f-slg.github.io/fhirviews/reference/view_run.md)
+  and the other functions used the JSON text read at the beginning
+  instead of the changed resources: names hidden that way appeared again
+  in the file, without any warning. The same happened with a changed
+  response of
+  [`fhir_read()`](https://f-slg.github.io/fhirviews/reference/fhir_read.md).
+  The object in R still keeps the original text as an attribute: to
+  share data, share the file written by
+  [`fhir_write()`](https://f-slg.github.io/fhirviews/reference/fhir_write.md),
+  not the R object.
 - Every function now has an English name, with English arguments,
   results and documentation:
   [`view_run()`](https://f-slg.github.io/fhirviews/reference/view_run.md)

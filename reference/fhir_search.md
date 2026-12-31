@@ -64,17 +64,11 @@ are attached, write `fhirviews::fhir_search()`.
 ## Examples
 
 ``` r
+if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://hapi.fhir.org/baseR4")
 con <- fhir_connect("https://hapi.fhir.org/baseR4")
 patients <- fhir_search(con, "Patient", gender = "female", `_count` = 5,
                         max_pages = 1)
 patients
-#> <fhir_resources> 5 resources
-#>   Patient: 5
 view_run(patients, view_create("Patient", c(birth_date = "birthDate")))
-#>                                     id birth_date
-#> 1            wellnessapp-demo-alex-223 1980-01-15
-#> 2 6ac8f8ea-fe4a-4d0c-91f4-0814483430e7 1978-09-27
-#> 3                        nhanes-120300 1954-08-20
-#> 4                        nhanes-118520 1961-04-16
-#> 5                        nhanes-118185 1993-10-24
+}
 ```

@@ -52,10 +52,9 @@ A list of resources of class `fhir_recursos`.
 ## Examples
 
 ``` r
+if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://hapi.fhir.org/baseR4")
 con <- fhir_connect("https://hapi.fhir.org/baseR4")
 one <- fhir_search(con, "Patient", `_count` = 1, max_pages = 1)
 fhir_get_everything(con, "Patient", one[[1]]$id, max_pages = 1)
-#> <fhir_resources> 20 resources
-#>   Observation: 19
-#>   Patient: 1
+}
 ```

@@ -85,25 +85,9 @@ RStudio does with the selected text.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">con</span> <span class="op">&lt;-</span> <span class="fu"><a href="fhir_connect.html">fhir_connect</a></span><span class="op">(</span><span class="st">"https://hapi.fhir.org/baseR4"</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) &amp;&amp; fhir_available("https://hapi.fhir.org/baseR4")</span></span></span>
+<span class="r-in"><span><span class="va">con</span> <span class="op">&lt;-</span> <span class="fu"><a href="fhir_connect.html">fhir_connect</a></span><span class="op">(</span><span class="st">"https://hapi.fhir.org/baseR4"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">fhir_run_text</span><span class="op">(</span><span class="st">"GET Patient?_summary=count"</span>, <span class="va">con</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;fhir_response&gt; 200 · Bundle (searchset, total 45632, 0 entries)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   "resourceType": "Bundle",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   "id": "dd887e4d-9ec3-460c-884a-980d06387919",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   "meta": {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     "lastUpdated": "2026-12-24T14:09:09.632-05:00",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     "tag": [</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationValue",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         "code": "SUBSETTED",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         "display": "Resource encoded in summary mode"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       }</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     ]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   },</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   "type": "searchset",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   "total": 45632</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">fhir_run_text</span><span class="op">(</span><span class="st">'</span></span></span>
 <span class="r-in"><span><span class="st">POST Patient/$validate</span></span></span>
@@ -111,48 +95,7 @@ RStudio does with the selected text.</p>
 <span class="r-in"><span><span class="st"></span></span></span>
 <span class="r-in"><span><span class="st">{"resourceType": "Patient", "gender": "female"}</span></span></span>
 <span class="r-in"><span><span class="st">'</span>, <span class="va">con</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;fhir_response&gt; 200 · OperationOutcome</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   "resourceType": "OperationOutcome",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   "text": {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     "status": "generated",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     "div": "&lt;div xmlns=\"http://www.w3.org/1999/xhtml\"&gt;&lt;h1&gt;Operation Outcome&lt;\/h1&gt;&lt;table border=\"0\"&gt;&lt;tr&gt;&lt;td style=\"font-weight: bold;\"&gt;WARNING&lt;\/td&gt;&lt;td&gt;[Patient, Line[1] Col[48]]&lt;\/td&gt;&lt;td&gt;Constraint failed: dom-6: 'A resource should have narrative for robust management' (defined in http://hl7.org/fhir/StructureDefinition/DomainResource) (Best Practice Recommendation)&lt;\/td&gt;&lt;\/tr&gt;&lt;\/table&gt;&lt;\/div&gt;"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   },</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   "issue": [</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       "extension": [</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           "url": "http://hl7.org/fhir/StructureDefinition/operationoutcome-issue-line",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           "valueInteger": 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         },</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           "url": "http://hl7.org/fhir/StructureDefinition/operationoutcome-issue-col",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           "valueInteger": 48</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         },</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           "url": "http://hl7.org/fhir/StructureDefinition/operationoutcome-message-id",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           "valueString": "http://hl7.org/fhir/StructureDefinition/DomainResource#dom-6"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         }</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       ],</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       "severity": "warning",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       "code": "processing",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       "details": {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         "coding": [</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             "system": "http://hl7.org/fhir/java-core-messageId",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             "code": "http://hl7.org/fhir/StructureDefinition/DomainResource#dom-6"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           }</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         ]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       },</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       "diagnostics": "Constraint failed: dom-6: 'A resource should have narrative for robust management' (defined in http://hl7.org/fhir/StructureDefinition/DomainResource) (Best Practice Recommendation)",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       "location": [</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         "Patient",</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         "Line[1] Col[48]"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       ],</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       "expression": [</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         "Patient"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       ]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ... (3 more lines)</span>
+<span class="r-in"><span><span class="op">}</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

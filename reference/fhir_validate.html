@@ -83,13 +83,10 @@ validate or did not return a complete OperationOutcome). The attribute
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">con</span> <span class="op">&lt;-</span> <span class="fu"><a href="fhir_connect.html">fhir_connect</a></span><span class="op">(</span><span class="st">"https://hapi.fhir.org/baseR4"</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) &amp;&amp; fhir_available("https://hapi.fhir.org/baseR4")</span></span></span>
+<span class="r-in"><span><span class="va">con</span> <span class="op">&lt;-</span> <span class="fu"><a href="fhir_connect.html">fhir_connect</a></span><span class="op">(</span><span class="st">"https://hapi.fhir.org/baseR4"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">fhir_validate</span><span class="op">(</span><span class="va">con</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>resourceType <span class="op">=</span> <span class="st">"Patient"</span>, gender <span class="op">=</span> <span class="st">"woman"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Could not determine whether the resource is valid.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   severity code       location</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 error    processing &lt;NA&gt;    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   message                                                                                                                                                                      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 HAPI-0450: Failed to parse request body as JSON resource. Error was: HAPI-1821: [element="gender"] Invalid attribute value "woman": Unknown AdministrativeGender code 'woman'</span>
+<span class="r-in"><span><span class="op">}</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

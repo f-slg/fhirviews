@@ -88,11 +88,10 @@ active connection for the addins and
 ## Examples
 
 ``` r
+if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://hapi.fhir.org/baseR4")
 con <- fhir_connect("https://hapi.fhir.org/baseR4")
 con
-#> <fhir_connection> https://hapi.fhir.org/baseR4
-#>   Server:         HAPI FHIR Server 8.13.10-SNAPSHOT/6bd250944e/2026-09-25
-#>   FHIR version:   4.0.1
+}
 if (FALSE) { # interactive()
 # Server protected with SMART Backend Services
 con <- fhir_connect(

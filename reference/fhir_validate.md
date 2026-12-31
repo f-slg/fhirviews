@@ -37,11 +37,8 @@ result.
 ## Examples
 
 ``` r
+if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://hapi.fhir.org/baseR4")
 con <- fhir_connect("https://hapi.fhir.org/baseR4")
 fhir_validate(con, list(resourceType = "Patient", gender = "woman"))
-#> Could not determine whether the resource is valid.
-#>   severity code       location
-#> 1 error    processing <NA>    
-#>   message                                                                                                                                                                      
-#> 1 HAPI-0450: Failed to parse request body as JSON resource. Error was: HAPI-1821: [element="gender"] Invalid attribute value "woman": Unknown AdministrativeGender code 'woman'
+}
 ```

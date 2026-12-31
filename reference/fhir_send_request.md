@@ -61,9 +61,10 @@ or
 ## Examples
 
 ``` r
+if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://hapi.fhir.org/baseR4")
 con <- fhir_connect("https://hapi.fhir.org/baseR4")
 r <- fhir_send_request(con, "GET", "Patient",
                        params = list(`_count` = 1, `_summary` = "count"))
 r$total
-#> [1] 45632
+}
 ```

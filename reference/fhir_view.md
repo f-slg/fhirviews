@@ -60,19 +60,10 @@ A `data.frame`, as returned by
 ## Examples
 
 ``` r
+if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://hapi.fhir.org/baseR4")
 con <- fhir_connect("https://hapi.fhir.org/baseR4")
 fhir_view(con, view_create("Patient", c(sex = "gender",
                                         birth_date = "birthDate")),
           `_count` = 10, max_pages = 1)
-#>               id    sex birth_date
-#> 1  nhanes-121041   male 1983-06-27
-#> 2  nhanes-113082 female 1978-12-12
-#> 3  nhanes-114425 female 1982-11-09
-#> 4  nhanes-119155 female 1955-03-14
-#> 5  nhanes-111827   male 1985-11-09
-#> 6  nhanes-112919 female 1964-10-02
-#> 7  nhanes-114926 female 1964-06-16
-#> 8  nhanes-116466 female 2009-08-01
-#> 9  nhanes-120302 female 2008-02-17
-#> 10 nhanes-117292   male 1945-08-12
+}
 ```

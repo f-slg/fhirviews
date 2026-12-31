@@ -61,14 +61,10 @@ valid).
 ## Examples
 
 ``` r
+if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://tx.fhir.org/r4")
 tx <- fhir_connect("https://tx.fhir.org/r4", pane = FALSE)
 tx_validate_code(tx, "http://hl7.org/fhir/ValueSet/administrative-gender",
                  "http://hl7.org/fhir/administrative-gender",
                  c("female", "woman"))
-#>                                      system   code valid display
-#> 1 http://hl7.org/fhir/administrative-gender female  TRUE  Female
-#> 2 http://hl7.org/fhir/administrative-gender  woman FALSE    <NA>
-#>                                                                                                                                                                                                                                                      message
-#> 1                                                                                                                                                                                                                                                       <NA>
-#> 2 The provided code 'http://hl7.org/fhir/administrative-gender#woman' is not in the value set 'http://hl7.org/fhir/ValueSet/administrative-gender|4.0.1'; Unknown code 'woman' in the CodeSystem 'http://hl7.org/fhir/administrative-gender' version '4.0.1'
+}
 ```

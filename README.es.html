@@ -49,7 +49,7 @@
 <!-- badges: start -->
 <p><a href="https://CRAN.R-project.org/package=fhirviews" class="external-link"><img src="https://www.r-pkg.org/badges/version/fhirviews" alt="CRAN"></a> <a href="https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/f-slg/fhirviews/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://f-slg.github.io/fhirviews/"><img src="https://github.com/f-slg/fhirviews/actions/workflows/pkgdown.yaml/badge.svg" alt="Documentación"></a> <a href="#conformidad-y-pruebas"><img src="https://img.shields.io/badge/SQL%20on%20FHIR-144%2F144-2a78d6.svg" alt="SQL on FHIR: 144/144"></a> <a href="https://hl7.org/fhir/R4/" class="external-link"><img src="https://img.shields.io/badge/FHIR-R4-0F2233.svg" alt="FHIR R4"></a> <a href="https://github.com/f-slg/fhirviews/blob/main/LICENSE.md" class="external-link"><img src="https://img.shields.io/badge/licencia-MIT-blue.svg" alt="Licencia MIT"></a> <a href="https://doi.org/10.5281/zenodo.24238725" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24238725.svg" alt="DOI"></a> <!-- badges: end --></p>
 <blockquote>
-<p><strong>Sobre los nombres.</strong> Desde la versión 0.6.0, la ayuda y las viñetas están en inglés y cada función tiene también un nombre en inglés. Los nombres en español de esta página siguen funcionando igual; <code><a href="reference/spanish_names.html">?spanish_names</a></code> muestra la equivalencia.</p>
+<p><strong>Elige tu versión.</strong> CRAN publica <strong>0.5.1</strong> (23 de diciembre de 2026) con nombres de funciones en español. Esta documentación también describe el código correctivo <strong>0.6.0 de GitHub</strong>, preparado y verificado, pero no enviado a CRAN. Los alias en inglés conservan la API en español. Empieza por el <a href="#inicio-r%C3%A1pido-cran-051-api-en-espa%C3%B1ol">ejemplo estable sin conexión</a> o <a href="#instalaci%C3%B3n">instala un commit verificado</a>. El candidato experimental de 143 constructores <strong>no</strong> forma parte de esas dos versiones. Estado verificado el 26 de diciembre de 2026.</p>
 </blockquote>
 <p><strong>fhirviews</strong> consulta servidores <strong>HL7 FHIR R4</strong> y transforma sus recursos en <code>data.frame</code> mediante <strong>SQL on FHIR</strong> y <strong>FHIRPath</strong>. Define una vista una vez, guárdala como <code>ViewDefinition</code> y reutilízala sobre archivos locales, respuestas del servidor o exportaciones poblacionales.</p>
 <p>También construye <strong>Patient, Observation, Encounter, Condition, Immunization, Specimen y DiagnosticReport</strong> desde un <code>data.frame</code> o una consulta SQL por DBI, con un mapeo explícito de columnas, constantes y referencias. La salida se guarda como JSON o NDJSON conservando la escala decimal.</p>
@@ -78,10 +78,14 @@
 <h2 id="estado-y-versiones">Estado y versiones<a class="anchor" aria-label="anchor" href="#estado-y-versiones"></a></h2>
 <table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Versión o componente</th>
 <th>Estado y uso</th>
-</tr></thead><tbody><tr><td><strong><code>0.6.0</code></strong></td>
-<td>Funciones, argumentos, ayuda y viñetas en inglés; los nombres en español siguen funcionando (<code><a href="reference/spanish_names.html">?spanish_names</a></code>). Muestra los mensajes en inglés, o en español si R está en español. Corrige las pruebas y el mensaje de error donde DuckDB no permite cargar extensiones, y el caso clínico de ejemplo. La insignia de CRAN, al inicio, muestra la versión disponible allí.</td>
-</tr><tr><td><strong><code>0.5.1</code></strong></td>
-<td>Primera versión publicada en <a href="https://CRAN.R-project.org/package=fhirviews" class="external-link">CRAN</a>, el 23 de diciembre de 2026. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb &gt;= 1.5.5 para el motor DuckDB. DOI de versión: <a href="https://doi.org/10.5281/zenodo.25581998" class="external-link">10.5281/zenodo.25581998</a>.</td>
+</tr></thead><tbody><tr><td><strong>Código correctivo <code>0.6.0</code> de GitHub (congelado; no enviado)</strong></td>
+<td>
+<a href="https://github.com/f-slg/fhirviews/tree/364106e780db7719f5d8e84be09b21ceddd60be9" class="external-link">Fuente exacta <code>364106e</code></a>; API, ayuda y viñetas en inglés, alias en español, mensajes según idioma y corrección del error de extensión DuckDB. La preparación del código no equivale a una publicación en CRAN. Consulta la <a href="#preparaci%C3%B3n-de-versiones-y-validaci%C3%B3n-independiente">evidencia de preparación</a>.</td>
+</tr><tr><td><strong><code>0.5.1</code> (publicada en CRAN)</strong></td>
+<td>API en español (sin alias en inglés). Primera versión publicada en <a href="https://CRAN.R-project.org/package=fhirviews" class="external-link">CRAN</a>, el 23 de diciembre de 2026. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb &gt;= 1.5.5 para el motor DuckDB. DOI de versión: <a href="https://doi.org/10.5281/zenodo.25581998" class="external-link">10.5281/zenodo.25581998</a>.</td>
+</tr><tr><td><strong>PR #49 experimental / <code>0.6.0.9000</code> (0.7.0 prevista)</strong></td>
+<td>
+<a href="https://github.com/f-slg/fhirviews/pull/49" class="external-link">PR #49 original</a> en <a href="https://github.com/f-slg/fhirviews/tree/672ada20e29a878cd34ea05a5efcc4d6674c1f09" class="external-link">head exacto <code>672ada20</code></a>, y <a href="https://github.com/f-slg/fhirviews/tree/8c5f4805699398f66080965fe4de7cf87510d8de" class="external-link">candidato separado con lectura JSON estricta <code>8c5f480</code></a>. 143 tipos ordinarios R4 con evidencia de construcción local; Binary, Bundle y Parameters tienen rutas separadas. No incluido en 0.5.1 ni en 0.6.0.</td>
 </tr><tr><td><strong>Candidato de piloto <code>0.5.0.9003</code></strong></td>
 <td>El kit actualizado incluye los siete constructores R4 y evaluación bilingüe por alcance; siete tipos exige la tarea Specimen → Observation → DiagnosticReport. No requiere Rust.</td>
 </tr><tr><td><strong>Archivo <code>0.5.0.9000</code></strong></td>
@@ -96,9 +100,98 @@
 </tr></tbody></table><p>La prioridad es cerrar R4 con el candidato instalado y un piloto externo. La lectura y las vistas pueden trabajar con otros recursos R4; la construcción desde SQL admite los siete tipos indicados; los perfiles propios necesitan validación adicional. Publicar en GitHub o Zenodo y ser aceptado por CRAN son procesos independientes.</p>
 </div>
 <div class="section level2">
+<h2 id="preparación-de-versiones-y-validación-independiente">Preparación de versiones y validación independiente<a class="anchor" aria-label="anchor" href="#preparaci%C3%B3n-de-versiones-y-validaci%C3%B3n-independiente"></a></h2>
+<div class="section level3">
+<h3 id="versión-correctiva-fuente-exacta-sin-envío-a-cran">Versión correctiva: fuente exacta, sin envío a CRAN<a class="anchor" aria-label="anchor" href="#versi%C3%B3n-correctiva-fuente-exacta-sin-env%C3%ADo-a-cran"></a></h3>
+<table class="table"><colgroup><col width="33%"><col width="33%"><col width="33%"></colgroup><thead><tr><th>Evidencia</th>
+<th>Qué demuestra</th>
+<th>Límite</th>
+</tr></thead><tbody><tr><td><a href="https://CRAN.R-project.org/package=fhirviews" class="external-link">Listado de CRAN</a></td>
+<td>0.5.1 publicada al 26 de diciembre de 2026.</td>
+<td>El código correctivo 0.6.0 se prepara por separado; no se ha establecido su aceptación en CRAN.</td>
+</tr><tr><td><a href="https://github.com/f-slg/fhirviews/actions/runs/51649719971" class="external-link">R CMD checks correctivos, fuente exacta</a></td>
+<td>Windows x86_64, macOS Intel, Linux release y R-devel: Status OK; R 4.1.3 tuvo una nota por DuckDB sugerido no disponible.</td>
+<td>No demuestra el resultado del Fedora oficial de CRAN.</td>
+</tr><tr><td><a href="https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md" class="external-link">Prueba correctiva LLVM 23/libc++</a></td>
+<td>DuckDB 2.0.1 realmente desactivó extensiones JSON; se verificó el diagnóstico y alternativa V8. 137 comprobaciones dirigidas, 3 omisiones por capacidad (incluidas las dos pruebas que antes fallaban). R-devel as-CRAN/no-manual: 1719 aprobadas, 27 omitidas, cero errores/advertencias/notas.</td>
+<td>Aproximación de la ABI crítica con Ubuntu, <strong>no Fedora oficial de CRAN</strong>. Verificaciones remotas de recepción y reloj desactivadas.</td>
+</tr><tr><td>
+<a href="https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md" class="external-link">Congelación final y manifiesto de cinco paquetes</a> · <a href="https://github.com/f-slg/fhircore/actions/runs/52006642444" class="external-link">CI 52006642444</a>
+</td>
+<td>Tarball de fuente exacta 0.6.0 construido y verificado junto con cuatro paquetes, pruebas sintéticas R4/R5, aislamiento sin salida a la red y controles de archivos/contenido.</td>
+<td>Preparación local; sin lanzamiento, envío a CRAN, aceptación, verificaciones remotas completas ni validación productiva.</td>
+</tr></tbody></table><p>Fuente congelada: <code>364106e780db7719f5d8e84be09b21ceddd60be9</code>. El archivo <code>fhirviews_0.6.0.tar.gz</code> preparado para CRAN ocupa 2.040.943 bytes y tiene SHA256 <code>54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6</code>. Otra construcción del mismo commit, hecha en GitHub para la prueba de cinco paquetes, ocupa 2.040.560 bytes y tiene SHA256 <code>1f70beba95470bdb3f9649100ebe5ab482f18effd631a884bc518f9de6d644d1</code>. El <a href="https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md" class="external-link">manifiesto durable</a> registra esa construcción de GitHub, las identidades exactas y la conservación del artefacto; los artefactos de GitHub caducan y una nueva construcción puede cambiar su huella. Actualizar la documentación de la rama principal <strong>no cambia</strong> el commit congelado ni su tarball. La corrección de CRAN tiene plazo antes del 14 de enero de 2027. Siguen siendo independientes la revisión final de reglas de envío, manual/PDF, verificaciones remotas, permisos de marca y el resultado oficial.</p>
+</div>
+<div class="section level3">
+<h3 id="amplitud-r4-experimental-construcción-lectura-y-validación-son-distintas">Amplitud R4 experimental: construcción, lectura y validación son distintas<a class="anchor" aria-label="anchor" href="#amplitud-r4-experimental-construcci%C3%B3n-lectura-y-validaci%C3%B3n-son-distintas"></a></h3>
+<p>Sólo en el candidato fijado <code>0.6.0.9000</code>, no en 0.5.1 ni en 0.6.0:</p>
+<table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Control</th>
+<th>Evidencia observada</th>
+</tr></thead><tbody><tr><td>Construcción local</td>
+<td>
+<a href="https://github.com/f-slg/fhirviews/blob/45141bc8b5ed767ef2a733266e22412bbbb681d1/docs/STRICT-INTEGRATION-OBSERVED-51995036500.md" class="external-link">QA integrada estricta</a>: 143 declaraciones de recursos ordinarios construibles desde filas, 139 ejemplos normalizados exactos de 135 tipos distintos, 8 casos sintéticos de dominio. Binary, Bundle y Parameters se prueban aparte; 2 recursos abstractos excluidos.</td>
+</tr><tr><td>Lectura estricta</td>
+<td>110 comprobaciones en <code>8c5f480</code>, con <code>fhir_resources_strict()</code> / <code>fhir_recursos_estrictos()</code> opcionales, rechazo de miembros JSON duplicados, NUL y entradas malformadas, conservación léxica de entradas admitidas sin cambios. No se modifica el lector genérico anterior.</td>
+</tr><tr><td>Validación base independiente HAPI sin conexión externa</td>
+<td>
+<a href="https://github.com/f-slg/fhirviews/blob/351a4e70b89be012c5177ff15c9860fc2d7b8292/docs/STRICT-HAPI-UNION-OBSERVED-51998782973.md" class="external-link">145/146</a> casos seleccionados aceptados sin error/fatal; Parameters conservó un error en su envoltorio de operación. 412 advertencias en 144 casos. Sin afirmación de validez clínica ni de cobertura completa de terminología/perfiles.</td>
+</tr><tr><td>Diagnóstico independiente con Validator oficial HL7</td>
+<td>
+<a href="https://github.com/f-slg/fhircore/blob/d05d96dac2b83f350d8f138b1a23ec57ac0c0cb1/docs/OFFICIAL-VALIDATOR-R4-ALL-146.md" class="external-link">59/146</a> casos seleccionados sin error/fatal; 87 con errores (485 errores y 526 advertencias en total). Se conservan los diagnósticos de referencias, terminología, extensiones y políticas de ejemplos sin resolver. Validar estáticamente Parameters no ejecuta la operación HAPI.</td>
+</tr></tbody></table><p>Los resultados del Validator y HAPI corresponden a metodologías distintas; ninguno certifica clínicamente y ninguno sustituye los fallos del otro. La evidencia de construcción local no equivale a validar todas las combinaciones de campos, versiones FHIR, terminologías ni perfiles nacionales.</p>
+</div>
+<div class="section level3">
+<h3 id="pr-49-exacto-frente-al-descendiente-estricto-26-de-diciembre-de-2026">PR #49 exacto frente al descendiente estricto (26 de diciembre de 2026)<a class="anchor" aria-label="anchor" href="#pr-49-exacto-frente-al-descendiente-estricto-26-de-diciembre-de-2026"></a></h3>
+<p>La <a href="https://github.com/f-slg/fhirstack/blob/07004f543eaa2601f9a9c5d40a511cc436b20b32/benchmarks/PR49-HEAD-STRICT-COMPARE-OBSERVED.md" class="external-link">CI 52025738599 con dos instalaciones</a> compara el head real del PR en borrador, <code>672ada20e29a878cd34ea05a5efcc4d6674c1f09</code>, con el descendiente estricto independiente <code>8c5f4805699398f66080965fe4de7cf87510d8de</code>. Ambos declaran <strong>0.6.0.9000</strong>; la versión 0.7.0 está prevista, no declarada ni publicada. El descendiente añade cuatro commits de lectura estricta, documentación y QA, sin modificar el núcleo del constructor. Solo 8c5f exporta el lector estricto. Evaluar el head original no equivale a adoptar el candidato estricto; el control de versiones de stack rechaza 672ada para la integración estricta.</p>
+<table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Control reproducible adicional</th>
+<th>Resultado observado</th>
+</tr></thead><tbody><tr><td>Ambos candidatos instalados</td>
+<td>143 tipos ordinarios; 139 ejemplos normalizados exactos (135 tipos distintos) y 8 casos ficticios faltantes = 147 registros de los 143 tipos. 19 etiquetas de verificación de origen / 124 generales; 3 tipos especiales y 2 abstractos tratados aparte. No valida perfiles completos.</td>
+</tr><tr><td><a href="https://github.com/f-slg/fhirstack/blob/6f762fa297a314dd4c7980f1db2128401cf86b5e/benchmarks/R4-STRICT-ETL-OBSERVED.md" class="external-link">Lectura estricta / ETL SQLite, CI 52026692069</a></td>
+<td>Solo 8c5f: 147 entradas JSON estrictas leídas, transacciones SQLite por tipo en 143 tablas, 147 filas proyectadas, repetición sin cambios y huellas/identidad/versiones verificadas. UTF-8 inválido, claves duplicadas y SHA de motor incorrecto rechazados sin reemplazar el estado anterior. No equivale a una transacción global, datos reales ni garantía para cualquier motor.</td>
+</tr><tr><td><a href="https://github.com/f-slg/fhircore/blob/f596be16c7dbefd27a98e021f5aef8b4c508281e/docs/OFFICIAL-VALIDATOR-R4-STRICT-GAPS.md" class="external-link">Repetición independiente de faltantes/prioritarios, CI 52026585999</a></td>
+<td>Validator oficial 7.0.11, R4. 7/8 casos sintéticos sin errores/fatales; DeviceUseStatement con 2 referencias sin resolver. Encounter, Immunization y Condition conservan 21 errores (20 de referencia y 1 terminológico). Los 11 SHA de entrada y conteos de severidad coinciden con inventario anterior; las huellas de OperationOutcome no. No se degradan errores.</td>
+</tr><tr><td><a href="https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md" class="external-link">Regresión canónica de seis proyectos, CI 52031657764</a></td>
+<td>Revisión estricta 8c5f y compañeros exactos, fhircdm renombrado, dos instalaciones independientes, seis vistas previas OMOP sintéticas y proyección PCORnet DEMOGRAPHIC opcional. No reemplaza la congelación estable de cinco fuentes ni es una publicación.</td>
+</tr></tbody></table><p>PR #49 y <a href="https://github.com/f-slg/fhirviews/pull/39" class="external-link">propuesta anterior #39</a> permanecen en borrador. No fusionar/promover hasta resolver las puertas del correctivo y publicación. Estos resultados no demuestran un servidor productivo, perfiles nacionales, terminología completa, todas las combinaciones de campos R4 ni construcción nativa R5/R6 de fhirviews publicado.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="familia-de-paquetes-y-sus-límites">Familia de paquetes y sus límites<a class="anchor" aria-label="anchor" href="#familia-de-paquetes-y-sus-l%C3%ADmites"></a></h2>
+<p>Los cinco paquetes congelados son proyectos R independientes. Sólo fhirviews publicada está disponible automáticamente desde CRAN. Instalar fhirviews no instala ni activa toda la familia.</p>
+<table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Repositorio</th>
+<th>Función</th>
+</tr></thead><tbody><tr><td><a href="https://github.com/f-slg/fhircore" class="external-link">fhircore</a></td>
+<td>Metadatos de versiones exactas, identidad/referencia, procedencia y contratos estructurales.</td>
+</tr><tr><td><a href="https://github.com/f-slg/fhirbuild" class="external-link">fhirbuild</a></td>
+<td>Mapeos explícitos y construcción experimental desde formatos/versiones; no convierte universalmente.</td>
+</tr><tr><td><strong>fhirviews</strong></td>
+<td>Cliente, FHIRPath, análisis SQL on FHIR y construcción explícita R4 desde tablas. No es un servidor FHIR.</td>
+</tr><tr><td><a href="https://github.com/f-slg/fhiretl" class="external-link">fhiretl</a></td>
+<td>Extracción acotada, ETL con puntos de control/reconciliación y adaptadores probados; los previstos no son conexiones operativas.</td>
+</tr><tr><td><a href="https://github.com/f-slg/fhirstack" class="external-link">fhirstack</a></td>
+<td>Compatibilidad/versiones explícitas, integración sintética y diagnósticos.</td>
+</tr><tr><td><a href="https://github.com/f-slg/fhircdm" class="external-link">fhircdm</a></td>
+<td>Paquete experimental independiente orientado a CDM; OMOP CDM 5.4 es el primer adaptador sintético acotado (tres tablas en main), fuera de la congelación de cinco fuentes, sin validación como CDM de investigación. Ramas de desarrollo verificadas aparte amplían a seis estructuras OMOP y DEMOGRAPHIC PCORnet acotado; <a href="https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md" class="external-link">evidencia de seis proyectos</a>.</td>
+</tr></tbody></table><pre class="mermaid"><code>flowchart LR
+    Entrada["Fuente autorizada"] --&gt; ETL["fhiretl"]
+    ETL --&gt; Build["fhirbuild"]
+    Build --&gt; Recursos["Recursos FHIR"]
+    Recursos --&gt; Views["fhirviews"]
+    Views --&gt; Tablas["Tablas R / análisis SQL"]
+    Core["fhircore: contratos"] -.-&gt; ETL
+    Core -.-&gt; Build
+    Stack["fhirstack: versiones verificadas"] -.-&gt; Core
+    Stack -.-&gt; Views
+    Recursos -. "experimento sintético" .-&gt; OMOP["fhircdm: vista previa OMOP sintética"]</code></pre>
+<p>Las combinaciones exactas y versiones de modelos constan en el <a href="https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md" class="external-link">manifiesto final</a>. La prueba estructural R5 utiliza el flujo de modelos y ETL de los paquetes complementarios, <strong>no implica soporte R5 nativo del lector o constructor de fhirviews publicado</strong>. Para flujos institucionales o de investigación, conserva identidad/versiones y procedencia terminológica, valida contra la guía requerida y prueba localmente antes de usar datos reales.</p>
+</div>
+<div class="section level2">
 <h2 id="contenido">Contenido<a class="anchor" aria-label="anchor" href="#contenido"></a></h2>
 <ul><li>
-<strong>Empezar:</strong> <a href="#qu%C3%A9-puedes-hacer">Qué puedes hacer</a> · <a href="#instalaci%C3%B3n">Instalación</a> · <a href="#inicio-r%C3%A1pido-de-fhir-a-una-tabla">Inicio rápido</a>.</li>
+<strong>Empezar:</strong> <a href="#qu%C3%A9-puedes-hacer">Qué puedes hacer</a> · <a href="#instalaci%C3%B3n">Instalación</a> · <a href="#inicio-r%C3%A1pido-cran-051-api-en-espa%C3%B1ol">Inicio rápido estable</a> · <a href="#inicio-r%C3%A1pido-de-fhir-a-una-tabla">Ejemplo clínico ficticio</a>.</li>
+<li>
+<strong>Preparación y familia:</strong> <a href="#preparaci%C3%B3n-de-versiones-y-validaci%C3%B3n-independiente">Evidencia y validación</a> · <a href="#familia-de-paquetes-y-sus-l%C3%ADmites">Paquetes</a>.</li>
 <li>
 <strong>Extraer y consultar:</strong> <a href="#consultar-un-servidor-fhir">Servidor FHIR</a> · <a href="#autenticaci%C3%B3n-y-exportaci%C3%B3n-masiva">Autenticación y Bulk Data</a> · <a href="#procesar-archivos-por-bloques">Archivos por bloques</a> · <a href="#trabajar-con-duckdb">DuckDB</a>.</li>
 <li>
@@ -168,15 +261,19 @@
 <div class="section level2">
 <h2 id="instalación">Instalación<a class="anchor" aria-label="anchor" href="#instalaci%C3%B3n"></a></h2>
 <p>El cliente y el motor V8 requieren <strong>R ≥ 4.1.0</strong>. Instala la versión publicada en CRAN:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"fhirviews"</span><span class="op">)</span></span></code></pre></div>
-<p>Si el mantenedor te entregó un <code>.tar.gz</code> para el piloto, usa las instrucciones de <a href="#piloto-y-documentaci%C3%B3n-local">instalación local</a>. Para probar la versión en desarrollo, instala desde GitHub:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"pak"</span><span class="op">)</span>  <span class="co"># una sola vez</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"f-slg/fhirviews"</span><span class="op">)</span></span></code></pre></div>
-<p>La rama principal recibe cambios. Para reproducir un análisis, instala un commit concreto y conserva <code><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo()</a></code> junto con la vista y los datos:</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"fhirviews"</span><span class="op">)</span></span></code></pre></div>
+<p>Comprueba la versión con <code>packageVersion("fhirviews")</code>. CRAN 0.5.1 usa la API en español. En una biblioteca R separada, un evaluador puede instalar opcionalmente la fuente correctiva exacta de GitHub:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"f-slg/fhirviews@&lt;SHA-del-commit&gt;"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"pak"</span><span class="op">)</span>  <span class="co"># una sola vez</span></span>
+<span><span class="co"># Opcional: API en inglés y español preparada, NO publicación en CRAN</span></span>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"f-slg/fhirviews@364106e780db7719f5d8e84be09b21ceddd60be9"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"fhirviews"</span><span class="op">)</span> <span class="co"># 0.6.0</span></span></code></pre></div>
+<p>Sólo para pruebas locales experimentales, puedes fijar el candidato independiente con JSON estricto en lugar de la versión correctiva:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Opcional; no es la versión estable ni la correctiva</span></span>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"f-slg/fhirviews@8c5f4805699398f66080965fe4de7cf87510d8de"</span><span class="op">)</span></span></code></pre></div>
+<p>Elige una versión en una biblioteca aislada. Conserva <code><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo()</a></code>, commit e identidad de los datos y vistas. Si dispones de un tarball verificado, sigue la <a href="#piloto-y-documentaci%C3%B3n-local">instalación local</a> y revisa las huellas del <a href="https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md" class="external-link">manifiesto congelado</a>. Instalar desde GitHub no equivale a publicar en CRAN.</p>
 <p>FHIRPath se ejecuta con <a href="https://github.com/HL7/fhirpath.js" class="external-link">fhirpath.js</a>, incluido en el paquete, a través de <a href="https://cran.r-project.org/package=V8" class="external-link">V8</a>. En sistemas con binarios disponibles, la instalación de V8 no requiere pasos adicionales. Si compilas desde código fuente, consulta sus <a href="https://github.com/jeroen/V8#installation" class="external-link">instrucciones de instalación</a>.</p>
 <p>Instala las dependencias opcionales según tu flujo:</p>
 <table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Funcionalidad</th>
@@ -195,14 +292,33 @@
 <td><code>httpuv</code></td>
 </tr><tr><td>Addins y panel Connections de RStudio</td>
 <td><code>rstudioapi</code></td>
-</tr></tbody></table><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+</tr></tbody></table><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Ejemplo: habilitar DuckDB</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DBI"</span>, <span class="st">"duckdb"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="inicio-rápido-cran-051-api-en-español">Inicio rápido: CRAN 0.5.1 (API en español)<a class="anchor" aria-label="anchor" href="#inicio-r%C3%A1pido-cran-051-api-en-espa%C3%B1ol"></a></h2>
+<p>Dos pacientes ficticios con identificadores inventados, constructor explícito Patient y V8, sin servidor, paquetes opcionales ni datos reales.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://f-slg.github.io/fhirviews/">fhirviews</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">datos</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>pid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"demo-p1"</span>, <span class="st">"demo-p2"</span><span class="op">)</span>,</span>
+<span>                    sexo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"female"</span>, <span class="st">"male"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">mapa</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_mapa</a></span><span class="op">(</span><span class="st">"Patient"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>id <span class="op">=</span> <span class="st">"pid"</span>, gender <span class="op">=</span> <span class="st">"sexo"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">recursos</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_desde_tabla</a></span><span class="op">(</span><span class="va">datos</span>, <span class="va">mapa</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">vista</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">vista_crear</a></span><span class="op">(</span><span class="st">"Patient"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>sexo <span class="op">=</span> <span class="st">"gender"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">tabla</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">vista_ejecutar</a></span><span class="op">(</span><span class="va">recursos</span>, <span class="va">vista</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">tabla</span><span class="op">$</span><span class="va">id</span>, <span class="va">datos</span><span class="op">$</span><span class="va">pid</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">tabla</span><span class="op">$</span><span class="va">sexo</span>, <span class="va">datos</span><span class="op">$</span><span class="va">sexo</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">tabla</span></span></code></pre></div>
+<p>Esto reconcilia los dos identificadores y el campo mapeado; no demuestra equivalencia general de ida y vuelta ni validación de perfiles.</p>
+</div>
+<div class="section level2">
 <h2 id="inicio-rápido-de-fhir-a-una-tabla">Inicio rápido: de FHIR a una tabla<a class="anchor" aria-label="anchor" href="#inicio-r%C3%A1pido-de-fhir-a-una-tabla"></a></h2>
 <p>Este ejemplo usa datos <strong>ficticios incluidos en el paquete</strong>. Una vez instalado, funciona sin conexión y no requiere dependencias opcionales.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://f-slg.github.io/fhirviews/">fhirviews</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">archivo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"caso_clinico.ndjson"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span></span>
@@ -225,7 +341,7 @@
 <span><span class="co">#&gt; 4 obs-tumor        Tamaño del tumor   3.50                cm</span></span>
 <span><span class="co">#&gt; 5   obs-bsa     Superficie corporal   1.77                m2</span></span></code></pre></div>
 <p>La vista selecciona <code>Observation</code>, filtra las que tienen <code>valueQuantity</code> y extrae cuatro columnas. <code><a href="reference/spanish_names.html">vista_crear()</a></code> añade la clave del recurso en <code>id</code>. También puedes empezar con una vista del catálogo:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tabla_catalogo</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">vista_ejecutar</a></span><span class="op">(</span><span class="va">archivo</span>, <span class="fu"><a href="reference/spanish_names.html">vista_plantilla</a></span><span class="op">(</span><span class="st">"signos_vitales"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">tabla_catalogo</span><span class="op">)</span></span>
 <span></span>
@@ -362,7 +478,7 @@
 <div class="section level2">
 <h2 id="consultar-un-servidor-fhir">Consultar un servidor FHIR<a class="anchor" aria-label="anchor" href="#consultar-un-servidor-fhir"></a></h2>
 <p>El siguiente ejemplo usa un servidor público de pruebas y requiere conexión:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">con</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_conectar</a></span><span class="op">(</span><span class="st">"https://hapi.fhir.org/baseR4"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">pacientes</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_buscar</a></span><span class="op">(</span></span>
@@ -395,7 +511,7 @@
 <div class="section level2">
 <h2 id="autenticación-y-exportación-masiva">Autenticación y exportación masiva<a class="anchor" aria-label="anchor" href="#autenticaci%C3%B3n-y-exportaci%C3%B3n-masiva"></a></h2>
 <p>Para SMART Backend Services, registra previamente el cliente y su clave pública en el servidor de autorización. La clave privada debe ser RSA de al menos 2048 bits o EC P-384.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Sustituye la URL, el identificador y la clave por los de tu entorno</span></span>
 <span><span class="va">con</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_conectar</a></span><span class="op">(</span></span>
 <span>  <span class="st">"https://fhir.hospital.ejemplo/r4"</span>,</span>
@@ -445,7 +561,7 @@
 <div class="section level2">
 <h2 id="procesar-archivos-por-bloques">Procesar archivos por bloques<a class="anchor" aria-label="anchor" href="#procesar-archivos-por-bloques"></a></h2>
 <p>Este ejemplo completo recorre el archivo incluido y muestra un resumen por bloque. La función de procesamiento puede escribir cada tabla en una base de datos o generar agregados:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">archivo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"caso_clinico.ndjson"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span></span>
 <span><span class="va">vista</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">vista_crear</a></span><span class="op">(</span><span class="st">"Observation"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>medida <span class="op">=</span> <span class="st">"code.text"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -461,7 +577,7 @@
 <div class="section level3">
 <h3 id="contrato-estricto-antes-de-escribir">Contrato estricto antes de escribir<a class="anchor" aria-label="anchor" href="#contrato-estricto-antes-de-escribir"></a></h3>
 <p>Activa <code>estricto = TRUE</code> y declara <code>type</code> en <strong>todas</strong> las columnas. El contrato se comprueba desde el inicio y debe coincidir entre las ramas de <code>unionAll</code>:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vista</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">vista_leer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  resource <span class="op">=</span> <span class="st">"Observation"</span>,</span>
 <span>  where <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>path <span class="op">=</span> <span class="st">"value.ofType(Quantity).exists()"</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -509,7 +625,7 @@
 <h3 id="recuperación-y-escrituras-parciales">Recuperación y escrituras parciales<a class="anchor" aria-label="anchor" href="#recuperaci%C3%B3n-y-escrituras-parciales"></a></h3>
 <p><code><a href="reference/spanish_names.html">vista_ejecutar_lotes()</a></code> detiene la carga al fallar y no reintenta escrituras. El bloque que falla en <code>procesar()</code> puede haber escrito parcialmente. Los contadores <code>completados</code> indican llamadas que retornaron sin error; no son una confirmación de persistencia ni un checkpoint seguro para saltarse bloques.</p>
 <p>El ejemplo siguiente usa datos ficticios y una base DuckDB temporal. Ejecuta una carga dentro de una transacción, provoca un fallo después de escribir, comprueba el rollback y repite la carga completa dos veces:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Requiere DBI y duckdb; no necesita servidor ni extensión JSON de DuckDB</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"lotes-transaccion.R"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>La estrategia reemplaza el resultado completo dentro de la misma transacción; no acumula otra copia al reintentar. No deduplica eventos ya presentes en la entrada. Para usar otra base, verifica su soporte y límites de transacciones. Para archivos o destinos sin rollback, escribe en una carpeta temporal nueva y publica el conjunto solo después de validar la carga completa. Conserva la entrada, su orden, la vista y el tamaño de bloque; no reanudes mediante un <code>append</code> ciego sobre una salida parcial.</p>
@@ -534,7 +650,7 @@
 <div class="section level2">
 <h2 id="trabajar-con-duckdb">Trabajar con DuckDB<a class="anchor" aria-label="anchor" href="#trabajar-con-duckdb"></a></h2>
 <p>El motor SQL <strong>experimental</strong> traduce un <code>ViewDefinition</code> a una consulta de DuckDB. Es útil cuando la entrada es grande y la vista puede expresarse en el subconjunto FHIRPath que admite el traductor:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">archivo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"caso_clinico.ndjson"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span></span>
 <span><span class="va">vista</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">vista_crear</a></span><span class="op">(</span><span class="st">"Patient"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>sexo <span class="op">=</span> <span class="st">"gender"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -602,7 +718,7 @@
 <div class="section level3">
 <h3 id="ejemplo-completo-con-una-base-sql">Ejemplo completo con una base SQL<a class="anchor" aria-label="anchor" href="#ejemplo-completo-con-una-base-sql"></a></h3>
 <p>Este ejemplo usa SQLite en memoria y datos ficticios. Instala <code>DBI</code> y <code>RSQLite</code> si los necesitas. Con DuckDB, PostgreSQL o SQL Server, cambia la conexión por la de su controlador DBI y adapta la sintaxis de la consulta.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://f-slg.github.io/fhirviews/">fhirviews</a></span><span class="op">)</span></span>
 <span><span class="va">con_db</span> <span class="op">&lt;-</span> <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbConnect.html" class="external-link">dbConnect</a></span><span class="op">(</span><span class="fu">RSQLite</span><span class="fu">::</span><span class="fu"><a href="https://rsqlite.r-dbi.org/reference/SQLite.html" class="external-link">SQLite</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">":memory:"</span><span class="op">)</span></span>
 <span></span>
@@ -690,7 +806,7 @@
 </tr><tr><td>Errores</td>
 <td>Clase <code>fhirviews_error_mapeo</code>, con <code>fila</code> y <code>campo</code> cuando se conocen.</td>
 </tr></tbody></table><p>Para varios nombres por paciente, prepara una fila por paciente y columnas de listas, por ejemplo:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">datos</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>id <span class="op">=</span> <span class="st">"p1"</span><span class="op">)</span></span>
 <span><span class="va">datos</span><span class="op">$</span><span class="va">nombres</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Ana"</span>, <span class="st">"Lucía"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">mapa</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_mapa</a></span><span class="op">(</span><span class="st">"Patient"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>id <span class="op">=</span> <span class="st">"id"</span>, <span class="st">"name[0].given[]"</span> <span class="op">=</span> <span class="st">"nombres"</span><span class="op">)</span><span class="op">)</span></span>
@@ -702,7 +818,7 @@
 <p>Una columna decimal acepta números o <strong>literales numéricos como texto</strong>. <code>"1.00"</code> se escribe como el número JSON <code>1.00</code>, sin comillas. Si el controlador convierte un <code>DECIMAL(p,s)</code> a <code>double</code>, ya se han perdido sus ceros finales: extráelo como texto con el <code>CAST</code> apropiado de tu motor. Para BIGINT y claves fuera del rango de enteros seguros, usa también texto. Se rechazan <code>NaN</code>, infinitos numéricos y conversiones incompatibles.</p>
 <p><code><a href="reference/spanish_names.html">fhir_escribir()</a></code> conserva los literales de la fuente JSON y reemplaza el archivo indicado: NDJSON contiene un recurso por línea; <code>formato = "json"</code> contiene un arreglo, no un Bundle de transacción. Modificar las listas de recursos descarta la fuente original; a partir de números de R no es posible recuperar la escala perdida. La conversión no envía recursos al servidor.</p>
 <p>Al volver a leer recursos de un servidor, utiliza el modo que conserva la fuente. La lectura habitual devuelve una lista de R y no retiene la escala:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># con_fhir es una conexión creada con fhir_conectar()</span></span>
 <span><span class="va">originales</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_leer</a></span><span class="op">(</span><span class="va">con_fhir</span>, <span class="st">"Observation"</span>, <span class="st">"o1"</span>, como_recursos <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/spanish_names.html">vista_fhirpath</a></span><span class="op">(</span><span class="va">originales</span>, <span class="st">"value.ofType(Quantity).value.lowBoundary()"</span><span class="op">)</span></span>
@@ -716,7 +832,7 @@
 <div class="section level3">
 <h3 id="encuentros-y-diagnósticos-desde-sql">Encuentros y diagnósticos desde SQL<a class="anchor" aria-label="anchor" href="#encuentros-y-diagn%C3%B3sticos-desde-sql"></a></h3>
 <p><code>Encounter</code> necesita <code>status</code> y <code>class</code>. <code>Condition</code> necesita <code>subject</code> en el snapshot base; sus invariantes y los perfiles pueden exigir otros campos. El estado clínico y el de verificación usan <code>CodeableConcept</code>, por lo que deben declarar su sistema y código. Los estados proceden de los datos o de constantes explícitas del mapeo.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">me</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_mapa</a></span><span class="op">(</span><span class="st">"Encounter"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  id <span class="op">=</span> <span class="st">"id"</span>, status <span class="op">=</span> <span class="st">"estado"</span>, <span class="st">"class.code"</span> <span class="op">=</span> <span class="st">"clase"</span>,</span>
 <span>  <span class="st">"subject.reference"</span> <span class="op">=</span> <span class="st">"paciente"</span>, <span class="st">"period.start"</span> <span class="op">=</span> <span class="st">"inicio"</span></span>
@@ -737,7 +853,7 @@
 <span>  <span class="st">"subject.reference"</span> <span class="op">=</span> <span class="st">"Patient"</span>, <span class="st">"encounter.reference"</span> <span class="op">=</span> <span class="st">"Encounter"</span></span>
 <span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Las columnas <code>estado</code> de ambos mapeos representan vocabularios diferentes: por ejemplo, <code>finished</code> para el encuentro y <code>active</code> para el diagnóstico. El ejemplo ejecutable completo crea las tablas ficticias, ejecuta consultas con parámetros, incluye el estado de verificación, escribe NDJSON y reconstruye una tabla de diagnósticos enlazados:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"encuentros-diagnosticos.R"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Usa una consulta con una fila por encuentro y otra con una fila por diagnóstico. Un paciente puede aparecer en varios recursos mediante referencias; las filas del mismo recurso siguen exigiendo un <code>id</code> único. En un servidor, guarda primero los recursos referenciados o utiliza una transacción apropiada. Verifica con <code><a href="reference/spanish_names.html">fhir_validar()</a></code> los perfiles base o los perfiles canónicos del proyecto antes de utilizar su salida.</p>
 </div>
@@ -769,7 +885,7 @@
 <td>Valor lógico explícito. El mapeador no deduce si una fuente es primaria ni convierte <code>0</code>, <code>1</code>, <code>"true"</code> o <code>"false"</code> automáticamente.</td>
 </tr></tbody></table><p>Las <code>Quantity</code> generales conservan los comparadores admitidos por su modelo. La restricción de <code>SimpleQuantity</code> se aplica en su contexto, por ejemplo a <code>doseQuantity</code> y a los extremos de un <code>Range</code>.</p>
 <p>El siguiente mapeo recibe las claves del paciente y del encuentro, las dos variantes de fecha y las dos de número de dosis en columnas independientes:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mi</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_mapa</a></span><span class="op">(</span><span class="st">"Immunization"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  id <span class="op">=</span> <span class="st">"id"</span>, status <span class="op">=</span> <span class="st">"estado"</span>, <span class="st">"patient.reference"</span> <span class="op">=</span> <span class="st">"paciente"</span>,</span>
 <span>  <span class="st">"encounter.reference"</span> <span class="op">=</span> <span class="st">"encuentro"</span>, <span class="st">"encounter.type"</span> <span class="op">=</span> <span class="st">"tipo_encuentro"</span>,</span>
@@ -794,7 +910,7 @@
 <p>Para una fecha conocida, llena <code>fecha</code> y deja <code>fecha_texto = NA</code>. Para una fecha textual, haz lo contrario. <code>Date</code> se conserva como <code>YYYY-MM-DD</code> en <code>occurrenceDateTime</code>, sin inventar una hora; <code>POSIXct</code> se convierte a UTC. El mismo criterio de exclusión se aplica a <code>numero</code> y <code>numero_texto</code>.</p>
 <p>Si no hay encuentro, el <code>CASE</code> deja también su tipo vacío. Si no hay cantidad de dosis, deja vacíos su valor, unidad y sistema. Una constante en una ruta anidada crea ese contenido en todas las filas: los campos de objetos opcionales deben conservar sus ausencias conjuntamente. El constructor rechaza una referencia que solo contenga <code>type</code>; necesita <code>reference</code>, <code>identifier</code> o <code>display</code>. Para booleanos que SQLite entregue como enteros, verifica primero que solo haya <code>0</code>, <code>1</code> o <code>NA</code>, conviértelos a lógicos en R y usa <code><a href="reference/spanish_names.html">fhir_desde_tabla()</a></code>; las conexiones que entregan booleanos nativos pueden usarlos directamente en <code><a href="reference/spanish_names.html">fhir_desde_sql()</a></code>.</p>
 <p>El ejemplo completo crea Patient y Encounter, consulta SQLite, construye las dos variantes de Immunization, escribe NDJSON y obtiene una tabla con fecha, fecha textual, cantidad y número de dosis:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"inmunizaciones-sql.R"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>La vista de catálogo <code>vista_plantilla("inmunizaciones")</code> sigue disponible. Su columna <code>fecha</code> proyecta la variante <code>dateTime</code>; para conservar también <code>occurrenceString</code>, el ejemplo define una columna <code>fecha_texto</code> con <code>occurrence.ofType(string)</code>.</p>
 <p>Valida el JSON contra <code>http://hl7.org/fhir/StructureDefinition/Immunization</code> o la URL canónica del perfil del proyecto mediante <code><a href="reference/spanish_names.html">fhir_validar()</a></code>. Las invariantes y la terminología clínica se comprueban en esa etapa; por ejemplo, cada entrada de <code>education</code> debe contener <code>documentType</code> o <code>reference</code> según la invariante R4 <code>imm-1</code>.</p>
@@ -804,7 +920,7 @@
 <p><code>Specimen</code> admite muestras clínicas y ambientales. En la base R4, <code>status</code> y <code>subject</code> son opcionales; si se aporta estado se comprueba su ValueSet y el origen puede ser Patient, Group, Device, Substance o Location. También se comprueban las alternativas <code>collection.collected[x]</code> y los destinos de <code>parent</code>, <code>request</code>, <code>collection.collector</code> y los aditivos. El <code>id</code> sigue siendo obligatorio por el contrato del constructor.</p>
 <p><code>DiagnosticReport</code> exige <code>status</code> y <code>code</code>. Su <code>subject</code> es opcional en la base R4; <code>result</code> referencia Observation y <code>specimen</code>, Specimen. Las variantes de <code>effective[x]</code> son excluyentes, <code>issued</code> necesita un instante con zona horaria y cada entrada <code>media</code> necesita <code>link</code>. Los perfiles del proyecto pueden exigir más campos. Las invariantes y terminologías externas se contrastan con <code><a href="reference/spanish_names.html">fhir_validar()</a></code>.</p>
 <p>Un informe puede contener cualquier número de referencias por fila:</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">informes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"d1"</span>, <span class="st">"d2"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">informes</span><span class="op">$</span><span class="va">resultados</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"o1"</span>, <span class="st">"o2"</span><span class="op">)</span>, <span class="st">"o3"</span><span class="op">)</span></span>
 <span><span class="va">informes</span><span class="op">$</span><span class="va">muestras</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"s1"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"s2"</span>, <span class="st">"s3"</span><span class="op">)</span><span class="op">)</span></span>
@@ -817,7 +933,7 @@
 <span><span class="co"># list(list(reference = "Observation/o1"), list(reference = "Observation/o2"))</span></span></code></pre></div>
 <p>El mapa crea las referencias; los recursos enlazados se construyen aparte. No se mezclan <code>result[].reference</code> y <code>result[0].display</code> u otros destinos del mismo arreglo. Las demás colecciones de objetos siguen usando índices explícitos, por ejemplo <code>presentedForm[0].contentType</code> y <code>presentedForm[0].data</code>. No se agrupan filas automáticamente ni se infiere la correspondencia entre listas independientes.</p>
 <p>El ejemplo instalado <a href="https://github.com/f-slg/fhirviews/blob/main/inst/examples/laboratorio-r4.R" class="external-link">laboratorio-r4.R</a> crea tablas DuckDB ficticias, construye Patient, Specimen, dos Observation y DiagnosticReport mediante consultas SQL, y compara tres vistas con V8 y DuckDB. Las colecciones de resultados y muestras proceden de agregaciones SQL <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>:</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"laboratorio-r4.R"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ejemplo</span> <span class="op">&lt;-</span> <span class="fu">laboratorio_r4</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">ejemplo</span><span class="op">$</span><span class="va">tablas</span><span class="op">$</span><span class="va">resultados</span>  <span class="co"># dos filas: una por Observation referenciada</span></span>
@@ -843,7 +959,7 @@
 <td>macOS ARM64, mínimo 15.0</td>
 <td>macOS 15 Apple Silicon</td>
 </tr></tbody></table><p>Ejemplo de descarga explícita y comprobación <strong>antes de descomprimir o ejecutar</strong>. Elige la clave que corresponda a tu sistema y arquitectura:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">catalogo</span> <span class="op">&lt;-</span> <span class="fu">jsonlite</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/jsonlite/man/fromJSON.html" class="external-link">fromJSON</a></span><span class="op">(</span></span>
 <span>  <span class="st">"https://f-slg.github.io/fhirviews/componentes/rust/catalogo.json"</span>,</span>
 <span>  simplifyVector <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -864,9 +980,9 @@
 <span><span class="va">componente</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_componente_rust</a></span><span class="op">(</span><span class="va">binario</span>, fallback <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>El ejemplo usa una carpeta temporal; elige una carpeta persistente nueva si quieres conservar el ejecutable entre sesiones. Los ZIP incluyen <code>MANIFIESTO.json</code>, <code>SHA256SUMS</code>, <code>Cargo.lock</code>, licencias y atribuciones. El SHA-256 comprueba integridad respecto del catálogo; los binarios no están firmados ni notarizados. En macOS se aplican las políticas de seguridad del equipo; no se desactiva Gatekeeper ni se elimina cuarentena automáticamente. Consulta la <a href="https://github.com/f-slg/fhirviews/tree/main/data-raw/distribucion-rust" class="external-link">guía de distribución y reproducción</a>.</p>
 <p>También puedes compilar <a href="https://github.com/f-slg/fhirviews/tree/main/componentes/rust" class="external-link">el código del componente</a> con Cargo y rustc &gt;= 1.75 y el enlazador de tu plataforma:</p>
-<div class="sourceCode" id="cb32"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a><span class="ex">cargo</span> build <span class="at">--release</span> <span class="at">--locked</span> <span class="at">--jobs</span> 2 <span class="at">--manifest-path</span> componentes/rust/Cargo.toml</span>
-<span id="cb32-2"><a href="#cb32-2" tabindex="-1"></a><span class="ex">cargo</span> test <span class="at">--locked</span> <span class="at">--jobs</span> 2 <span class="at">--manifest-path</span> componentes/rust/Cargo.toml</span></code></pre></div>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" tabindex="-1"></a><span class="ex">cargo</span> build <span class="at">--release</span> <span class="at">--locked</span> <span class="at">--jobs</span> 2 <span class="at">--manifest-path</span> componentes/rust/Cargo.toml</span>
+<span id="cb34-2"><a href="#cb34-2" tabindex="-1"></a><span class="ex">cargo</span> test <span class="at">--locked</span> <span class="at">--jobs</span> 2 <span class="at">--manifest-path</span> componentes/rust/Cargo.toml</span></code></pre></div>
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">componente</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_componente_rust</a></span><span class="op">(</span></span>
 <span>  <span class="st">"componentes/rust/target/release/fhirviews-rust-validator"</span>,</span>
 <span>  fallback <span class="op">=</span> <span class="cn">FALSE</span>, tiempo <span class="op">=</span> <span class="fl">60L</span><span class="op">)</span> <span class="co"># en Windows, termina en .exe</span></span>
@@ -925,7 +1041,7 @@
 <div class="section level2">
 <h2 id="vistas-de-salud-pública-y-terminologías">Vistas de salud pública y terminologías<a class="anchor" aria-label="anchor" href="#vistas-de-salud-p%C3%BAblica-y-terminolog%C3%ADas"></a></h2>
 <p>El catálogo incluye ocho vistas: pacientes, diagnósticos, encuentros, inmunizaciones, medicamentos, signos vitales, alergias y notificación obligatoria. Puedes inspeccionarlas y adaptar sus constantes:</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/spanish_names.html">vista_catalogo</a></span><span class="op">(</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nombre"</span>, <span class="st">"recurso"</span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">archivo_dengue</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span></span>
@@ -936,7 +1052,7 @@
 <div class="section level3">
 <h3 id="alergias-e-intolerancias-r4">Alergias e intolerancias R4<a class="anchor" aria-label="anchor" href="#alergias-e-intolerancias-r4"></a></h3>
 <p>La vista <code>alergias</code> conserva cada manifestación dentro de su reacción, con su gravedad y fecha. Las categorías se guardan como listas. Un registro sin reacciones conserva una fila; <code>criticidad</code> y <code>gravedad_reaccion</code> son campos distintos y no se completan ni se infieren entre sí.</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">archivo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"alergias_r4.ndjson"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span></span>
 <span><span class="va">alergias</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">vista_ejecutar</a></span><span class="op">(</span><span class="va">archivo</span>, <span class="fu"><a href="reference/spanish_names.html">vista_plantilla</a></span><span class="op">(</span><span class="st">"alergias"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">alergias</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"paciente"</span>, <span class="st">"estado_clinico"</span>, <span class="st">"gravedad_reaccion"</span>, <span class="st">"reaccion_codigo"</span><span class="op">)</span><span class="op">]</span></span>
@@ -946,7 +1062,7 @@
 <div class="section level3">
 <h3 id="demostración-reproducible-de-vigilancia">Demostración reproducible de vigilancia<a class="anchor" aria-label="anchor" href="#demostraci%C3%B3n-reproducible-de-vigilancia"></a></h3>
 <p>Para ejecutar un flujo completo con los datos ficticios incluidos:</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"vigilancia.R"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>El script imprime la carpeta de salida y comprueba que los resúmenes coincidan con los eventos seleccionados. Con el conjunto incluido parte de 755 eventos, selecciona 661 confirmados con CIE-10 A90/A91 y excluye 94 refutados. Genera:</p>
 <ul><li>Eventos confirmados y resúmenes por cantón y mes de inicio, en CSV.</li>
@@ -970,7 +1086,7 @@
 <td>El OperationOutcome contiene errores o problemas fatales en una respuesta HTTP satisfactoria</td>
 </tr><tr><td><code>NA</code></td>
 <td>La operación falla por HTTP o la respuesta no permite determinar la validez</td>
-</tr></tbody></table><div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+</tr></tbody></table><div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Requiere una conexión y un servidor que admita $validate</span></span>
 <span><span class="va">resultado</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_validar</a></span><span class="op">(</span><span class="va">con</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>resourceType <span class="op">=</span> <span class="st">"Patient"</span>, gender <span class="op">=</span> <span class="st">"female"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">resultado</span>, <span class="st">"valido"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
@@ -978,14 +1094,14 @@
 <span><span class="op">}</span></span></code></pre></div>
 <p>El estado HTTP queda disponible en <code>attr(resultado, "estado")</code>. Una validación positiva no certifica la calidad clínica de los datos.</p>
 <p>Los errores HTTP omiten por defecto el contenido del servidor, que puede contener información de pacientes. También se ocultan los valores sensibles de la consulta, incluido <code>_id</code>. Para depuración controlada:</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>fhirviews.mostrar_detalles <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>  <span class="co"># contenido del servidor en errores</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>fhirviews.mostrar_consulta <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="co"># valores completos de la consulta</span></span>
 <span></span>
 <span><span class="co"># Volver al comportamiento predeterminado</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>fhirviews.mostrar_detalles <span class="op">=</span> <span class="cn">FALSE</span>, fhirviews.mostrar_consulta <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>Los mensajes salen en español si R está en español y en inglés en los demás casos. Para elegir el idioma sin cambiar el de R:</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>fhirviews.idioma <span class="op">=</span> <span class="st">"es"</span><span class="op">)</span>  <span class="co"># o "en"</span></span></code></pre></div>
 <p>Los detalles estructurados siguen disponibles en <code>error$outcome</code> al capturar un error HTTP. Estas opciones no anonimizan recursos, rutas URL ni archivos de salida: el acceso y almacenamiento de datos clínicos corresponden al entorno que ejecuta el análisis. Los tokens se mantienen en memoria salvo que se solicite explícitamente caché en disco con <code>cache_disco = TRUE</code>.</p>
 </div>
@@ -1005,7 +1121,7 @@
 <td align="right">11/11</td>
 <td align="right">144/144</td>
 </tr></tbody></table><p>Las cuatro pruebas experimentales de límites ahora conservan la precisión de <code>1.0</code> y completan las zonas desconocidas de DateTime (<code>+14:00</code> en el límite inferior, <code>-12:00</code> en el superior), conservando zonas explícitas. El banco se lee sin alterar sus literales ni resultados esperados. V8 usa un lector JSON portable; DuckDB relaciona los tokens numéricos originales con <code>json_tree()</code>. La conformidad se refiere a ese banco y no certifica un sistema clínico.</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/spanish_names.html">vista_conformidad</a></span><span class="op">(</span><span class="op">)</span>                   <span class="co"># motor V8</span></span>
 <span><span class="fu"><a href="reference/spanish_names.html">vista_conformidad</a></span><span class="op">(</span>motor <span class="op">=</span> <span class="st">"duckdb"</span><span class="op">)</span>   <span class="co"># requiere DuckDB y su extensión json</span></span>
 <span><span class="fu"><a href="reference/spanish_names.html">vista_conformidad</a></span><span class="op">(</span>descargar <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>  <span class="co"># contrastar con el banco actual de GitHub</span></span>
@@ -1013,12 +1129,12 @@
 <p>El 144/144 no significa que toda expresión FHIRPath sea traducible a SQL. Los límites decimales en DuckDB admiten literales sin signo o rutas estáticas desde el recurso con índices explícitos, escalas entre -18 y 8 y números representables en <code>DECIMAL(38,18)</code>. Las escalas negativas corresponden a exponentes positivos. No se admite el argumento opcional de precisión ni se infiere escala tras operaciones, filtros o iteraciones. Esos casos fallan con un mensaje explícito. Con Parquet o tablas ya normalizadas se usa la representación JSON disponible; no se recupera una escala que se haya perdido antes. Las vistas que no usan límites decimales no pagan el coste de extraer los tokens y rutas.</p>
 <p>CI comprueba el paquete en Windows, macOS Intel y Linux, además de R-devel y R 4.1. macOS usa por defecto <code>macos-26-intel</code>; esta matriz no valida Apple Silicon. El workflow admite ejecución manual con elección entre macOS 26 Intel y macOS 15 Intel para reintentar problemas de disponibilidad. El selector no garantiza capacidad del proveedor: macOS continúa siendo una comprobación obligatoria. En R 4.1 y R-devel se comprueban el cliente y V8. Los tres sistemas con R release incluyen DuckDB y sus pruebas SQL. La prueba de privacidad de Bulk Data usa una credencial ficticia completa y una carpeta que contiene <code>abc</code>: comprueba que se muestra la ruta y se oculta el token, sin confundir coincidencias de la ruta con una credencial expuesta. También exige el valor exacto de la cabecera de autorización de descarga.</p>
 <p>Las pruebas HTTP usan respuestas simuladas. La integración de escritura se habilita por separado contra un <strong>servidor de pruebas propio</strong>:</p>
-<div class="sourceCode" id="cb41"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1" tabindex="-1"></a><span class="va">FHIRVIEWS_SERVIDOR_ESCRITURA</span><span class="op">=</span>http://localhost:8080/fhir <span class="dt">\</span></span>
-<span id="cb41-2"><a href="#cb41-2" tabindex="-1"></a><span class="va">FHIRVIEWS_SOLO_SERVIDOR_PROPIO</span><span class="op">=</span>true <span class="va">NOT_CRAN</span><span class="op">=</span>true <span class="dt">\</span></span>
-<span id="cb41-3"><a href="#cb41-3" tabindex="-1"></a>  <span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'testthat::test_local(filter = "^servidor$")'</span></span></code></pre></div>
+<div class="sourceCode" id="cb43"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb43-1"><a href="#cb43-1" tabindex="-1"></a><span class="va">FHIRVIEWS_SERVIDOR_ESCRITURA</span><span class="op">=</span>http://localhost:8080/fhir <span class="dt">\</span></span>
+<span id="cb43-2"><a href="#cb43-2" tabindex="-1"></a><span class="va">FHIRVIEWS_SOLO_SERVIDOR_PROPIO</span><span class="op">=</span>true <span class="va">NOT_CRAN</span><span class="op">=</span>true <span class="dt">\</span></span>
+<span id="cb43-3"><a href="#cb43-3" tabindex="-1"></a>  <span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'testthat::test_local(filter = "^servidor$")'</span></span></code></pre></div>
 <p>Ese servidor debe permitir escritura; algunas pruebas requieren terminología y Bulk Data. La suite omite operaciones que el servidor no admite. Consulta <a href="tests/testthat/test-servidor.R"><code>tests/testthat/test-servidor.R</code></a> para preparar un HAPI aislado.</p>
 <p>Para ejecutar la integración completa de forma reproducible desde el repositorio, con Docker o Podman y las dependencias de prueba instaladas (además de las dependencias obligatorias del paquete: <code>pkgload</code>, <code>testthat</code>, <code>DBI</code> y <code>duckdb</code>):</p>
-<div class="sourceCode" id="cb42"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" tabindex="-1"></a><span class="fu">bash</span> data-raw/probar-hapi.sh</span></code></pre></div>
+<div class="sourceCode" id="cb44"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" tabindex="-1"></a><span class="fu">bash</span> data-raw/probar-hapi.sh</span></code></pre></div>
 <p>El script usa una imagen fijada por digest, abre un puerto aleatorio solo en localhost y elimina su propio contenedor al terminar, incluso si las pruebas fallan. Imprime la carpeta que conserva los registros, el resumen JSON y CSV, las omisiones y el entorno de R. La ejecución exige escritura, transacciones, terminología básica, Bulk Data y el nuevo recorrido SQL → FHIR → servidor → tabla; una omisión inesperada hace fallar la prueba. La variante de ValueSet en línea no admitida por HAPI queda registrada aparte. El workflow <strong>Integracion HAPI</strong> ejecuta este mismo script y conserva los resultados durante 14 días. En la primera ejecución puede descargar la imagen y la extensión JSON de DuckDB.</p>
 <div class="section level3">
 <h3 id="validación-de-sql--fhir-contra-perfiles-r4">Validación de SQL → FHIR contra perfiles R4<a class="anchor" aria-label="anchor" href="#validaci%C3%B3n-de-sql--fhir-contra-perfiles-r4"></a></h3>
@@ -1038,11 +1154,11 @@
 <h3 id="sql--fhir-con-postgresql-y-sql-server">SQL → FHIR con PostgreSQL y SQL Server<a class="anchor" aria-label="anchor" href="#sql--fhir-con-postgresql-y-sql-server"></a></h3>
 <p>Además de las pruebas locales con DuckDB y SQLite, el script <code>data-raw/probar-sql-dbi.sh</code> ejecuta consultas contra <strong>dos bases reales y aisladas</strong>. Crea contenedores propios de PostgreSQL y SQL Server Developer, fijados por digest en <code>data-raw/postgres-image.txt</code> y <code>data-raw/sqlserver-image.txt</code>, y los elimina al finalizar. Publica puertos aleatorios solamente en localhost y usa credenciales aleatorias de un solo uso, que no escribe en los informes. Los datos son ficticios.</p>
 <p>Requisitos: Docker o Podman, <code>openssl</code>, los paquetes R siguientes y un controlador <strong>Microsoft ODBC Driver 18 for SQL Server</strong> disponible para <code>odbc</code>. <code>RPostgres</code> requiere las bibliotecas de PostgreSQL y <code>odbc</code>, unixODBC. El script inicia SQL Server con <code>ACCEPT_EULA=Y</code> y edición Developer, para desarrollo y pruebas, conforme a las condiciones de la imagen de Microsoft.</p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DBI"</span>, <span class="st">"RPostgres"</span>, <span class="st">"odbc"</span>, <span class="st">"duckdb"</span>, <span class="st">"pkgload"</span>, <span class="st">"testthat"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb44"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" tabindex="-1"></a><span class="co"># Ejecutar desde la raíz del repositorio; la carpeta indicada debe ser nueva.</span></span>
-<span id="cb44-2"><a href="#cb44-2" tabindex="-1"></a><span class="va">FHIRVIEWS_CONTENEDOR</span><span class="op">=</span>podman <span class="fu">bash</span> data-raw/probar-sql-dbi.sh /tmp/fhirviews-sql-dbi</span>
-<span id="cb44-3"><a href="#cb44-3" tabindex="-1"></a><span class="co"># También se admite FHIRVIEWS_CONTENEDOR=docker.</span></span></code></pre></div>
+<div class="sourceCode" id="cb46"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" tabindex="-1"></a><span class="co"># Ejecutar desde la raíz del repositorio; la carpeta indicada debe ser nueva.</span></span>
+<span id="cb46-2"><a href="#cb46-2" tabindex="-1"></a><span class="va">FHIRVIEWS_CONTENEDOR</span><span class="op">=</span>podman <span class="fu">bash</span> data-raw/probar-sql-dbi.sh /tmp/fhirviews-sql-dbi</span>
+<span id="cb46-3"><a href="#cb46-3" tabindex="-1"></a><span class="co"># También se admite FHIRVIEWS_CONTENEDOR=docker.</span></span></code></pre></div>
 <p><code>FHIRVIEWS_ODBC_DRIVER</code> permite indicar otro nombre registrado o la ruta absoluta de la biblioteca del controlador; por defecto usa <code>ODBC Driver 18 for SQL Server</code>. <code>FHIRVIEWS_SQL_ESPERA</code> ajusta la espera de conexión, en segundos, cuyo valor predeterminado es 120. La conexión de prueba ODBC cifra el tráfico y acepta el certificado del contenedor local; esa configuración corresponde a este ensayo aislado.</p>
 <p>Cada base debe superar cinco grupos obligatorios:</p>
 <ol style="list-style-type: decimal"><li>Tipos nativos: fechas <code>Date</code>, booleanos, tildes y claves BIGINT mayores que <code>2^53</code>, extraídas como texto sin redondeo.</li>
@@ -1368,13 +1484,13 @@ Mediciones históricas de motores y comparación con fhircrackr
 <p><strong><a href="https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-r4-v2.zip" class="external-link">Descargar el kit externo R4 ZIP</a></strong> · <a href="https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-r4-v2.zip.sha256" class="external-link">SHA-256 del ZIP</a></p>
 <p>El kit incluye el <strong>paquete comprobado 0.5.0.9003</strong>, su identidad, un lanzador, protocolos R/FHIR y un formulario local en <strong>español e inglés</strong>. El protocolo <strong>2.1</strong> distingue perfil de persona, nivel técnico y alcance núcleo/siete. Cada perfil tiene nueve tareas diferentes, preguntas de comprensión, criterios observables, evidencia, ayuda, tiempos activos/esperas y repetición por tarea. El alcance siete exige completo y laboratorio R09/F09; núcleo lo excluye expresamente. La autonomía se limita a tareas repetidas sin ayuda y con evidencia. <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.md" class="external-link">Evaluación detallada</a> · <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.en.md" class="external-link">English</a>. Conserva las fichas 2.0 con su kit y hash: no se importan en 2.1.</p>
 <p>Extrae todo el ZIP y abre R desde esa carpeta. Instala las dependencias indicadas en <code>LEEME.md</code> y ejecuta:</p>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="st">"INICIAR.R"</span><span class="op">)</span></span>
 <span><span class="fu">iniciar_piloto</span><span class="op">(</span><span class="st">"basico"</span>, <span class="st">"sesion-P01-intento01"</span><span class="op">)</span></span>
 <span><span class="fu">abrir_sesion</span><span class="op">(</span><span class="st">"sesion-P01-intento01"</span><span class="op">)</span></span></code></pre></div>
 <p>El lanzador verifica el archivo antes de instalarlo en una biblioteca aislada. Completo añade DBI/DuckDB y requiere R &gt;= 4.2 en este kit; básico usa R &gt;= 4.1. El formulario conserva fichas separadas, tareas, ayudas e incidencias, y exporta JSON/CSV/texto. No ejecuta R ni envía resultados. La comprobación técnica deja pendientes las tareas humanas y la decisión de cierre. Las <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/LEEME.md" class="external-link">instrucciones del kit</a> son la guía detallada para participantes: explican cómo comprobar la descarga, elegir perfil y nivel técnico, ejecutar y repetir tareas, interpretar los cinco controles, exportar fichas y compartir evidencia con privacidad. Los <a href="https://github.com/f-slg/fhirviews/tree/main/data-raw/piloto-r4-v2" class="external-link">protocolos de perfil R y FHIR</a> describen las tareas individuales. El formulario y el lanzador son herramientas distintas: uno registra la sesión; el otro instala y ejecuta los controles.</p>
 <p>La <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.md" class="external-link">guía del participante R4</a> se incluye en el kit. Usa el candidato que indique su manifiesto y el ensayo instalado de esta sección. Para ejecutar solamente el recorrido de seis recursos, sin todo el kit de vigilancia:</p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>FHIRVIEWS_R4_SALIDA <span class="op">=</span> <span class="st">"r4-basico-01"</span>, FHIRVIEWS_R4_SQL <span class="op">=</span> <span class="st">"false"</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"r4-estabilidad.R"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Con <code>FHIRVIEWS_R4_SQL = "true"</code> requiere DBI/DuckDB y compara ambos motores. Cada carpeta debe ser nueva. Este ejemplo local utiliza datos ficticios y conserva los JSON de salida y su resumen.</p>
@@ -1405,11 +1521,11 @@ Material histórico del piloto 0.5.0
 <div class="section level4">
 <h4 id="control-técnico-manual-no-es-una-sesión-completa-del-piloto">Control técnico manual (no es una sesión completa del piloto)<a class="anchor" aria-label="anchor" href="#control-t%C3%A9cnico-manual-no-es-una-sesi%C3%B3n-completa-del-piloto"></a></h4>
 <p>El control usa los datos ficticios incluidos. Instala las dependencias y el archivo fuente que te entregue el mantenedor:</p>
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cli"</span>, <span class="st">"httr2"</span>, <span class="st">"jsonlite"</span>, <span class="st">"rlang"</span>, <span class="st">"V8"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"fhirviews_0.5.0.9003.tar.gz"</span>, repos <span class="op">=</span> <span class="cn">NULL</span>, type <span class="op">=</span> <span class="st">"source"</span><span class="op">)</span></span></code></pre></div>
 <p>Reinicia R, elige una carpeta nueva y ejecuta:</p>
-<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span></span>
 <span>  FHIRVIEWS_PILOTO_SALIDA <span class="op">=</span> <span class="st">"piloto-basico-01"</span>,</span>
 <span>  FHIRVIEWS_PILOTO_PERFIL <span class="op">=</span> <span class="st">"basico"</span></span>
@@ -1418,7 +1534,7 @@ Material histórico del piloto 0.5.0
 <p>Abre <code>piloto-basico-01/aceptacion.csv</code> para ver los controles y <code>aceptacion.json</code> para sus diagnósticos. Los estados son <code>aprobado</code>, <code>fallo</code>, <code>requiere_revision</code>, <code>pendiente</code> y <code>no_evaluado</code>. Cualquier advertencia requiere revisión y evita la aprobación automática; el informe registra códigos seguros sin copiar los mensajes originales.</p>
 <p>El informe actual usa <code>esquema_informe = 2</code>. El perfil <code>basico</code> comprueba la API, los resultados de vigilancia, el rechazo estricto de un bloque incompatible y el recorrido R4 de cinco tipos desde tablas. Para comprobar también rollback, consultas SQL parametrizadas y ambas implementaciones de las cinco vistas, instala <code>DBI</code> y <code>duckdb</code>, cambia el perfil a <code>completo</code> y usa otra carpeta nueva. Los archivos permanecen locales; completa <code>experiencia-usuario.txt</code> con los obstáculos, la ayuda necesaria y tu evaluación. La aprobación técnica deja pendiente esa evaluación humana y no valida un servidor ni datos propios.</p>
 <p>La ayuda y las viñetas están disponibles en la instalación:</p>
-<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/help.html" class="external-link">help</a></span><span class="op">(</span>package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/help.html" class="external-link">help</a></span><span class="op">(</span><span class="st">"vista_ejecutar_lotes"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/browseVignettes.html" class="external-link">browseVignettes</a></span><span class="op">(</span><span class="st">"fhirviews"</span><span class="op">)</span></span></code></pre></div>
@@ -1448,7 +1564,7 @@ Material histórico del piloto 0.5.0
 <div class="section level2">
 <h2 id="citar-el-paquete">Citar el paquete<a class="anchor" aria-label="anchor" href="#citar-el-paquete"></a></h2>
 <p><strong>Autor y mantenedor:</strong> Ronald Fabricio Salas Guerrero, <a href="https://orcid.org/0000-0001-5077-1522" class="external-link">ORCID 0000-0001-5077-1522</a>.</p>
-<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation</a></span><span class="op">(</span><span class="st">"fhirviews"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/toLatex.html" class="external-link">toBibtex</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation</a></span><span class="op">(</span><span class="st">"fhirviews"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Qué utilizaste</th>
@@ -1474,7 +1590,7 @@ Material histórico del piloto 0.5.0
 <div class="section level2">
 <h2 id="licencia">Licencia<a class="anchor" aria-label="anchor" href="#licencia"></a></h2>
 <p>Licencia <a href="https://github.com/f-slg/fhirviews/blob/main/LICENSE.md" class="external-link">MIT</a>. Las licencias y atribuciones del código y los datos incluidos se detallan en <a href="https://github.com/f-slg/fhirviews/blob/main/inst/COPYRIGHTS" class="external-link"><code>inst/COPYRIGHTS</code></a>.</p>
-<p>fhirviews es un proyecto independiente. FHIR® y HL7® son marcas registradas de Health Level Seven International; su uso no implica respaldo institucional. Todos los datos de ejemplo incluidos son ficticios.</p>
+<p>fhirviews es un proyecto independiente. FHIR® y HL7® son marcas registradas de Health Level Seven International; su uso no implica respaldo institucional. Consulta la <a href="https://hl7.org/fhir/R4/license.html" class="external-link">licencia y marcas de HL7 FHIR R4</a>. El permiso escrito de marca para el nombre del producto es un requisito separado; no queda demostrado por esta documentación, publicación previa o pruebas. Todos los datos de ejemplo incluidos son ficticios.</p>
 </div>
 </div>
 
