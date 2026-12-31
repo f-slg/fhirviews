@@ -2,7 +2,7 @@
 #' @export
 fhir_recursos <- function(x) {
   if (inherits(x, "fhir_recursos")) {
-    return(x)
+    return(revisar_fuente(x))
   }
   if (is.null(x)) {
     return(nuevo_fhir_recursos(list()))
@@ -12,8 +12,11 @@ fhir_recursos <- function(x) {
   }
   if (inherits(x, "fhir_respuesta")) {
     texto <- attr(x, "texto")
+    original <- attr(x, "texto_original")
     x <- unclass(x)
     attributes(x) <- list(names = names(x))
+    # Si se modificó la respuesta, su texto ya no corresponde
+    if (!identical(x, original)) texto <- NULL
     r <- recursos_desde_lista(x)
     fuente <- if (!is.null(texto) && nzchar(texto)) texto
     return(nuevo_fhir_recursos(r, fuente = fuente,
@@ -38,11 +41,25 @@ fhir_recursos <- function(x) {
 nuevo_fhir_recursos <- function(x, fuente = NULL, alineada = FALSE) {
   if (is.null(x)) x <- list()
   structure(unname(x), class = c("fhir_recursos", "list"), fuente = fuente,
+            fuente_original = if (!is.null(fuente)) unname(x),
             fuente_alineada = if (!is.null(fuente)) isTRUE(alineada))
+}
+
+# rapply(how = "replace") o purrr::modify() cambian los recursos y conservan los
+# atributos. Usar entonces `fuente` devolvería los datos de antes del cambio, por
+# ejemplo los nombres que se acaban de ocultar. `fuente_original` es la lista
+# que salió de ese texto: no ocupa más memoria y, si no cambió nada, compararla
+# solo compara punteros.
+revisar_fuente <- function(x) {
+  if (is.null(attr(x, "fuente"))) return(x)
+  actual <- unclass(x)
+  attributes(actual) <- NULL
+  if (identical(actual, attr(x, "fuente_original"))) x else sin_fuente(x)
 }
 
 sin_fuente <- function(x) {
   attr(x, "fuente") <- NULL
+  attr(x, "fuente_original") <- NULL
   attr(x, "fuente_alineada") <- NULL
   x
 }

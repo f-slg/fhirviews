@@ -96,7 +96,8 @@ nueva_respuesta <- function(res) {
   datos <- res$datos
   if (is.null(datos)) datos <- list()
   structure(datos, class = c("fhir_respuesta", "list"), estado = res$estado,
-            cabeceras = res$cabeceras, texto = res$texto)
+            cabeceras = res$cabeceras, texto = res$texto,
+            texto_original = datos)
 }
 
 #' @export
