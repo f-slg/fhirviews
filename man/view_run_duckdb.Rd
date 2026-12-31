@@ -60,10 +60,17 @@ the view uses something that cannot be translated, the error says so and
 suggests using \code{\link[=view_run]{view_run()}}.
 
 Requires the 'DBI' and 'duckdb' (version 1.5.5 or later) packages and the \code{json}
-extension of DuckDB, which the 'duckdb' package does not include: DuckDB
-downloads it the first time it is used in each R session (an internet connection
-is needed). The connection created by this function stores the extensions in the
-temporary folder of the session, not in \verb{~/.duckdb}.
+extension of DuckDB. By default, fhirviews uses the session's temporary
+directory where supported and may download a missing extension.
+
+To use a trusted local cache without installing extensions, set
+\code{options(fhirviews.duckdb_extensions = "~/.duckdb/extensions")} before
+opening a connection. Point to the root containing the version and platform
+directories. DuckDB must support extensions and have a matching copy of
+\code{json}. Connections opened by fhirviews then disable automatic extension
+installation. If you supply \code{con_db}, its settings stay unchanged and
+\verb{LOAD json} must work on that connection. With the option set, fhirviews
+skips \verb{INSTALL json} in both cases. This option only controls extensions.
 
 With \code{lazy = TRUE} the table is tied to the connection: if \code{con_db} is \code{NULL}, a
 connection is created that stays open as long as the table exists (close it with

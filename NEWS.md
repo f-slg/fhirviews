@@ -6,6 +6,11 @@
   changed resources: names hidden that way appeared again in the file, without any warning. The
   same happened with a changed response of `fhir_read()`. The object in R still keeps the original
   text as an attribute: to share data, share the file written by `fhir_write()`, not the R object.
+* `view_run_duckdb()` and `view_conformance(engine = "duckdb")` can use a
+  local extension cache. Set `options(fhirviews.duckdb_extensions = "~/.duckdb/extensions")`
+  to load a matching `json` extension without installing it. Supplied connections
+  keep their settings. A missing extension now stops the conformance run before
+  a failed load can count as an expected error in a test.
 * Changes to use the package in any country:
     * The views `conditions` and `notifiable_conditions` also recognize the ICD-10 versions of the
       United States, Canada, the Netherlands, Germany, Brazil, Korea and Japan. Before, those

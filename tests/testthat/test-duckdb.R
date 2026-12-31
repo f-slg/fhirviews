@@ -93,3 +93,44 @@ test_that("vista_duckdb carga una vez los recursos de varias vistas", {
   expect_identical(cargas, 2L)
   expect_identical(m$tamano(), inicio)
 })
+
+test_that("la ruta de extensiones solo se aplica al crear una conexion", {
+  skip_if_not_installed("DBI")
+  skip_if_not_installed("duckdb", "1.5.5")
+  anterior <- options(fhirviews.duckdb_extensions = NULL,
+                      fhirviews.extensiones_duckdb = NULL)
+  on.exit(options(anterior), add = TRUE)
+  for (ruta in list("", NA_character_, FALSE, c("a", "b"), tempfile())) {
+    options(fhirviews.duckdb_extensions = ruta)
+    expect_error(conectar_duckdb(), "fhirviews.duckdb_extensions",
+                 class = "fhirviews_error")
+  }
+  carpeta <- tempfile("duckdb local '")
+  dir.create(carpeta)
+  on.exit(unlink(carpeta, recursive = TRUE), add = TRUE, after = FALSE)
+  options(fhirviews.duckdb_extensions = carpeta, fhirviews.extensiones_duckdb = tempfile())
+  con <- conectar_duckdb()
+  on.exit(DBI::dbDisconnect(con), add = TRUE, after = FALSE)
+  ajustes <- function() DBI::dbGetQuery(con, paste(
+    "SELECT current_setting('extension_directory') AS ruta,",
+    "current_setting('autoinstall_known_extensions') AS instalar"))
+  config <- ajustes()
+  expect_identical(normalizePath(config$ruta), normalizePath(carpeta))
+  expect_false(config$instalar)
+
+  options(fhirviews.duckdb_extensions = tempdir(), fhirviews.extensiones_duckdb = NULL)
+  local_mocked_bindings(dbExecute = function(...) stop("json not found"), .package = "DBI")
+  v <- vista_crear("Patient", c(sexo = "gender"))
+  expect_error(vista_ejecutar_duckdb(recursos, v, con_db = con), class = "fhirviews_error")
+  expect_true(DBI::dbIsValid(con))
+  expect_identical(ajustes(), config)
+})
+
+test_that("la conformidad no cuenta la falta de json como un error esperado", {
+  skip_if_not_installed("duckdb", "1.5.5")
+  anterior <- options(fhirviews.duckdb_extensions = tempdir())
+  on.exit(options(anterior), add = TRUE)
+  local_mocked_bindings(dbExecute = function(...) stop("json not found"), .package = "DBI")
+  expect_error(vista_conformidad("basic.json", motor = "duckdb"), "json not found",
+               class = "fhirviews_error")
+})

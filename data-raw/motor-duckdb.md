@@ -341,13 +341,15 @@ a fhirpath.js o dan error.
 
 ## Limitaciones
 
-* Requiere la extensión `json` de DuckDB, que el paquete duckdb de CRAN no
-  trae incorporada: DuckDB la descarga con `INSTALL json`. Para no escribir
-  en `~/.duckdb` (CRAN no lo permite), la conexión se crea con
-  `conectar_duckdb()` (`shared_home = FALSE`), así que las extensiones van a
-  la carpeta temporal y la descarga se repite en cada sesión de R. Sin
-  internet falla con un mensaje claro. Por eso las pruebas que ejecutan SQL
-  se saltan en CRAN.
+* Requiere la extensión `json`. Cuando el controlador admite `shared_home`,
+  `conectar_duckdb()` usa por defecto la carpeta temporal de la sesión.
+  Para usar una caché local de confianza con la extensión correspondiente a
+  la versión y plataforma, configura antes de abrir la conexión
+  `options(fhirviews.duckdb_extensions = "~/.duckdb/extensions")`.
+  Así se omite `INSTALL json` y se desactiva la instalación automática en
+  conexiones nuevas del paquete. Una conexión externa conserva su propia
+  configuración. La opción no habilita extensiones en compilaciones que
+  las tienen desactivadas.
 * Necesita duckdb 1.5.5 o posterior: 1.3 no tiene `trunc(DECIMAL, n)` (límites decimales) y el cliente R 1.4.0 falla al agregar columnas de lista en una transacción.
 * El SQL generado es largo (cada navegación se expande en línea para que la
   consulta funcione sin macros); `vista_sql()` sirve para revisarlo, no para

@@ -62,7 +62,8 @@ laboratorio_r4 <- function(prefijo = "demo-lab", componente = NULL) {
       valor = "valueQuantity.value", limite = "valueQuantity.value.lowBoundary()")))
   tablas <- lapply(vistas, function(v) {
     r <- fhirviews::vista_ejecutar(recursos, v)
-    sql <- fhirviews::vista_ejecutar_duckdb(recursos, v, con_db = db)
+    # La vista parte de recursos en R. fhirviews elige la cache de extensiones.
+    sql <- fhirviews::vista_ejecutar_duckdb(recursos, v)
     stopifnot(isTRUE(all.equal(r, sql)))
     r
   })
