@@ -3768,6 +3768,35 @@ for. You decide which columns to include and who can see the result.
 - `message`, in the result of `fhir_upload()`, may repeat data of the resource.
 - Try first with fictitious data and on a test server.
 
+### Known bug: the original data can return to the file
+
+**It affects 0.5.1 on CRAN, 0.6.0, and 0.6.0.9000 in the commits installed by
+this README.** If you change resources with `rapply(how = "replace")` or
+`purrr::modify()`, R shows the new value, but `fhir_write()` and `view_run()`
+use the JSON read at the beginning. There is no warning. If you hide names this
+way, **the real names go into the file**.
+
+```r
+library(fhirviews)
+r <- fhir_resources('{"resourceType":"Patient","id":"demo-1","gender":"female"}')
+changed <- rapply(r, function(x) if (x == "female") "unknown" else x,
+                  classes = "character", how = "replace")
+file <- tempfile(fileext = ".ndjson")
+
+fhir_write(changed, file)                 # with the bug, "female" is written
+
+safe <- fhir_resources(lapply(changed, identity))     # drops the original JSON
+fhir_write(safe, file)
+cat(readLines(file))
+#> {"resourceType":"Patient","id":"demo-1","gender":"unknown"}
+```
+
+Until you install a fixed version, pass the resources through
+`fhir_resources(lapply(x, identity))` after changing them, and **read the
+written file** before sharing it. That step does not keep decimals such as
+`72.00`. Changing a resource with `[[<-` does not have this bug. Even when it is
+fixed, the R object keeps the original text as an attribute: share the file, not an `.rds`.
+
 ### Validation and privacy
 
 `view_validate()` checks a view definition. `fhir_validate()` asks the
@@ -3827,7 +3856,7 @@ is explicitly requested with `cache_disk = TRUE`.
   view runs.
 - **Precision and dates.** Evaluation and JSON/NDJSON output preserve decimal
   literals from the original source. Ordinary R numeric columns do not retain
-  their scale; editing resources discards their original JSON source. Dates
+  their scale; editing resources with `[[<-` discards their original JSON source (see the [known bug](#known-bug-the-original-data-can-return-to-the-file)). Dates
   stay as ISO 8601 text to allow partial values such as `2025` or `2025-03`.
 - **Memory and schema.** `view_run()` collects the result in memory;
   block-wise processing requires your function to handle the output. Type

@@ -3770,6 +3770,35 @@ Decide tú qué columnas incluir y quién puede ver el resultado.
 - `mensaje`, en el resultado de `fhir_subir()`, puede repetir datos del recurso.
 - Prueba primero con datos ficticios y en un servidor de pruebas.
 
+### Fallo conocido: los datos originales pueden volver al archivo
+
+**Afecta a la 0.5.1 de CRAN, a la 0.6.0 y a la 0.6.0.9000 en los commits que
+instala este README.** Si cambias recursos con `rapply(how = "replace")` o
+`purrr::modify()`, R muestra el valor nuevo, pero `fhir_escribir()` y
+`vista_ejecutar()` usan el JSON leído al principio. No hay ningún aviso. Si
+ocultas nombres así, **los nombres reales salen en el archivo**.
+
+```r
+library(fhirviews)
+r <- fhir_recursos('{"resourceType":"Patient","id":"demo-1","gender":"female"}')
+cambiado <- rapply(r, function(x) if (x == "female") "unknown" else x,
+                   classes = "character", how = "replace")
+archivo <- tempfile(fileext = ".ndjson")
+
+fhir_escribir(cambiado, archivo)          # con el fallo sale "female"
+
+seguro <- fhir_recursos(lapply(cambiado, identity))   # descarta el JSON original
+fhir_escribir(seguro, archivo)
+cat(readLines(archivo))
+#> {"resourceType":"Patient","id":"demo-1","gender":"unknown"}
+```
+
+Hasta que instales una versión corregida, pasa los recursos por
+`fhir_recursos(lapply(x, identity))` después de cambiarlos y **lee el archivo
+escrito** antes de compartirlo. Ese paso no conserva decimales como `72.00`.
+Cambiar un recurso con `[[<-` no tiene este fallo. Aunque esté corregido, el
+objeto de R guarda el texto original como atributo: comparte el archivo, no un `.rds`.
+
 ### Validación y privacidad
 
 `vista_validar()` revisa una definición de vista. `fhir_validar()` pide al
@@ -3829,7 +3858,7 @@ solicite explícitamente caché en disco con `cache_disco = TRUE`.
   las funciones `tx_*` antes de ejecutar la vista.
 - **Precisión y fechas.** La evaluación y salida JSON/NDJSON conservan los
   literales decimales de la fuente original. Las columnas numéricas ordinarias
-  de R no conservan su escala; modificar recursos descarta su fuente JSON.
+  de R no conservan su escala; modificar recursos con `[[<-` descarta su fuente JSON (mira el [fallo conocido](#fallo-conocido-los-datos-originales-pueden-volver-al-archivo)).
   Las fechas quedan como texto ISO 8601 para admitir `2025` o `2025-03`.
 - **Memoria y esquema.** `vista_ejecutar()` reúne el resultado en memoria;
   el procesamiento por bloques requiere que tu función gestione la salida.
