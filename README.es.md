@@ -14,24 +14,28 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24238725.svg)](https://doi.org/10.5281/zenodo.24238725)
 <!-- badges: end -->
 
-> **Elige tu versión.** CRAN publica **0.5.1** (23 de diciembre de 2026)
-> con nombres de funciones en español. Esta documentación también describe
-> el código correctivo **0.6.0 de GitHub**, preparado y verificado, pero
-> no enviado a CRAN. Los alias en inglés conservan la API en español.
-> Empieza por el [ejemplo estable sin conexión](#inicio-rápido-cran-051-api-en-español)
-> o [instala un commit verificado](#instalación). El candidato experimental
-> de 143 constructores **no** forma parte de esas dos versiones.
-> Estado verificado el 26 de diciembre de 2026.
+> **Elige tu versión.** Para CRAN **0.5.1**, empieza por el
+> [ejemplo sin conexión](#inicio-rápido-cran-051-api-en-español).
+> La revisión correctiva **0.6.0** añade alias en inglés y conserva la
+> API en español. La [guía de instalación](#instalación) distingue
+> estas versiones de las de desarrollo.
+>
+> **Esta rama usa 0.6.0.9000.** Reúne los constructores R4, el lector
+> estricto de JSON y las claves de referencia por servidor. Varias revisiones
+> comparten este número. El ejemplo de abajo comprueba las funciones disponibles.
 
 **fhirviews** consulta servidores **HL7 FHIR R4** y transforma sus recursos en
 `data.frame` mediante **SQL on FHIR** y **FHIRPath**. Define una vista una vez,
 guárdala como `ViewDefinition` y reutilízala sobre archivos locales, respuestas
 del servidor o exportaciones poblacionales.
 
-También construye **Patient, Observation, Encounter, Condition, Immunization,
-Specimen y DiagnosticReport** desde un `data.frame`
-o una consulta SQL por DBI, con un mapeo explícito de columnas, constantes y
-referencias. La salida se guarda como JSON o NDJSON conservando la escala decimal.
+Los siete constructores de 0.5.1 y 0.6.0 cubren **Patient, Observation,
+Encounter, Condition, Immunization, Specimen y DiagnosticReport**.
+Esta rama de desarrollo admite **143** tipos de recursos R4 para la
+construcción desde filas. Consulta el nivel de pruebas de cada tipo con
+`fhir_mapa_recursos()`. Puedes mapear columnas, constantes y referencias
+desde un `data.frame` o una consulta SQL por DBI. La salida JSON y NDJSON
+conserva la escala decimal disponible.
 
 Está pensado para análisis clínico, investigación, vigilancia epidemiológica y
 docencia desde R. Incluye autenticación SMART on FHIR, vistas para salud pública
@@ -68,11 +72,35 @@ flowchart TB
     end
 ```
 
-La lectura usa V8 o el traductor DuckDB experimental. La construcción admite
-**Patient, Observation, Encounter, Condition, Immunization, Specimen y DiagnosticReport** y conserva la
-escala decimal disponible en el origen. Para construir recursos desde una tabla
-extraída, prepara las filas y elige un mapa; las columnas omitidas o agregadas
-necesitan decisiones propias.
+La lectura usa V8 o el traductor experimental de DuckDB. Al construir
+recursos desde una tabla, define el mapeo de las columnas y decide cómo
+tratar los datos ausentes o agregados.
+
+## Distinguir pacientes con el mismo identificador en dos servidores
+
+Dos servidores pueden tener un paciente con la referencia `Patient/p`.
+En este ejemplo de desarrollo, el archivo proviene del servidor A. La
+primera referencia es relativa a A. La segunda pertenece a B, así que el
+resultado incluye un `NA` y un aviso. El ejemplo funciona sin conexión.
+
+```r
+library(fhirviews)
+stopifnot("fhir_recursos_estrictos" %in% getNamespaceExports("fhirviews"),
+          "servidor" %in% names(formals(vista_ejecutar)))
+x <- fhir_recursos_estrictos(c(
+  '{"resourceType":"Observation","subject":{"reference":"Patient/p"}}',
+  '{"resourceType":"Observation","subject":{"reference":"https://b.example/fhir/Patient/p"}}'
+))
+v <- vista_crear("Observation", c(paciente = "subject.getReferenceKey(Patient)"))
+resultado <- vista_ejecutar(x, v, servidor = "https://a.example/fhir")
+stopifnot(identical(resultado$paciente, c("p", NA_character_)))
+```
+
+Procesa cada origen por separado. Usa alias solo para un mismo servidor.
+Si omites `servidor`, un aviso sobre varias direcciones absolutas no permite
+determinar el origen de una referencia relativa. Para NDJSON,
+`vista_ejecutar_lotes(estricto = TRUE)` comprueba cada lote antes de
+llamar a `procesar`. Un error posterior no revierte los lotes ya procesados.
 
 ## Estado y versiones
 
@@ -135,7 +163,7 @@ combinaciones de campos, versiones FHIR, terminologías ni perfiles nacionales.
 
 ### PR #49 exacto frente al descendiente estricto (26 de diciembre de 2026)
 
-La [CI 52025738599 con dos instalaciones](https://github.com/f-slg/fhirstack/blob/07004f543eaa2601f9a9c5d40a511cc436b20b32/benchmarks/PR49-HEAD-STRICT-COMPARE-OBSERVED.md) compara el head real del PR en borrador, `672ada20e29a878cd34ea05a5efcc4d6674c1f09`, con el descendiente estricto independiente `8c5f4805699398f66080965fe4de7cf87510d8de`. Ambos declaran **0.6.0.9000**; la versión 0.7.0 está prevista, no declarada ni publicada. El descendiente añade cuatro commits de lectura estricta, documentación y QA, sin modificar el núcleo del constructor. Solo 8c5f exporta el lector estricto. Evaluar el head original no equivale a adoptar el candidato estricto; el control de versiones de stack rechaza 672ada para la integración estricta.
+La [CI 52025738599 con dos instalaciones](https://github.com/f-slg/fhirstack/blob/07004f543eaa2601f9a9c5d40a511cc436b20b32/benchmarks/PR49-HEAD-STRICT-COMPARE-OBSERVED.md) compara el head real del PR en borrador, `672ada20e29a878cd34ea05a5efcc4d6674c1f09`, con el descendiente estricto independiente `8c5f4805699398f66080965fe4de7cf87510d8de`. Ambos declaran **0.6.0.9000**; la versión 0.7.0 está prevista, no declarada ni publicada. El descendiente añade cuatro commits de lectura estricta, documentación y QA, sin modificar el núcleo del constructor. De esos dos commits, solo 8c5f exporta el lector estricto. Evaluar el head original no equivale a adoptar el candidato estricto; el control de versiones de stack rechaza 672ada para la integración estricta.
 
 | Control reproducible adicional | Resultado observado |
 |---|---|
@@ -148,9 +176,8 @@ PR #49 y [propuesta anterior #39](https://github.com/f-slg/fhirviews/pull/39) pe
 
 ## Familia de paquetes y sus límites
 
-Los cinco paquetes congelados son proyectos R independientes. Sólo fhirviews
-publicada está disponible automáticamente desde CRAN. Instalar fhirviews
-no instala ni activa toda la familia.
+Los siete paquetes de R se instalan por separado. El conjunto de fuentes
+congeladas abarca cinco de ellos. Solo fhirviews está disponible en CRAN.
 
 | Repositorio | Función |
 |---|---|
@@ -158,6 +185,7 @@ no instala ni activa toda la familia.
 | [fhirbuild](https://github.com/f-slg/fhirbuild) | Mapeos explícitos y construcción experimental desde formatos/versiones; no convierte universalmente. |
 | **fhirviews** | Cliente, FHIRPath, análisis SQL on FHIR y construcción explícita R4 desde tablas. No es un servidor FHIR. |
 | [fhiretl](https://github.com/f-slg/fhiretl) | Extracción acotada, ETL con puntos de control/reconciliación y adaptadores probados; los previstos no son conexiones operativas. |
+| [fhirsafe](https://github.com/f-slg/fhirsafe) | Seudonimiza un conjunto definido de recursos R4 y mide el riesgo en tablas. Revisa los datos que aún puedan identificar a alguien antes de compartirlos. |
 | [fhirstack](https://github.com/f-slg/fhirstack) | Compatibilidad/versiones explícitas, integración sintética y diagnósticos. |
 | [fhircdm](https://github.com/f-slg/fhircdm) | Paquete experimental independiente orientado a CDM; OMOP CDM 5.4 es el primer adaptador sintético acotado (tres tablas en main), fuera de la congelación de cinco fuentes, sin validación como CDM de investigación. Ramas de desarrollo verificadas aparte amplían a seis estructuras OMOP y DEMOGRAPHIC PCORnet acotado; [evidencia de seis proyectos](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md). |
 

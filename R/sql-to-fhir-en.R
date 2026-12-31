@@ -65,8 +65,10 @@
 #'   every row.
 #' @param references Named vector: target ending in `.reference` and resource type it points
 #'   to. Converts the source key into a relative reference, for example `Patient/p1`. A
-#'   reference needs `reference`, `identifier` or `display`; `type` alone does not identify a
-#'   target.
+#'   reference needs `reference`, `identifier` or `display`. When both the literal and
+#'   `Reference.type` identify a resource type, they must agree. The R constructor
+#'   recognizes resource names and HTTP or HTTPS URLs under
+#'   `hl7.org/fhir/StructureDefinition/`.
 #' @param data A `data.frame`; each row represents one resource.
 #' @param mapping Mapping created with `fhir_mapping()`.
 #' @param con_db Open DBI connection (DuckDB, PostgreSQL, SQLite, SQL Server, etc., through its

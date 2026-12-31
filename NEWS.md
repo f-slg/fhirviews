@@ -19,6 +19,10 @@
   repeated member names, NUL bytes, text that is not UTF-8 and documents that are not resources. It
   has limits of size and depth, and only opens local files with `source = "file"`. The errors have
   the class `fhirviews_error_json_strict` and do not show data of the resource.
+* `view_run_batches(strict = TRUE)` rejects duplicate JSON members, raw and
+  escaped NULs and invalid resource shapes before delivering the batch.
+  Both strict readers reject unpaired UTF-16 surrogate escapes. A valid
+  surrogate pair and a literal backslash followed by `u0000` remain valid.
 * `getReferenceKey()` no longer confuses resources of different servers. The functions that run or
   translate views have the new argument `server`, the address of the server of the data: the
   references to other servers have no key, and a warning says how many resources they are. Without
@@ -26,6 +30,12 @@
   two or more servers, because the same `id` on two servers gives the same key.
 * `getReferenceKey()` gives no key for references that are not `Type/id`. Before,
   `Patient?identifier=http://hospital.org/id/123` gave `123` and `Patient/1#x` gave `1#x`.
+* V8 and DuckDB now check the full reference and its optional version. They
+  leave the key empty for paths such as `//other.org/Patient/1` and
+  `Patient/1/_history` and for contradictory `Reference.type` values.
+  The R constructor checks both HTTP and HTTPS HL7 type URLs.
+* DuckDB counts external references in parenthesized key expressions and
+  respects the type in each `unionAll` branch.
 * New vignette `vignette("sql-to-fhir")`, a complete case from the tables of a database to a FHIR
   server, also in Spanish on the website.
 * Files and tables that are not in UTF-8 give a clear error with the line or the row (class

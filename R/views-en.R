@@ -211,15 +211,22 @@ view_validate <- function(view) {
 #' `getResourceKey()` of another view. `https://a.org/fhir/Patient/1` and
 #' `https://b.org/fhir/Patient/1` have the same `id` and may be different people:
 #'
-#' * With `server`, relative references and those to that server have a key. Those
-#'   to other servers are empty, as SQL on FHIR asks for the references that cannot
-#'   be resolved, and a warning says how many resources they are.
-#' * Without `server`, all of them have a key, and there is a warning if the
-#'   references have the addresses of two or more servers.
+#' * With `server`, a relative reference or an absolute reference to that
+#'   server can have a key. References to other servers give an empty result.
+#'   A warning reports the number of distinct external resources.
+#' * Without `server`, valid absolute references can also produce a key.
+#'   A warning reports references to two or more servers.
 #'
-#' The warnings have the class `fhirviews_aviso_servidores`. The full address is
-#' always in `reference`, for example `subject.reference`. The references that are
-#' not `Type/id` (`urn:uuid:`, `#contained`, `Patient?identifier=...`) have no key.
+#' The warnings have the class `fhirviews_aviso_servidores`. The original
+#' address remains in `reference`, for example `subject.reference`.
+#'
+#' The supported paths are `Type/id` and `Type/id/_history/version`, optionally
+#' preceded by a server URL. Both identifiers must use 1 to 64 ASCII letters,
+#' digits, hyphens or periods. A versioned path gives the resource id.
+#' Ambiguous paths such as `//example.org/Patient/1`, incomplete versions,
+#' URLs with user information, fragments, URNs and conditional references
+#' give no key. A conflicting `Reference.type` also gives no key when it is a
+#' resource name or its HTTP or HTTPS URL under `hl7.org/fhir/StructureDefinition/`.
 #'
 #' A resource does not say which server it comes from. To join data of several
 #' servers, run the view on each one with its `server` and add a column with the
@@ -304,6 +311,14 @@ view_run <- function(resources, view, validate = TRUE, server = NULL) {
 #'   once, after the last batch, and does not stop the strict mode.
 #'
 #' @details
+#' With `strict = TRUE`, the reader checks each nonblank line before the
+#' callback. It rejects duplicate JSON members, raw or escaped NUL characters,
+#' invalid UTF-8, unpaired UTF-16 surrogate escapes, invalid resource shapes
+#' and nesting deeper than 128 levels. A UTF-8 byte order mark at the start
+#' of each file, LF or CRLF endings and a final line without a newline are
+#' accepted. The batch size limits lines. To set an aggregate byte limit
+#' when reading a complete file, use [fhir_resources_strict()].
+#'
 #' The strict mode checks R types, cardinality and numeric limits: finite
 #' integers that R can represent, the ranges of `positiveInt` and `unsignedInt`,
 #' and finite decimals. It rejects non-finite numbers in the input and in the

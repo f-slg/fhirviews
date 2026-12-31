@@ -31,6 +31,20 @@ casos <- c(
   "https://a.org/Patient" = NA,
   "Patient/1#x" = NA,
   "Patient/1/" = NA,
+  "//b.org/fhir/Patient/1" = NA,
+  "/Patient/1" = NA,
+  "../Patient/1" = NA,
+  "other/Patient/1" = NA,
+  "https://user:secret@b.org/fhir/Patient/1" = NA,
+  "Patient/1 2" = NA,
+  "Patient/1_2" = NA,
+  "Patient/p.1-a/_history/v.2" = "p.1-a",
+  "Patient/1/_history" = NA,
+  "Patient/1/_history/" = NA,
+  "Patient/1/_historyExtra" = NA,
+  "Patient/1/_history/2/extra" = NA,
+  "Patient/1/_history/2#x" = NA,
+  "https://a.org/fhir/Patient/1/_history/2?x" = NA,
   "Patient" = NA
 )
 # Solo cambian con `servidor`
@@ -97,12 +111,19 @@ test_that("el servidor no queda puesto para la siguiente vista", {
 
 test_that("servidor debe ser una direccion", {
   for (malo in list("a.org", "", NA_character_, character(), 1, "ftp://a.org",
-                    "https://a.org/fhir?x=1", "https://")) {
+                    "https://a.org/fhir?x=1", "https://", "https://user:secret@a.org")) {
     expect_error(vista_ejecutar(list(), vista_clave(), servidor = malo),
                  class = "fhirviews_error")
     expect_error(vista_sql(vista_clave(), servidor = malo),
                  class = "fhirviews_error")
   }
+})
+
+test_that("la clave requiere un id y una version de longitud valida", {
+  id <- strrep("z", 64L)
+  x <- observaciones(paste0("Patient/", c(id, paste0(id, "a"),
+    paste0("a/_history/", id), paste0("a/_history/", id, "b"))))
+  expect_identical(view_run(x, vista_clave())$paciente, c(id, NA, "a", NA))
 })
 
 test_that("por lotes hay un solo aviso, al final, tambien en modo estricto", {
@@ -143,6 +164,9 @@ test_that("la expresion regular es la misma en R y en JavaScript", {
   expect_length(linea, 1L)
   patron <- sub("/;$", "", sub("^.*patronReferencia = /", "", linea))
   expect_identical(gsub("\\/", "/", patron, fixed = TRUE), patron_referencia)
+  linea <- grep("var patronTipoReferencia = /", js, value = TRUE)
+  patron <- sub("/;$", "", sub("^.*patronTipoReferencia = /", "", linea))
+  expect_identical(gsub("\\/", "/", patron, fixed = TRUE), patron_tipo_referencia)
 })
 
 test_that("los avisos salen en ingles con los nombres en ingles", {
@@ -186,6 +210,59 @@ con_aviso <- function(expr) {
   })
   list(valor = valor, n = aviso$n, servidores = aviso$servidores)
 }
+
+test_that("un tipo declarado contradictorio no da clave ni cuenta como referencia externa", {
+  x <- observaciones(c(rep("Patient/p", 6L), "https://b.org/fhir/Patient/p"))
+  tipos <- c("Patient", "Group", "http://hl7.org/fhir/StructureDefinition/Patient",
+             "http://hl7.org/fhir/StructureDefinition/Device",
+             "https://hl7.org/fhir/StructureDefinition/Patient",
+             "https://hl7.org/fhir/StructureDefinition/Group", "Group")
+  for (i in seq_along(x)) x[[i]]$subject$type <- tipos[i]
+  esperado <- c("p", NA, "p", NA, "p", NA, NA)
+  js <- con_aviso(view_run(x, vista_clave(), server = "https://a.org/fhir"))
+  expect_identical(js$valor$paciente, esperado)
+  expect_identical(js$valor$sin_tipo, esperado)
+  expect_null(js$servidores)
+  con <- con_json()
+  on.exit(DBI::dbDisconnect(con))
+  sql <- con_aviso(view_run_duckdb(x, vista_clave(), con, server = "https://a.org/fhir"))
+  expect_equal(sql, js)
+})
+
+test_that("DuckDB usa la expresion completa al contar claves entre parentesis", {
+  con <- con_json()
+  on.exit(DBI::dbDisconnect(con))
+  servidor <- "https://a.org/_history-api"
+  x <- observaciones(c("https://a.org/_history-api/Patient/1/_history/2",
+                       "https://b.org/fhir/Patient/1/_history/2",
+                       "https://b.org/fhir/Patient/1/_history/invalida#x",
+                       "https://user:secret@b.org/fhir/Patient/1"))
+  vista <- vista_crear("Observation", c(p = "((subject.getReferenceKey(Patient)))"))
+  js <- con_aviso(view_run(x, vista, server = servidor))
+  sql <- con_aviso(view_run_duckdb(x, vista, con, server = servidor))
+  expect_identical(js$valor$p, c("1", NA, NA, NA))
+  expect_equal(js$n, 1)
+  expect_identical(js$servidores, "https://b.org/fhir")
+  expect_equal(sql, js)
+})
+
+test_that("DuckDB respeta el servidor en el filtro y el tipo en cada rama", {
+  con <- con_json()
+  on.exit(DBI::dbDisconnect(con))
+  servidor <- "https://a.org/fhir"
+  x <- observaciones(c("Patient/1", "https://a.org/fhir/Patient/2"))
+  x[[1]]$performer <- list(list(reference = "https://b.org/fhir/Patient/3"))
+  x[[2]]$performer <- list(list(reference = "https://c.org/fhir/Group/4"))
+  rama <- function(tipo) list(column = list(
+    list(name = "p", path = sprintf("(performer.getReferenceKey(%s))", tipo))))
+  vista <- list(resource = "Observation",
+    where = list(list(path = "subject.getReferenceKey(Patient).exists()")),
+    select = list(list(unionAll = list(rama("Patient"), rama("Group")))))
+  js <- con_aviso(view_run(x, vista, server = servidor))
+  sql <- con_aviso(view_run_duckdb(x, vista, con, server = servidor))
+  expect_equal(js$n, 2)
+  expect_equal(sql, js)
+})
 
 test_that("DuckDB da las mismas claves y el mismo aviso", {
   con <- con_json()

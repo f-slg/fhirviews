@@ -45,13 +45,20 @@ strict_json_file <- function(path, limit, index) {
   })
   bytes
 }
-# Escaped U+0000 is unsupported by R strings. Reject only odd runs of
-# backslashes before u0000 (not a literal backslash-u0000 string).
-strict_json_no_escaped_nul <- function(text, index) {
-  occurrences <- gregexpr("\\\\+u0000", text, perl = TRUE, useBytes = TRUE)[[1L]]
-  lengths <- attr(occurrences, "match.length")
-  if (any(occurrences > 0L & (lengths - 5L) %% 2L == 1L))
+# Reject escapes that cannot round-trip through R strings. A pair of
+# backslashes denotes one literal backslash, so mask it before checking.
+strict_json_escapes <- function(text, index) {
+  if (!grepl("\\u", text, fixed = TRUE, useBytes = TRUE)) return(invisible(NULL))
+  text <- gsub("\\\\", " ", text, fixed = TRUE, useBytes = TRUE)
+  if (grepl("\\u0000", text, fixed = TRUE, useBytes = TRUE))
     strict_json_stop("escaped_nul", index)
+  # A high UTF-16 surrogate must be immediately followed by a low one.
+  # jsonlite can replace a lone high surrogate or combine it with another
+  # escape, changing the value or even the name of a JSON member.
+  text <- gsub("\\\\u[Dd][89ABab][[:xdigit:]]{2}\\\\u[Dd][C-Fc-f][[:xdigit:]]{2}",
+               " ", text, perl = TRUE, useBytes = TRUE)
+  if (grepl("\\\\u[Dd][89A-Fa-f][[:xdigit:]]{2}", text, perl = TRUE, useBytes = TRUE))
+    strict_json_stop("unpaired_surrogate", index)
 }
 strict_json_unique <- function(x, depth, maximum, index) {
   if (!is.list(x)) return(invisible(NULL))
@@ -59,7 +66,9 @@ strict_json_unique <- function(x, depth, maximum, index) {
   nm <- names(x)
   if (!is.null(nm) && anyDuplicated(nm))
     strict_json_stop("duplicate_member", index)
-  for (i in seq_along(x)) strict_json_unique(x[[i]], depth + 1L, maximum, index)
+  for (child in x) {
+    if (is.list(child)) strict_json_unique(child, depth + 1L, maximum, index)
+  }
   invisible(NULL)
 }
 strict_json_parse <- function(text, index) {
@@ -97,19 +106,21 @@ strict_json_resource_shape <- function(x, index) {
   }
   invisible(NULL)
 }
-strict_json_doc <- function(text, parsed, index, maximum) {
+strict_json_check <- function(parsed, index, maximum) {
   strict_json_unique(parsed, 1L, maximum, index)
-  if (grepl("^[[:space:]]*\\{", text)) {
-    strict_json_resource_shape(parsed, index)
-  } else if (grepl("^[[:space:]]*\\[", text) && is.list(parsed) && is.null(names(parsed))) {
+  if (is.list(parsed) && is.null(names(parsed))) {
     for (item in parsed) strict_json_resource_shape(item, index)
-  } else strict_json_stop("resource_object_required", index)
+  } else strict_json_resource_shape(parsed, index)
+  invisible(NULL)
+}
+strict_json_doc <- function(text, parsed, index, maximum) {
+  strict_json_check(parsed, index, maximum)
   list(resources = recursos_desde_lista(parsed), source = text,
        aligned = es_recurso_suelto(parsed))
 }
 strict_json_parts <- function(text, index, maximum) {
   if (!nzchar(trimws(text))) return(list())
-  strict_json_no_escaped_nul(text, index)
+  strict_json_escapes(text, index)
   parsed <- strict_json_parse(text, index)
   if (isTRUE(parsed$ok)) return(list(strict_json_doc(text, parsed$value, index, maximum)))
   # NDJSON is explicit JSON objects (or resource arrays for compatibility
@@ -124,12 +135,26 @@ strict_json_parts <- function(text, index, maximum) {
   })
 }
 
+# V8 has already parsed each physical line separately. Inspect a limited
+# group at a time in jsonlite, which retains all keys (even equal duplicates).
+# Do not reserialize the parsed values: V8 evaluates the original decimals.
+strict_json_batch <- function(lines) {
+  for (start in seq.int(1L, length(lines), by = 512L)) {
+    group <- lines[seq.int(start, min(start + 511L, length(lines)))]
+    text <- paste0("[", paste(group, collapse = ","), "]")
+    strict_json_escapes(text, NA_integer_)
+    objects <- jsonlite::parse_json(text, simplifyVector = FALSE)
+    if (length(objects) != length(group)) strict_json_stop("invalid_json")
+    for (obj in objects) strict_json_check(obj, NA_integer_, 128L)
+  }
+}
+
 #' Read FHIR JSON with an explicit bounded input policy
 #'
-#' A separate opt-in reader; [fhir_resources()] keeps its existing behavior.
-#' Rejects raw NUL bytes, unsupported escaped U+0000, malformed JSON, invalid
-#' UTF-8, duplicate object member names (including nested and escaped names),
-#' and non-resource-shaped inputs. Explicit file mode reads only existing local
+#' A separate opt-in reader. [fhir_resources()] keeps its existing behavior.
+#' Rejects raw NUL bytes, escaped U+0000, unpaired UTF-16 surrogate escapes,
+#' malformed JSON, invalid UTF-8, duplicate member names (including nested
+#' and escaped names) and non-resource-shaped inputs. File mode reads local
 #' JSON/NDJSON files, optionally gzip-compressed, within a decompressed byte
 #' budget. Does not validate FHIR versions, resource fields, profiles or codes.
 #'
@@ -165,7 +190,7 @@ fhir_resources_strict <- function(x, source = c("text", "file"),
     strict_json_stop("utf8_text_or_raw_required")
   inputs <- if (is.raw(x)) list(x) else as.list(x)
   total <- 0
-  parts <- list()
+  parts <- vector("list", length(inputs))
   for (i in seq_along(inputs)) {
     value <- inputs[[i]]
     if (source == "file") {
@@ -182,8 +207,13 @@ fhir_resources_strict <- function(x, source = c("text", "file"),
     total <- total + length(bytes)
     if (total > max_bytes) strict_json_stop("byte_limit", i)
     text <- strict_json_bytes(bytes, i)
-    parts <- c(parts, strict_json_parts(text, i, max_depth))
+    parts[[i]] <- strict_json_parts(text, i, max_depth)
   }
+  strict_json_resources(parts)
+}
+
+strict_json_resources <- function(parts) {
+  parts <- unlist(parts, recursive = FALSE, use.names = FALSE)
   if (!length(parts)) return(nuevo_fhir_recursos(list(), fuente = character(), alineada = TRUE))
   nuevo_fhir_recursos(unlist(lapply(parts, function(x) x$resources), recursive = FALSE),
     fuente = unname(vapply(parts, function(x) x$source, "")),

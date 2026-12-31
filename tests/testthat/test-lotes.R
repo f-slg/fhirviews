@@ -303,4 +303,80 @@ test_that("los bloques conservan las tildes aunque R no use UTF-8", {
   vista_ejecutar_lotes(archivo, vista_crear("Patient", c(apellido = "name.family")),
                        function(tabla, bloque) apellido <<- tabla$apellido)
   expect_identical(utf8ToInt(apellido), utf8ToInt("Mu\u00f1oz"))
+  vista <- list(resource = "Patient", select = list(list(column = list(
+    list(name = "apellido", path = "name.family", type = "string")))))
+  view_run_batches(archivo, vista, function(tabla, bloque) apellido <<- tabla$apellido,
+                   strict = TRUE)
+  expect_identical(utf8ToInt(apellido), utf8ToInt("Mu\u00f1oz"))
+})
+
+test_that("un bloque ambiguo nunca llega al destino en modo estricto", {
+  archivo <- withr_tempfile(".ndjson")
+  gzip <- withr_tempfile(".ndjson.gz")
+  valida <- '{"resourceType":"Observation","id":"ok"}'
+  casos <- list(
+    duplicate_member = charToRaw('{"resourceType":"Observation","id":"PRIVADO","id":"b"}'),
+    duplicate_member = charToRaw('{"resourceType":"Observation","id":"a","\\u0069d":"a"}'),
+    duplicate_member = charToRaw('{"resourceType":"Patient","name":[{"family":"a","family":"b"}]}'),
+    escaped_nul = charToRaw('{"resourceType":"Observation","id":"a\\u0000b"}'),
+    unpaired_surrogate = charToRaw('{"resourceType":"Observation","id":"\\ud800"}'),
+    raw_nul = c(charToRaw(valida), as.raw(0L), charToRaw("PRIVADO")),
+    raw_nul = c(charToRaw('{"resourceType":"Observation","id":"a'), as.raw(0L), charToRaw('b"}')),
+    resource_object_required = charToRaw('["PRIVADO"]'),
+    depth_limit = charToRaw(paste0('{"resourceType":"Observation","a":',
+      strrep("[", 128L), "1", strrep("]", 128L), "}"))
+  )
+  inicio <- motor_actual()$tamano()
+  for (i in seq_along(casos)) {
+    for (ruta in c(archivo, gzip)) {
+      con <- if (ruta == gzip) gzfile(ruta, "wb") else file(ruta, "wb")
+      writeBin(c(charToRaw(paste0(valida, "\n")), casos[[i]]), con)
+      close(con)
+      ids <- character()
+      e <- expect_error(view_run_batches(ruta, vista_lote_tipada(), function(tabla, bloque) {
+        ids <<- c(ids, tabla$id)
+      }, batch_size = 1, strict = TRUE), class = "fhirviews_error_lotes")
+      expect_identical(e$fase, "lectura")
+      expect_identical(e$motivo, names(casos)[i])
+      expect_equal(e$bloque, 2)
+      expect_equal(e$completados, list(bloques = 1, recursos = 1, filas = 1))
+      expect_identical(ids, "ok")
+      expect_false(grepl("PRIVADO", conditionMessage(e)))
+      expect_null(e$parent)
+      expect_identical(motor_actual()$tamano(), inicio)
+    }
+  }
+})
+
+test_that("los lotes estrictos conservan UTF-8 entre trozos, BOM, CRLF y fin sin salto", {
+  archivo <- withr_tempfile(".ndjson")
+  prefijo <- '{"resourceType":"Patient","name":[{"family":"'
+  # El primer byte de la tilde ocupa el último lugar del primer trozo.
+  apellido <- paste0(strrep("a", 65536L - 4L - nchar(prefijo)), "\u00f1")
+  texto <- paste0("\ufeff", prefijo, apellido, '"}]}\r\n\r\n',
+                  '{"resourceType":"Patient","name":[{"family":"\\\\u0000"}]}')
+  writeBin(charToRaw(enc2utf8(texto)), archivo)
+  vista <- list(resource = "Patient", select = list(list(column = list(
+    list(name = "apellido", path = "name.family", type = "string")))))
+  for (n in c(1L, 2L, 100L)) {
+    apellidos <- character()
+    resumen <- view_run_batches(archivo, vista, function(tabla, bloque) {
+      apellidos <<- c(apellidos, tabla$apellido)
+    }, batch_size = n, strict = TRUE)
+    expect_equal(resumen$resources, 2L)
+    expect_identical(apellidos, c(apellido, "\\u0000"))
+  }
+})
+
+test_that("un lote estricto conserva la escala decimal y las colecciones de recursos", {
+  archivo <- withr_tempfile(".ndjson")
+  obs <- '{"resourceType":"Observation","id":"a","valueQuantity":{"value":12.50}}'
+  bundle <- paste0('{"resourceType":"Bundle","entry":[{"resource":', obs, '}]}')
+  writeLines(c(obs, paste0("[", obs, "]"), bundle), archivo)
+  vista <- vista_lote_tipada(ruta = "value.ofType(Quantity).value.lowBoundary()")
+  valores <- numeric()
+  view_run_batches(archivo, vista, function(tabla, bloque) {
+    valores <<- c(valores, tabla$valor)
+  }, batch_size = 2L, strict = TRUE)
+  expect_equal(valores, rep(12.495, 3L))
 })

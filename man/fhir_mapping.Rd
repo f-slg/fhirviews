@@ -28,8 +28,10 @@ every row.}
 
 \item{references}{Named vector: target ending in \code{.reference} and resource type it points
 to. Converts the source key into a relative reference, for example \code{Patient/p1}. A
-reference needs \code{reference}, \code{identifier} or \code{display}; \code{type} alone does not identify a
-target.}
+reference needs \code{reference}, \code{identifier} or \code{display}. When both the literal and
+\code{Reference.type} identify a resource type, they must agree. The R constructor
+recognizes resource names and HTTP or HTTPS URLs under
+\verb{hl7.org/fhir/StructureDefinition/}.}
 
 \item{data}{A \code{data.frame}; each row represents one resource.}
 

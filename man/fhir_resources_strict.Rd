@@ -37,10 +37,10 @@ direct resource objects and NDJSON lines. Errors inherit
 raw resource data or file paths.
 }
 \description{
-A separate opt-in reader; \code{\link[=fhir_resources]{fhir_resources()}} keeps its existing behavior.
-Rejects raw NUL bytes, unsupported escaped U+0000, malformed JSON, invalid
-UTF-8, duplicate object member names (including nested and escaped names),
-and non-resource-shaped inputs. Explicit file mode reads only existing local
+A separate opt-in reader. \code{\link[=fhir_resources]{fhir_resources()}} keeps its existing behavior.
+Rejects raw NUL bytes, escaped U+0000, unpaired UTF-16 surrogate escapes,
+malformed JSON, invalid UTF-8, duplicate member names (including nested
+and escaped names) and non-resource-shaped inputs. File mode reads local
 JSON/NDJSON files, optionally gzip-compressed, within a decompressed byte
 budget. Does not validate FHIR versions, resource fields, profiles or codes.
 }

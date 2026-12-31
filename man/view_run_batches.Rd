@@ -52,6 +52,14 @@ supported. The order of files and resources is kept.
 These batches are blocks of lines; they are not related to FHIR Bundles of type
 \code{batch}.
 
+With \code{strict = TRUE}, the reader checks each nonblank line before the
+callback. It rejects duplicate JSON members, raw or escaped NUL characters,
+invalid UTF-8, unpaired UTF-16 surrogate escapes, invalid resource shapes
+and nesting deeper than 128 levels. A UTF-8 byte order mark at the start
+of each file, LF or CRLF endings and a final line without a newline are
+accepted. The batch size limits lines. To set an aggregate byte limit
+when reading a complete file, use \code{\link[=fhir_resources_strict]{fhir_resources_strict()}}.
+
 The strict mode checks R types, cardinality and numeric limits: finite
 integers that R can represent, the ranges of \code{positiveInt} and \code{unsignedInt},
 and finite decimals. It rejects non-finite numbers in the input and in the

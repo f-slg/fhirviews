@@ -193,6 +193,15 @@ test_that("las referencias comprueban destinos R4 declarados y literales", {
   tipo <- fhir_mapa("Condition", c(id = "id"), constantes = list(
     "subject.reference" = "Patient/p1", "subject.type" = "Group"))
   expect_error(fhir_desde_tabla(data.frame(id = "c1"), tipo), "no coincide")
+  for (protocolo in c("http", "https")) {
+    base <- paste0(protocolo, "://hl7.org/fhir/StructureDefinition/")
+    mapa <- fhir_mapa("Condition", c(id = "id", "subject.type" = "tipo"),
+                      constantes = list("subject.reference" = "Patient/p1"))
+    expect_error(fhir_desde_tabla(data.frame(id = "c1", tipo = paste0(base, "Group")), mapa),
+                 "no coincide")
+    expect_length(fhir_desde_tabla(data.frame(id = "c1", tipo = paste0(base, "Patient")), mapa),
+                  1L)
+  }
   # Los destinos pueden ser recursos referenciados que el constructor aun no ofrece.
   profesional <- fhir_mapa("Patient", c(id = "id", "generalPractitioner[0].reference" = "profesional"),
     referencias = c("generalPractitioner[0].reference" = "Practitioner"))

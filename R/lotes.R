@@ -59,7 +59,8 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
       }
       columna <- if (fase == "evaluacion" && is.list(e) &&
                      es_texto(e$columna) && e$columna %in% names(contrato)) e$columna
-      fallar(fase, columna)
+      motivo <- if (fase == "lectura" && inherits(e, "fhirviews_error_json_strict")) e$reason
+      fallar(fase, columna, motivo)
     })
   }
   vista <- paso(vista_leer(vista), "esquema")
@@ -75,17 +76,20 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
   inicio <- m$tamano()
   on.exit(m$liberar(inicio), add = TRUE)
   leer_archivo <- function(archivo) {
+    modo <- if (estricto) "rb" else "rt"
     con <- paso(if (grepl("\\.gz$", archivo, ignore.case = TRUE)) {
-      gzfile(archivo, open = "rt")
-    } else file(archivo, open = "rt"), "lectura")
+      gzfile(archivo, open = modo)
+    } else file(archivo, open = modo), "lectura")
     on.exit(paso(close(con), "lectura"))
+    leer <- if (estricto) lector_ndjson_estricto(con, tamano_lote) else function() {
+      readLines(con, n = tamano_lote, warn = FALSE, encoding = "UTF-8")
+    }
     leidas <- 0
     repeat {
       bloque <<- totales$bloques + 1
       # Marcar como UTF-8 en lugar de convertir en la conexión: la conversión
       # pierde las tildes si R no usa UTF-8
-      lineas <- paso(readLines(con, n = tamano_lote, warn = FALSE,
-                               encoding = "UTF-8"), "lectura")
+      lineas <- paso(leer(), "lectura")
       if (!length(lineas)) break
       paso(comprobar_utf8(lineas, archivo, leidas), "lectura")
       if (leidas == 0) lineas[1L] <- quitar_bom(lineas[1L])
@@ -97,10 +101,18 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
       cargados <- paso(cargar_textos_vista(lineas, vista$resource, m), "lectura")
       recursos <- NULL
       if (is.null(cargados)) {
-        recursos <- paso(recursos_ndjson(lineas), "lectura")
+        # No usar el lector permisivo con arreglos de cadenas: una cadena
+        # se podría interpretar como un nombre de archivo.
+        recursos <- paso(if (estricto) {
+          strict_json_resources(lapply(seq_along(lineas), function(i) {
+            strict_json_parts(lineas[[i]], i, 128L)
+          }))
+        } else recursos_ndjson(lineas), "lectura")
         if (estricto && !numeros_finitos_lote(recursos)) {
           fallar("lectura", motivo = "numero_no_finito")
         }
+      } else if (estricto) {
+        paso(strict_json_batch(lineas), "lectura")
       }
       n_recursos <- if (is.null(cargados)) length(recursos) else cargados$n
       tabla <- paso(con_servidor(m, servidor, registro, ejecutar_vista(
@@ -122,6 +134,43 @@ vista_ejecutar_lotes <- function(archivos, vista, procesar, tamano_lote = 10000L
   # Al final y una sola vez: no detiene el modo estricto
   avisar_servidores(servidor, registro$externas)
   invisible(totales)
+}
+
+# readLines(warn = FALSE) trunca en el primer NUL, y skipNul = TRUE lo
+# eliminaría. Revisar los bytes antes de convertir a texto. Se guardan los
+# saltos del trozo actual para respetar el límite incluso con lotes de una
+# línea. No se rechaza una última línea sin salto ni se parte un carácter.
+lector_ndjson_estricto <- function(con, n) {
+  trozo <- raw()
+  inicio <- 1L
+  saltos <- integer()
+  usados <- 0L
+  function() {
+    faltan <- n
+    partes <- list()
+    while (faltan > 0L) {
+      if (inicio > length(trozo)) {
+        trozo <<- readBin(con, "raw", n = 65536L)
+        if (!length(trozo)) break
+        saltos <<- which(trozo == as.raw(10L))
+        usados <<- 0L
+        inicio <<- 1L
+      }
+      tomar <- min(faltan, length(saltos) - usados)
+      usados <<- usados + tomar
+      faltan <- faltan - tomar
+      fin <- if (faltan == 0L) saltos[[usados]] else length(trozo)
+      parte <- trozo[seq.int(inicio, fin)]
+      if (any(parte == as.raw(0L))) strict_json_stop("raw_nul")
+      partes[[length(partes) + 1L]] <- parte
+      inicio <<- fin + 1L
+    }
+    if (!length(partes)) return(character())
+    texto <- rawToChar(do.call(c, partes))
+    lineas <- strsplit(texto, "\n", fixed = TRUE, useBytes = TRUE)[[1L]]
+    Encoding(lineas) <- "UTF-8"
+    lineas
+  }
 }
 
 # Contrato independiente de los datos y consistente entre ramas de unionAll.

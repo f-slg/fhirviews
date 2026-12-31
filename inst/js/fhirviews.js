@@ -31,7 +31,8 @@ var fhirviews = (function () {
   // Las que no son Tipo/id (urn:uuid, #contenido, condicionales) no dan clave,
   // ni las de otro servidor cuando se indica el de los datos.
   // La expresion regular debe ser igual a la de R/referencias.R.
-  var patronReferencia = /^(?:([A-Za-z][A-Za-z0-9+.-]*:\/\/[^\/?#]+(?:\/[^?#]*)?)\/|[^:?#]*\/)?([A-Z][A-Za-z]*)\/([^\/?#]+)$/;
+  var patronReferencia = /^(?:([A-Za-z][A-Za-z0-9+.-]*:\/\/[^\/?#@\x00-\x20\x7f]+(?:\/[^?#\x00-\x20\x7f]*)?)\/)?([A-Z][A-Za-z0-9]*)\/([A-Za-z0-9.-]{1,64})(?:\/_history\/[A-Za-z0-9.-]{1,64})?$/;
+  var patronTipoReferencia = /^(?:https?:\/\/hl7[.]org\/fhir\/StructureDefinition\/)?([A-Z][A-Za-z0-9]*)$/;
   var servidor = null;                  // direcciones del servidor propio
   var externas = Object.create(null);   // otros servidores: sus "Tipo/id"
   var basesLeidas = Object.create(null);  // cache de normalizarBase()
@@ -54,9 +55,13 @@ var fhirviews = (function () {
       if (!ref || typeof ref.reference !== 'string') {
         return;
       }
-      var m = patronReferencia.exec(ref.reference.split('/_history')[0]);
+      var m = patronReferencia.exec(ref.reference);
       if (m === null || (nombre !== null && nombre !== m[2])) {
         return;
+      }
+      if (typeof ref.type === 'string') {
+        var declarado = patronTipoReferencia.exec(ref.type);
+        if (declarado !== null && declarado[1] !== m[2]) return;
       }
       if (m[1] !== undefined) {
         var base = normalizarBase(m[1]);

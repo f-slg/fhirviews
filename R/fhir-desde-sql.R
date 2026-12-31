@@ -965,8 +965,8 @@ validar_referencia_mapeo <- function(referencia, destinos, fila, campo,
   }
   declarada <- referencia$type
   if (!is.null(declarada)) {
-    declarada <- sub("^http://hl7.org/fhir/StructureDefinition/", "", declarada)
-    if (!grepl("\\A[A-Z][A-Za-z0-9]+\\z", declarada, perl = TRUE)) declarada <- NULL
+    m <- regmatches(declarada, regexec(patron_tipo_referencia, declarada, perl = TRUE))[[1L]]
+    declarada <- if (length(m)) m[2L]
   }
   literal <- referencia$reference
   tipo <- NULL

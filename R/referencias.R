@@ -7,12 +7,17 @@
 # Sin `servidor` no se puede saber cuál es el propio y solo se avisa si hay
 # referencias absolutas a varios.
 
-# Expresión regular de una referencia sin su /_history. Vale en JavaScript y en
-# RE2 (DuckDB). Grupos: servidor (vacío si es relativa), tipo e id. Debe ser
-# igual a la de inst/js/fhirviews.js.
+# Referencia completa, incluida la versión opcional. Una ruta relativa debe
+# empezar por el tipo: //otro.org/Patient/1 no pertenece al servidor local.
+# Grupos: servidor (vacío si es relativa), tipo e id. Debe ser igual a la de
+# inst/js/fhirviews.js y válida en RE2 (DuckDB).
 patron_referencia <- paste0(
-  "^(?:([A-Za-z][A-Za-z0-9+.-]*://[^/?#]+(?:/[^?#]*)?)/|[^:?#]*/)?",
-  "([A-Z][A-Za-z]*)/([^/?#]+)$")
+  "^(?:([A-Za-z][A-Za-z0-9+.-]*://[^/?#@\\x00-\\x20\\x7f]+(?:/[^?#\\x00-\\x20\\x7f]*)?)/)?",
+  "([A-Z][A-Za-z0-9]*)/([A-Za-z0-9.-]{1,64})(?:/_history/[A-Za-z0-9.-]{1,64})?$")
+
+# Reference.type puede abreviar la URL de la definición de un recurso.
+# No deducir el tipo solo por el último tramo de una URL de otro perfil.
+patron_tipo_referencia <- "^(?:https?://hl7[.]org/fhir/StructureDefinition/)?([A-Z][A-Za-z0-9]*)$"
 
 # Direcciones del servidor, comparables entre sí, o NULL
 leer_servidor <- function(servidor) {
@@ -20,8 +25,8 @@ leer_servidor <- function(servidor) {
     return(NULL)
   }
   if (!is.character(servidor) || !length(servidor) || anyNA(servidor) ||
-      !all(grepl("^https?://[^/?#[:space:]]+(/[^?#[:space:]]*)?$", servidor,
-                 ignore.case = TRUE))) {
+      !all(grepl("^https?://[^/?#@[:space:][:cntrl:]]+(/[^?#[:space:][:cntrl:]]*)?$",
+                 servidor, ignore.case = TRUE))) {
     abortar(c(
       "{.arg servidor} debe ser la direcci\u00f3n del servidor FHIR.",
       "i" = "Por ejemplo, {.val https://servidor.org/fhir}."
@@ -95,33 +100,22 @@ avisar_servidores <- function(servidor, externas) {
 #
 # Una consulta no puede avisar, así que se hace otra con la misma vista (mismos
 # select, forEach y where), donde cada columna que es una clave devuelve la
-# referencia de la que sale. Las claves dentro de una expresión mayor
-# (a.getReferenceKey() = b) no se revisan. El tipo pedido se comprueba después,
-# solo en las direcciones absolutas; si las ramas de unionAll piden tipos
-# distintos en la misma columna, no se puede y lo comprueba la propia vista.
+# referencia de la que sale. Se marca solo la llamada final del árbol FHIRPath,
+# sin recortar la expresión como texto. Se conservan los tipos de cada rama de
+# unionAll y el servidor en where y forEach. Las claves dentro de una expresión
+# mayor (a.getReferenceKey() = b) no se revisan.
 
-vista_de_referencias <- function(vista, filtrar = FALSE) {
+vista_de_referencias <- function(vista) {
   claves <- character()
-  tipos <- character()
   columna <- function(col) {
     arbol <- fp_analizar(col$path)
-    es_clave <- identical(arbol$t, "llamada") &&
-      identical(arbol$fn, "getReferenceKey")
-    path <- "'x'"
-    if (es_clave) {
+    if (identical(arbol$t, "llamada") && identical(arbol$fn, "getReferenceKey")) {
       claves <<- c(claves, col$name)
-      partes <- regmatches(col$path, regexec(
-        "^\\s*(?:(.*)\\.)?\\s*(getReferenceKey\\s*\\([^()]*\\))\\s*$",
-        col$path, perl = TRUE))[[1L]]
-      if (length(partes) != 3L) return(NULL)
-      tipos <<- c(tipos, if (length(arbol$args)) {
-        nombre_tipo_arg(arbol$args[[1L]])
-      } else "")
-      path <- paste0(if (nzchar(partes[2L])) paste0(partes[2L], "."),
-                     if (filtrar) sprintf("where(%s.exists()).", partes[3L]),
-                     "reference")
+      arbol$externas <- TRUE
+    } else {
+      arbol <- list(t = "vacio")
     }
-    list(name = col$name, path = path, type = "string", collection = TRUE)
+    list(name = col$name, path = arbol, type = "Reference", collection = TRUE)
   }
   parte <- function(s) {
     if (!is.null(s$column)) s$column <- lapply(s$column, columna)
@@ -129,17 +123,8 @@ vista_de_referencias <- function(vista, filtrar = FALSE) {
     if (!is.null(s$unionAll)) s$unionAll <- lapply(s$unionAll, parte)
     s
   }
-  original <- vista
   vista$select <- lapply(vista$select, parte)
-  pares <- unique(data.frame(clave = claves, tipo = tipos))
-  if (!filtrar && anyDuplicated(pares$clave)) {
-    return(vista_de_referencias(original, filtrar = TRUE))
-  }
-  if (filtrar) {
-    pares <- data.frame(clave = unique(claves))
-    pares$tipo <- rep("", nrow(pares))
-  }
-  list(vista = vista, claves = pares$clave, tipos = pares$tipo)
+  list(vista = vista, claves = unique(claves))
 }
 
 # Número de recursos de otros servidores, por servidor
@@ -148,19 +133,14 @@ externas_duckdb <- function(con, vista, origen, servidor) {
   if (!length(revision$claves)) {
     return(NULL)
   }
-  trad <- traducir_vista(revision$vista, origen)
-  columnas <- paste(sprintf("SELECT unnest(%s) AS x, %s AS tipo FROM v",
-                            comillas(revision$claves), texto_sql(revision$tipos)),
+  trad <- traducir_vista(revision$vista, origen, servidor, columna_sql = fp_sql)
+  columnas <- paste(sprintf("SELECT unnest(%s) AS x FROM v", comillas(revision$claves)),
                     collapse = " UNION ALL ")
   datos <- DBI::dbGetQuery(con, sprintf(paste0(
     "WITH v AS (%s), t AS (%s), ",
-    "p AS (SELECT regexp_extract(split_part(x, '/_history', 1), %s, ",
-    "['b', 't', 'i']) AS p, tipo FROM t WHERE contains(x, '://')), ",
-    "q AS (SELECT %s AS b, p.t || '/' || p.i AS k FROM p ",
-    "WHERE p.b <> '' AND tipo IN ('', p.t)) ",
+    "q AS (SELECT %s AS b, (x->>'t') || '/' || (x->>'i') AS k FROM t) ",
     "SELECT b, count(DISTINCT k) AS n FROM q%s GROUP BY b"),
-    unclass(trad$sql), columnas, texto_sql(patron_referencia),
-    normalizar_base_sql("p.b"),
+    unclass(trad$sql), columnas, normalizar_base_sql("(x->>'b')"),
     if (is.null(servidor)) "" else
       sprintf(" WHERE b NOT IN (%s)", paste(texto_sql(servidor), collapse = ", "))))
   stats::setNames(as.numeric(datos$n), datos$b)

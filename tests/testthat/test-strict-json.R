@@ -59,6 +59,24 @@ test_that("strict mode cannot interpret literal paths or nested JSON strings as 
   expect_length(fhir_resources_strict(""),0L)
 })
 
+test_that("strict JSON only accepts UTF-16 escapes in well-formed pairs", {
+  doc <- function(value) paste0('{"resourceType":"Patient","id":"', value, '"}')
+  for (bad in c("\\ud800", "\\uDFFF", "\\uDBFF\\u1234", "\\uD800\\uD800",
+                "\\uD800\\\\uDC00", "\\uDC00\\uD800", "\\ud800\\udc00\\udfff")) {
+    strict_reason(doc(bad), "unpaired_surrogate")
+  }
+  strict_reason('{"resourceType":"Patient","\\uD800":"private-path"}',
+                "unpaired_surrogate")
+  strict_reason(doc("\\\\\\u0000"), "escaped_nul")
+  valid <- c(doc("\\uD83d\\ude03"), doc("\\\\ud800"), doc("\\\\u0000"))
+  x <- fhir_resources_strict(c("", valid[1], paste(valid[2:3], collapse = "\n")))
+  expect_length(x, 3L)
+  expect_identical(utf8ToInt(x[[1]]$id), 0x1f603L)
+  expect_identical(x[[2]]$id, "\\ud800")
+  expect_identical(x[[3]]$id, "\\u0000")
+  expect_identical(attr(x, "fuente"), valid)
+})
+
 test_that("strict wire retains UTF-8 and exact decimal lexemes", {
   a <- '{"resourceType":"Observation","id":"qa-a","code":{"text":"Prueba-ñ-患者"},"valueQuantity":{"value":12.50}}'
   b <- '{"resourceType":"Observation","id":"qa-b","valueQuantity":{"value":9007199254740993.01}}'

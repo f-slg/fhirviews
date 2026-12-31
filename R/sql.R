@@ -592,7 +592,8 @@ fp_analizar <- function(x) {
 # unionAll concatena las listas. La consulta final hace unnest de las filas
 # de cada recurso.
 
-traducir_vista <- function(vista, desde, servidor = NULL) {
+traducir_vista <- function(vista, desde, servidor = NULL,
+                           columna_sql = traducir_expresion) {
   constantes <- list()
   for (k in vista$constant) {
     constantes[[k$name]] <- literal_constante(k)
@@ -605,7 +606,7 @@ traducir_vista <- function(vista, desde, servidor = NULL) {
                                      ruta = vista$resource)),
          recurso = "r", indice = "0",
          constantes = constantes, tipo_recurso = vista$resource,
-         servidor = servidor,
+         servidor = servidor, columna_sql = columna_sql,
          en_recurso = TRUE, n = new.env(parent = emptyenv()))
   }
 
@@ -735,7 +736,7 @@ traducir_partes <- function(s, ctx, tipos, anotar, modelo) {
   if (!is.null(s$column)) {
     campos <- character()
     for (cl in s$column) {
-      x <- traducir_expresion(cl$path, ctx)
+      x <- ctx$columna_sql(cl$path, ctx)
       tipo <- tipo_columna(cl, x, modelo)
       if (!is.null(anotar)) {
         anotar(cl$name, tipo)

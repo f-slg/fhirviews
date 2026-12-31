@@ -1424,24 +1424,32 @@ fp_funcion <- function(n, ctx) {
       # Mismo resultado que getReferenceKey() de inst/js/fhirviews.js
       aridad(0:1)
       v <- nueva_var(ctx)
-      p <- nueva_var(ctx)
+      par <- nueva_var(ctx)
+      p <- paste0(par, ".r")
       q <- nueva_var(ctx)
-      condicion <- sprintf("%s.i <> ''", p)
+      condicion <- sprintf("%s.i <> '' AND %s.d IN ('', %s.t)", p, par, p)
       if (narg == 1L) {
         condicion <- sprintf("%s AND %s.t = %s", condicion, p,
                              texto_sql(nombre_tipo_arg(args[[1]])))
       }
-      if (!is.null(ctx$servidor)) {
+      # Para el aviso de otras bases hacen falta las tres partes de la
+      # referencia absoluta. El tipo se comprueba igual que para la clave.
+      if (isTRUE(n$externas)) {
+        condicion <- sprintf("%s AND %s.b <> ''", condicion, p)
+      } else if (!is.null(ctx$servidor)) {
         de <- paste0(p, ".b")
         condicion <- sprintf("%s AND (%s = '' OR %s IN (%s))", condicion, de,
                              normalizar_base_sql(de),
                              paste(texto_sql(ctx$servidor), collapse = ", "))
       }
-      partes <- sprintf(
-        "list_transform(%s, lambda %s: regexp_extract(split_part(coalesce(json_extract_string(%s, '$.reference'), ''), '/_history', 1), %s, ['b', 't', 'i']))",
-        lista(), v, v, texto_sql(patron_referencia))
-      coll(sprintf("list_transform(list_filter(%s, lambda %s: %s), lambda %s: to_json(%s.i))",
-                   partes, p, condicion, q, q), cadena = "texto")
+      partes <- sprintf(paste0(
+        "list_transform(%1$s, lambda %2$s: struct_pack(",
+        "r := regexp_extract(coalesce(json_extract_string(%2$s, '$.reference'), ''), %3$s, ['b', 't', 'i']), ",
+        "d := coalesce(regexp_extract(json_extract_string(%2$s, '$.type'), %4$s, 1), '')))"),
+        lista(), v, texto_sql(patron_referencia), texto_sql(patron_tipo_referencia))
+      resultado <- paste0(q, if (isTRUE(n$externas)) ".r" else ".r.i")
+      coll(sprintf("list_transform(list_filter(%s, lambda %s: %s), lambda %s: to_json(%s))",
+                   partes, par, condicion, q, resultado), cadena = "texto")
     },
     startsWith = {
       aridad(1)

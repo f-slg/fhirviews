@@ -14,24 +14,28 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24238725.svg)](https://doi.org/10.5281/zenodo.24238725)
 <!-- badges: end -->
 
-> **Choose your version.** CRAN currently publishes **0.5.1** (23 December
-> 2026) with Spanish public function names. This README also documents
-> the GitHub **0.6.0 corrective source**, prepared and checked but not
-> submitted to CRAN. Its English aliases preserve the Spanish API.
-> Use the [stable offline example](#quick-start-cran-051-spanish-api) first,
-> or explicitly [install a tested commit](#installation). The separate
-> experimental 143-constructor candidate is **not** included in either of
-> those versions. Status checked 26 December 2026.
+> **Choose your version.** For CRAN **0.5.1**, use the
+> [offline example in Spanish](#quick-start-cran-051-spanish-api).
+> The **0.6.0** corrective source adds English aliases and keeps the
+> Spanish API. The [installation guide](#installation) distinguishes
+> those versions from development builds.
+>
+> **This branch uses 0.6.0.9000.** It combines the R4 constructors,
+> strict JSON reader and server-aware reference keys. Several revisions
+> share this version number. Check the functions you need as shown below.
 
 **fhirviews** queries **HL7 FHIR R4** servers and turns their resources into
 `data.frame`s using **SQL on FHIR** and **FHIRPath**. Define a view once, save it
 as a `ViewDefinition` and reuse it on local files, server responses or
 population-level exports.
 
-It also builds **Patient, Observation, Encounter, Condition, Immunization,
-Specimen and DiagnosticReport** from a `data.frame`
-or a SQL query through DBI, with explicit column, constant and reference
-mappings. JSON and NDJSON output preserve decimal scale.
+The seven constructors in 0.5.1 and 0.6.0 cover **Patient, Observation,
+Encounter, Condition, Immunization, Specimen and DiagnosticReport**.
+This development branch accepts **143** R4 resource types for construction
+from rows. Use `fhir_mapping_resources()` to check the evidence level for
+each type. Explicit column, constant and reference mappings work with
+a `data.frame` or a SQL query through DBI. JSON and NDJSON output preserve
+the available decimal scale.
 
 It is designed for clinical analysis, research, epidemiological surveillance and
 teaching in R. It includes SMART on FHIR authentication, views for public health
@@ -68,11 +72,35 @@ flowchart TB
     end
 ```
 
-Reading uses V8 or the experimental DuckDB translator. Construction supports
-**Patient, Observation, Encounter, Condition, Immunization, Specimen and DiagnosticReport**, preserving
-the decimal scale available at the source. To construct resources from a
-projected table, prepare the rows and choose a mapping, with explicit decisions
-about omitted or aggregated columns.
+Reading uses V8 or the experimental DuckDB translator. When constructing
+resources from a projected table, explicitly map the columns and decide
+how to handle missing or aggregated data.
+
+## Keep patient keys separate across servers
+
+Two servers can both have a patient named `Patient/p`. In this development
+example, the file came from server A. The first reference is relative to A.
+The second belongs to B, so the result contains `NA` and a warning.
+Both URLs are examples. The code works offline.
+
+```r
+library(fhirviews)
+stopifnot("fhir_resources_strict" %in% getNamespaceExports("fhirviews"),
+          "server" %in% names(formals(view_run)))
+x <- fhir_resources_strict(c(
+  '{"resourceType":"Observation","subject":{"reference":"Patient/p"}}',
+  '{"resourceType":"Observation","subject":{"reference":"https://b.example/fhir/Patient/p"}}'
+))
+v <- view_create("Observation", c(patient = "subject.getReferenceKey(Patient)"))
+result <- view_run(x, v, server = "https://a.example/fhir")
+stopifnot(identical(result$patient, c("p", NA_character_)))
+```
+
+Process each source separately. Use aliases only for the same server.
+Without `server`, a warning about multiple absolute bases cannot tell
+you where a relative reference came from. For NDJSON, use
+`view_run_batches(strict = TRUE)` to check a batch before its callback.
+A later error cannot undo callbacks that have already completed.
 
 ## Status and versions
 
@@ -88,8 +116,7 @@ about omitted or aggregated columns.
 | **Federation and R4/R6** | Planned work, currently unavailable. [Remaining work and priorities](#remaining-work-and-priorities). |
 
 The priority is to close R4 with the installed candidate and an external pilot.
-The reader and views can handle other R4 resources; construction from SQL
-supports 143 R4 types, listed by `fhir_mapping_resources()`; project profiles require additional validation.
+Project profiles require additional validation.
 GitHub or Zenodo publication is independent of CRAN acceptance.
 
 ## Release readiness and independent validation
@@ -136,7 +163,7 @@ release or terminology is supported.
 
 ### Exact PR #49 versus strict descendant (26 December 2026)
 
-[CI 52025738599, two installed lanes](https://github.com/f-slg/fhirstack/blob/07004f543eaa2601f9a9c5d40a511cc436b20b32/benchmarks/PR49-HEAD-STRICT-COMPARE-OBSERVED.md) compares the actual open draft head `672ada20e29a878cd34ea05a5efcc4d6674c1f09` against its separate strict descendant `8c5f4805699398f66080965fe4de7cf87510d8de`. Both report **0.6.0.9000**; 0.7.0 is planned, not their declared version or a release. The descendant has four additional commits for strict JSON, documentation and QA, without changes to mapping core. Only 8c5f exports the strict JSON input boundary. Reviewing the actual head is not equivalent to adopting the strict integration candidate; current exact stack pin handshake refuses 672ada for strict integration.
+[CI 52025738599, two installed lanes](https://github.com/f-slg/fhirstack/blob/07004f543eaa2601f9a9c5d40a511cc436b20b32/benchmarks/PR49-HEAD-STRICT-COMPARE-OBSERVED.md) compares the actual open draft head `672ada20e29a878cd34ea05a5efcc4d6674c1f09` against its separate strict descendant `8c5f4805699398f66080965fe4de7cf87510d8de`. Both report **0.6.0.9000**; 0.7.0 is planned, not their declared version or a release. The descendant has four additional commits for strict JSON, documentation and QA, without changes to mapping core. Of these two commits, only 8c5f exports the strict JSON reader. Reviewing the actual head is not equivalent to adopting the strict integration candidate; current exact stack pin handshake refuses 672ada for strict integration.
 
 | Additional reproducible gate | Observed result |
 |---|---|
@@ -149,9 +176,8 @@ PR #49 and [earlier proposal #39](https://github.com/f-slg/fhirviews/pull/39) re
 
 ## Companion packages and their boundaries
 
-The five pinned source packages are independent R development projects; only
-published fhirviews is automatically available from CRAN. Installing fhirviews
-does not install or activate the complete ecosystem.
+The seven R packages are installed separately. The historical source
+freeze covers five of them. Only fhirviews is available from CRAN.
 
 | Repository | Responsibility |
 |---|---|
@@ -159,6 +185,7 @@ does not install or activate the complete ecosystem.
 | [fhirbuild](https://github.com/f-slg/fhirbuild) | Explicit mappings and experimental source-format/cross-version construction; not automatic universal conversion. |
 | **fhirviews** | Client, FHIRPath, SQL-on-FHIR analytics, and explicit R4 table-to-resource mapping. Not a FHIR server. |
 | [fhiretl](https://github.com/f-slg/fhiretl) | Bounded extraction, checkpointed/reconciled ETL and tested source adapters. Planned drivers are not working connections. |
+| [fhirsafe](https://github.com/f-slg/fhirsafe) | Pseudonymizes a defined subset of R4 resources and measures risk in tables. Review remaining identifying information before sharing data. |
 | [fhirstack](https://github.com/f-slg/fhirstack) | Explicit compatibility/version gates, synthetic integration and diagnostics. |
 | [fhircdm](https://github.com/f-slg/fhircdm) | Independent experimental CDM-oriented package; OMOP CDM 5.4 is its first bounded synthetic adapter (three tables on main), outside the five-source freeze and not a validated research CDM. Separate tested development branches add six OMOP shapes and a bounded PCORnet DEMOGRAPHIC preview; see [six-project evidence](https://github.com/f-slg/fhirstack/blob/73822a6be6e7a4b105c7e419ef3f144c3c7cb3c9/benchmarks/SIX-PROJECT-FHIRCDM-CONSOLIDATION-OBSERVED.md). |
 

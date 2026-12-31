@@ -53,16 +53,23 @@ of resources.
 \code{getResourceKey()} of another view. \verb{https://a.org/fhir/Patient/1} and
 \verb{https://b.org/fhir/Patient/1} have the same \code{id} and may be different people:
 \itemize{
-\item With \code{server}, relative references and those to that server have a key. Those
-to other servers are empty, as SQL on FHIR asks for the references that cannot
-be resolved, and a warning says how many resources they are.
-\item Without \code{server}, all of them have a key, and there is a warning if the
-references have the addresses of two or more servers.
+\item With \code{server}, a relative reference or an absolute reference to that
+server can have a key. References to other servers give an empty result.
+A warning reports the number of distinct external resources.
+\item Without \code{server}, valid absolute references can also produce a key.
+A warning reports references to two or more servers.
 }
 
-The warnings have the class \code{fhirviews_aviso_servidores}. The full address is
-always in \code{reference}, for example \code{subject.reference}. The references that are
-not \code{Type/id} (\verb{urn:uuid:}, \verb{#contained}, \code{Patient?identifier=...}) have no key.
+The warnings have the class \code{fhirviews_aviso_servidores}. The original
+address remains in \code{reference}, for example \code{subject.reference}.
+
+The supported paths are \code{Type/id} and \verb{Type/id/_history/version}, optionally
+preceded by a server URL. Both identifiers must use 1 to 64 ASCII letters,
+digits, hyphens or periods. A versioned path gives the resource id.
+Ambiguous paths such as \verb{//example.org/Patient/1}, incomplete versions,
+URLs with user information, fragments, URNs and conditional references
+give no key. A conflicting \code{Reference.type} also gives no key when it is a
+resource name or its HTTP or HTTPS URL under \verb{hl7.org/fhir/StructureDefinition/}.
 
 A resource does not say which server it comes from. To join data of several
 servers, run the view on each one with its \code{server} and add a column with the
