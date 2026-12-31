@@ -1,5 +1,11 @@
 # fhirviews 0.6.0
 
+* Resources changed with `rapply(how = "replace")` or `purrr::modify()` no longer give back their
+  original content. These functions keep the attributes of the object, and `fhir_write()`,
+  `view_run()` and the other functions used the JSON text read at the beginning instead of the
+  changed resources: names hidden that way appeared again in the file, without any warning. The
+  same happened with a changed response of `fhir_read()`. The object in R still keeps the original
+  text as an attribute: to share data, share the file written by `fhir_write()`, not the R object.
 * Every function now has an English name, with English arguments, results and
   documentation: `view_run()` for `vista_ejecutar()`, `fhir_connect()` for
   `fhir_conectar()`, etc. The Spanish names still work and are not deprecated; see
