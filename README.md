@@ -1237,10 +1237,21 @@ Test the view first with `view_run()` on a representative sample.
 Expressions that the translator does not support raise an error. For your own
 NDJSON or Parquet files, use their paths instead of `file`.
 
-The SQL engine needs DuckDB's `json` extension and may download it the first
-time. In offline environments, prepare the extension for the same DuckDB version
-and check `LOAD json` before running the process. The standard vignette build
-avoids that download; its SQL examples are enabled explicitly with
+The SQL engine needs DuckDB's `json` extension. By default it may download
+the extension once per R session. To work offline, use a trusted cache that
+already contains `json` for your DuckDB version and platform. Set the root
+directory above the version and platform folders before opening the connection.
+
+```r
+options(fhirviews.duckdb_extensions = "~/.duckdb/extensions")
+patients_sql <- view_run_duckdb(file, view)
+```
+
+With this option, fhirviews skips `INSTALL json` and disables automatic extension
+installation on connections it opens. If you pass `con_db`, it keeps its own
+settings and must already support `LOAD json`. Use
+`options(fhirviews.duckdb_extensions = NULL)` to restore the default for new
+connections. To run the SQL examples when building vignettes, set
 `FHIRVIEWS_VINETAS_DUCKDB=true`.
 
 On Linux, a `duckdb` built with `libc++` does not allow loading extensions, and

@@ -35,12 +35,27 @@ vista_duckdb <- function(recursos, vistas, con_db = NULL, sobrescribir = TRUE,
 
 conectar_duckdb <- function() {
   rlang::check_installed("duckdb", reason = tr("para guardar vistas en DuckDB."))
-  # Sin `shared_home` DuckDB guarda extensiones en ~/.duckdb
+  # Mantener los secretos en la sesión incluso con extensiones locales.
   argumentos <- list()
   if ("shared_home" %in% names(formals(duckdb::duckdb))) {
     argumentos$shared_home <- FALSE
   }
+  directorio <- extensiones_duckdb()
+  if (!is.null(directorio)) {
+    if (!es_texto(directorio) || !dir.exists(directorio)) {
+      abortar("{.code fhirviews.duckdb_extensions} debe indicar un directorio existente.",
+              class = "fhirviews_error")
+    }
+    argumentos$config <- list(
+      extension_directory = normalizePath(directorio, winslash = "/", mustWork = TRUE),
+      autoinstall_known_extensions = "false"
+    )
+  }
   DBI::dbConnect(do.call(duckdb::duckdb, argumentos))
+}
+
+extensiones_duckdb <- function() {
+  package_option("duckdb_extensions", "extensiones_duckdb")
 }
 
 # Lista con nombre de vistas leídas y validadas

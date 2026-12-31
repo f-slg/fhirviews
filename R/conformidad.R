@@ -35,6 +35,8 @@ vista_conformidad <- function(archivos = NULL, descargar = FALSE,
     }
   }
 
+  # Un fallo al cargar json no es un error esperado de una vista.
+  if (motor == "duckdb") cargar_json_duckdb(con_db)
   filas <- lapply(archivos, function(f) {
     banco <- jsonlite::fromJSON(file.path(directorio, f),
                                 simplifyVector = FALSE)

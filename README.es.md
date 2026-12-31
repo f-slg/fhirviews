@@ -1229,11 +1229,24 @@ Prueba primero la vista con `vista_ejecutar()` sobre una muestra representativa.
 Las expresiones que el traductor no admite producen un error. Para NDJSON o
 Parquet propios, usa sus rutas en lugar de `archivo`.
 
-El motor SQL necesita la extensión `json` de DuckDB y puede descargarla la
-primera vez. En entornos sin internet, prepara esa extensión con la misma
-versión de DuckDB y comprueba `LOAD json` antes de ejecutar el proceso. La
-construcción estándar de las viñetas evita esa descarga; sus ejemplos SQL se
-habilitan explícitamente con `FHIRVIEWS_VINETAS_DUCKDB=true`.
+El motor SQL necesita la extensión `json` de DuckDB y puede descargarla una
+vez por sesión de R. Para trabajar sin internet, usa una caché de confianza
+que ya contenga `json` para tu versión y plataforma de DuckDB. Antes de abrir
+la conexión, indica la carpeta que contiene los subdirectorios de versión
+y plataforma.
+
+```r
+options(fhirviews.duckdb_extensions = "~/.duckdb/extensions")
+pacientes_sql <- vista_ejecutar_duckdb(archivo, vista)
+```
+
+Con esa opción, fhirviews omite `INSTALL json` y desactiva la instalación
+automática de extensiones en las conexiones que abre. Si pasas `con_db`,
+esa conexión conserva su configuración y debe admitir `LOAD json`. También
+puedes usar el nombre `fhirviews.extensiones_duckdb`. El nombre en inglés
+tiene prioridad. Para volver al comportamiento habitual, asigna `NULL` a la
+opción que usaste y abre una conexión nueva. Los ejemplos SQL de las
+viñetas se habilitan con `FHIRVIEWS_VINETAS_DUCKDB=true`.
 
 En Linux, si `duckdb` se compiló con `libc++`, no permite cargar extensiones y
 `vista_ejecutar_duckdb()` se detiene con un error que lo explica. En ese caso

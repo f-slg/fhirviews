@@ -104,16 +104,7 @@ test_that("vista_plantilla() maneja casos limite", {
 })
 
 # Prueba diferencial: los dos motores deben dar la misma tabla
-skip_on_cran()
-skip_if_not_installed("DBI")
-skip_if_not_installed("duckdb", "1.5.5")
-json_disponible <- tryCatch({
-  con <- conectar_duckdb()
-  cargar_json_duckdb(con)
-  DBI::dbDisconnect(con)
-  TRUE
-}, error = function(e) FALSE)
-skip_if_not(json_disponible, "the DuckDB json extension is not available")
+skip_sin_json_duckdb()
 
 test_that("las vistas del catalogo dan lo mismo con V8 y DuckDB", {
   fuentes <- list(

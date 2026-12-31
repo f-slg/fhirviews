@@ -231,7 +231,7 @@ test_that("the DuckDB engine works with the English names", {
   expect_identical(DBI::dbReadTable(db, "people")$sex, c("female", "female"))
   skip_sin_json_duckdb()
   expect_identical(view_run_duckdb(people, view)$sex, "female")
-  duck <- DBI::dbConnect(duckdb::duckdb())
+  duck <- conectar_duckdb()
   on.exit(DBI::dbDisconnect(duck), add = TRUE)
   e <- tryCatch(view_run_duckdb(people, view, table = "t", lazy = TRUE),
                 error = identity)

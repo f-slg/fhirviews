@@ -70,34 +70,57 @@ vista_ejecutar_duckdb <- function(archivos, vista, con_db = NULL,
 # --- Ejecución ---------------------------------------------------------------
 
 cargar_json_duckdb <- function(con) {
-  ok <- tryCatch({
-    DBI::dbExecute(con, "LOAD json")
-    TRUE
-  }, error = function(e) FALSE)
-  if (ok) {
-    return(invisible(TRUE))
+  cargar <- function(instalar) {
+    tryCatch({
+      if (instalar) DBI::dbExecute(con, "INSTALL json")
+      DBI::dbExecute(con, "LOAD json")
+      NULL
+    }, error = conditionMessage)
   }
-  tryCatch({
-    DBI::dbExecute(con, "INSTALL json")
-    DBI::dbExecute(con, "LOAD json")
-  }, error = function(e) {
-    detalle <- limpiar_mensaje(conditionMessage(e))
-    # duckdb compilado con libc++ en Linux no admite extensiones
-    ayuda <- if (grepl("allow_extensions", detalle, fixed = TRUE)) {
-      c("i" = tr("Esta instalaci\u00f3n de {.pkg duckdb} tiene desactivadas las
+  desactivadas <- function(x) grepl("allow_extensions\\s*=", x)
+  detalle <- cargar(FALSE)
+  if (is.null(detalle)) return(invisible(TRUE))
+
+  instalar <- is.null(extensiones_duckdb()) && !desactivadas(detalle) &&
+    puede_instalar_json(con)
+  if (instalar) {
+    detalle <- cargar(TRUE)
+    if (is.null(detalle)) return(invisible(TRUE))
+  }
+
+  # duckdb compilado con libc++ en Linux no admite extensiones.
+  if (desactivadas(detalle)) {
+    ayuda <- c(
+      "i" = tr("Esta instalaci\u00f3n de {.pkg duckdb} tiene desactivadas las
                extensiones; no es un problema de conexi\u00f3n a internet."),
-        "i" = tr("{.fn vista_ejecutar} usa el motor V8 y no las necesita."))
-    } else {
-      c("i" = tr("DuckDB la descarga la primera vez con {.code INSTALL json};
-               hace falta conexi\u00f3n a internet esa vez."))
-    }
-    abortar(c(
-      "No se pudo cargar la extensi\u00f3n {.val json} de DuckDB.",
+      "i" = tr("{.fn vista_ejecutar} usa el motor V8 y no las necesita."))
+  } else if (!instalar) {
+    # Evitar la sugerencia de instalar que DuckDB agrega al error.
+    detalle <- limpiar_mensaje(strsplit(detalle, "\n", fixed = TRUE)[[1L]][1L])
+    ayuda <- c(
+      if (!grepl("INSTALL json", detalle, fixed = TRUE)) c("x" = "{detalle}"),
+      "i" = tr("Comprueba que la conexi\u00f3n tenga la extensi\u00f3n {.val json}
+               para esta versi\u00f3n y plataforma de DuckDB. Se omiti\u00f3 la instalaci\u00f3n."))
+  } else {
+    detalle <- limpiar_mensaje(detalle)
+    ayuda <- c(
       "x" = "{detalle}",
-      ayuda
-    ), class = "fhirviews_error", call = NULL)
-  })
-  invisible(TRUE)
+      "i" = tr("DuckDB la descarga la primera vez con {.code INSTALL json};
+               hace falta conexi\u00f3n a internet esa vez."))
+  }
+  abortar(c(
+    "No se pudo cargar la extensi\u00f3n {.val json} de DuckDB.",
+    ayuda
+  ), class = "fhirviews_error", call = NULL)
+}
+
+# INSTALL es explicito y no respeta por si solo la politica de la conexion.
+puede_instalar_json <- function(con) {
+  estado <- tryCatch(DBI::dbGetQuery(con, paste(
+    "SELECT current_setting('autoinstall_known_extensions') AS instalar, installed",
+    "FROM duckdb_extensions() WHERE extension_name = 'json'")),
+    error = function(e) NULL)
+  isTRUE(estado$instalar) && identical(estado$installed, FALSE)
 }
 
 # Texto que vista_ejecutar_duckdb() lee con fhir_recursos() y no como rutas
