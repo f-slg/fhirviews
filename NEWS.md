@@ -1,5 +1,11 @@
 # fhirviews (development version)
 
+* Resources changed with `rapply(how = "replace")` or `purrr::modify()` no longer give back their
+  original content. These functions keep the attributes of the object, and `fhir_write()`,
+  `view_run()` and the other functions used the JSON text read at the beginning instead of the
+  changed resources: names hidden that way appeared again in the file, without any warning. The
+  same happened with a changed response of `fhir_read()`. The object in R still keeps the original
+  text as an attribute: to share data, share the file written by `fhir_write()`, not the R object.
 * Changes to use the package in any country:
     * The views `conditions` and `notifiable_conditions` also recognize the ICD-10 versions of the
       United States, Canada, the Netherlands, Germany, Brazil, Korea and Japan. Before, those
