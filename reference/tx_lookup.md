@@ -52,10 +52,16 @@ A list with `system`, `code`, `name` (name of the system), `version`,
 ## Examples
 
 ``` r
-if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://tx.fhir.org/r4")
 tx <- fhir_connect("https://tx.fhir.org/r4", pane = FALSE)
 glucose <- tx_lookup(tx, "http://loinc.org", "2345-7")
 glucose$display
+#> [1] "Glucose [Mass/volume] in Serum or Plasma"
 head(glucose$properties)
-}
+#>     property     value description
+#> 1   inactive     FALSE        <NA>
+#> 2      CLASS      CHEM        <NA>
+#> 3  COMPONENT LP14635-4     Glucose
+#> 4   PROPERTY  LP6827-2        MCnc
+#> 5 TIME_ASPCT  LP6960-1          Pt
+#> 6     SYSTEM  LP7576-4    Ser/Plas
 ```

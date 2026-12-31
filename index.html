@@ -79,7 +79,10 @@
 <!-- badges: start -->
 
 <blockquote>
-<p><strong>Choose your version.</strong> CRAN currently publishes <strong>0.5.1</strong> (23 December 2026) with Spanish public function names. This README also documents the GitHub <strong>0.6.0 corrective source</strong>, prepared and checked but not submitted to CRAN. Its English aliases preserve the Spanish API. Use the <a href="#quick-start-cran-051-spanish-api">stable offline example</a> first, or explicitly <a href="#installation">install a tested commit</a>. The separate experimental 143-constructor candidate is <strong>not</strong> included in either of those versions. Status checked 26 December 2026.</p>
+<p><strong>Choose your version.</strong> CRAN currently publishes <strong>0.5.1</strong> (23 December 2026) with Spanish public function names. This README also documents the GitHub <strong>0.6.0 corrective source</strong>, prepared and checked but not submitted to CRAN. Its English aliases preserve the Spanish API. Use the <a href="#quick-start-cran-051-spanish-api">stable offline example</a> first, or explicitly <a href="#installation">install a tested commit</a>. The separate experimental 143-constructor candidate is <strong>not</strong> included in either of those versions. Status checked 31 December 2026.</p>
+</blockquote>
+<blockquote>
+<p><strong>If you hide data with 0.5.1, read this.</strong> Resources changed with <code>rapply(how = "replace")</code> or <code><a href="https://purrr.tidyverse.org/reference/modify.html" class="external-link">purrr::modify()</a></code> can be written with their <strong>original</strong> content. 0.6.0 fixes it. See the <a href="#known-bug-in-051-the-original-data-can-return-to-the-file">known bug in 0.5.1</a>.</p>
 </blockquote>
 <p><strong>fhirviews</strong> queries <strong>HL7 FHIR R4</strong> servers and turns their resources into <code>data.frame</code>s using <strong>SQL on FHIR</strong> and <strong>FHIRPath</strong>. Define a view once, save it as a <code>ViewDefinition</code> and reuse it on local files, server responses or population-level exports.</p>
 <p>It also builds <strong>Patient, Observation, Encounter, Condition, Immunization, Specimen and DiagnosticReport</strong> from a <code>data.frame</code> or a SQL query through DBI, with explicit column, constant and reference mappings. JSON and NDJSON output preserve decimal scale.</p>
@@ -118,9 +121,9 @@
 </tr></thead>
 <tbody>
 <tr>
-<td><strong>GitHub <code>0.6.0</code> corrective source (frozen; not submitted)</strong></td>
+<td><strong>GitHub <code>0.6.0</code> corrective source (not submitted)</strong></td>
 <td>
-<a href="https://github.com/f-slg/fhirviews/tree/364106e780db7719f5d8e84be09b21ceddd60be9" class="external-link">Exact source <code>364106e</code></a>; English API, help and vignettes alongside Spanish aliases, locale-aware messages, corrective DuckDB-extension error and tests. The prepared source is distinct from CRAN publication. See <a href="#release-readiness-and-independent-validation">release evidence</a>.</td>
+<a href="https://github.com/f-slg/fhirviews/tree/2ed8b8fe720199d864d3085d78b5d4df51794cae" class="external-link">Exact source <code>2ed8b8f</code></a>; English API, help and vignettes alongside Spanish aliases, locale-aware messages, corrective DuckDB-extension error and tests, and the fix for changed resources (<a href="https://github.com/f-slg/fhirviews/pull/53" class="external-link">#53</a>). The prepared source is distinct from CRAN publication. See <a href="#release-readiness-and-independent-validation">release evidence</a>.</td>
 </tr>
 <tr>
 <td><strong><code>0.5.1</code> (published CRAN)</strong></td>
@@ -180,25 +183,32 @@
 <td>The corrective 0.6.0 is prepared separately; CRAN acceptance is not established.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/f-slg/fhirviews/actions/runs/51649719971" class="external-link">Corrective R CMD checks, exact source</a></td>
+<td><a href="https://github.com/f-slg/fhirviews/actions/runs/52978807884" class="external-link">R CMD checks with the fix of #53</a></td>
+<td>31 December 2026, commit <code>5c6f2a8</code>, same files as <code>2ed8b8f</code>: Windows x86_64, macOS Intel, Linux release and R-devel Status OK; R 4.1 had one note for unavailable suggested DuckDB.</td>
+<td>macOS on Apple Silicon was not tested.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/f-slg/fhirviews/actions/runs/51649719971" class="external-link">Earlier R CMD checks, source <code>364106e</code></a></td>
 <td>Windows x86_64, macOS Intel, Linux release and R-devel Status OK; R 4.1.3 had one note for unavailable suggested DuckDB.</td>
 <td>Does not establish actual CRAN Fedora results.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md" class="external-link">LLVM 23/libc++ corrective check</a></td>
+<td><a href="https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md" class="external-link">Earlier LLVM 23/libc++ check, source <code>364106e</code></a></td>
 <td>With DuckDB 2.0.1, actual disabled JSON-extension default reproduced, error diagnostic and V8 fallback verified; 137 targeted assertions, 3 capability skips (including the two former failing cases). R-devel as-CRAN/no-manual: 1719 pass, 27 skip, zero errors/warnings/notes.</td>
 <td>Ubuntu approximation of the critical ABI, <strong>not Fedora CRAN infrastructure</strong>. Remote incoming and clock checks disabled.</td>
 </tr>
 <tr>
 <td>
-<a href="https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md" class="external-link">Final five-source freeze and manifest</a> · <a href="https://github.com/f-slg/fhircore/actions/runs/52006642444" class="external-link">CI 52006642444</a>
+<a href="https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md" class="external-link">Earlier five-source freeze and manifest, source <code>364106e</code></a> · <a href="https://github.com/f-slg/fhircore/actions/runs/52006642444" class="external-link">CI 52006642444</a>
 </td>
 <td>Exact 0.6.0 source tarball built and verified together with four companion packages, R4/R5 synthetic interoperability smoke tests, private no-egress execution and file/content integrity gates.</td>
 <td>Source staging only; no release, CRAN upload, acceptance, full remote checks or production validation.</td>
 </tr>
 </tbody>
 </table>
-<p>Frozen source: <code>364106e780db7719f5d8e84be09b21ceddd60be9</code>. The <code>fhirviews_0.6.0.tar.gz</code> prepared for CRAN is 2,040,943 bytes with SHA256 <code>54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6</code>. A separate GitHub build of the same commit, used in the five-package check, is 2,040,560 bytes with SHA256 <code>1f70beba95470bdb3f9649100ebe5ab482f18effd631a884bc518f9de6d644d1</code>. The <a href="https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md" class="external-link">durable manifest</a> records that GitHub build, its source identities and artifact retention; a GitHub artifact expires, and a new build may have a different archive hash. Documentation edits to the default branch are <strong>not</strong> a change to the frozen source commit or tarball. The CRAN corrective deadline is before 14 January 2027; current CRAN release and eventual acceptance are separate from staging. Final review of submission policy, manual and remote checks, trademark permission and actual CRAN results remains distinct.</p>
+<p>Current 0.6.0 source: <code>2ed8b8fe720199d864d3085d78b5d4df51794cae</code>, which includes <a href="https://github.com/f-slg/fhirviews/pull/53" class="external-link">#53</a>. The CRAN file is built from this source and is not listed here by hash, because this README is part of it.</p>
+<p><strong>Replaced, do not submit:</strong> the files built from <code>364106e780db7719f5d8e84be09b21ceddd60be9</code> have the <a href="#known-bug-in-051-the-original-data-can-return-to-the-file">bug that writes the original data</a>. Their SHA256 are <code>54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6</code> (prepared for CRAN on 24 December 2026) and <code>1f70beba95470bdb3f9649100ebe5ab482f18effd631a884bc518f9de6d644d1</code> (GitHub build of the five-package check, in the <a href="https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md" class="external-link">manifest</a>).</p>
+<p>The CRAN corrective deadline is before 14 January 2027. Passing these checks does not establish acceptance by CRAN.</p>
 </div>
 <div class="section level3">
 <h3 id="experimental-r4-breadth-distinguish-assembly-parsing-and-validation">Experimental R4 breadth: distinguish assembly, parsing and validation<a class="anchor" aria-label="anchor" href="#experimental-r4-breadth-distinguish-assembly-parsing-and-validation"></a>
@@ -520,13 +530,13 @@
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"pak"</span><span class="op">)</span>  <span class="co"># once</span></span>
 <span><span class="co"># Optional: prepared English + Spanish API, NOT a CRAN release</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"f-slg/fhirviews@364106e780db7719f5d8e84be09b21ceddd60be9"</span><span class="op">)</span></span>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"f-slg/fhirviews@2ed8b8fe720199d864d3085d78b5d4df51794cae"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"fhirviews"</span><span class="op">)</span> <span class="co"># 0.6.0</span></span></code></pre></div>
 <p>For explicitly experimental local tests only, the distinct strict-integrated development candidate can be pinned instead:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Optional; not the stable or corrective source</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"f-slg/fhirviews@8c5f4805699398f66080965fe4de7cf87510d8de"</span><span class="op">)</span></span></code></pre></div>
-<p>Choose one version in an isolated library. Retain <code><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo()</a></code>, source commit and the data/view identities. If you have a verified staged tarball, see the <a href="#pilot-and-local-documentation">local installation</a> instructions and <a href="https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md" class="external-link">freeze manifest</a> for hashes. Do not confuse GitHub installation with CRAN publication.</p>
+<p>Choose one version in an isolated library. Retain <code><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo()</a></code>, source commit and the data/view identities. If you have a verified staged tarball, see the <a href="#pilot-and-local-documentation">local installation</a> instructions and <a href="https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md" class="external-link">freeze manifest</a> for its hashes; its 0.6.0 file is the replaced one. Do not confuse GitHub installation with CRAN publication.</p>
 <p>FHIRPath is evaluated with <a href="https://github.com/HL7/fhirpath.js" class="external-link">fhirpath.js</a>, bundled with the package, through <a href="https://cran.r-project.org/package=V8" class="external-link">V8</a>. On systems with binaries available, installing V8 needs no extra steps. If you build from source, see its <a href="https://github.com/jeroen/V8#installation" class="external-link">installation instructions</a>.</p>
 <p>Install the optional dependencies that your workflow needs:</p>
 <table class="table">
@@ -1545,6 +1555,24 @@
 </div>
 </div>
 <div class="section level2">
+<h2 id="known-bug-in-051-the-original-data-can-return-to-the-file">Known bug in 0.5.1: the original data can return to the file<a class="anchor" aria-label="anchor" href="#known-bug-in-051-the-original-data-can-return-to-the-file"></a>
+</h2>
+<p><strong>It affects 0.5.1 on CRAN and the first 0.6.0 source on GitHub (<code>364106e</code>).</strong> If you change resources with <code>rapply(how = "replace")</code> or <code><a href="https://purrr.tidyverse.org/reference/modify.html" class="external-link">purrr::modify()</a></code>, R shows the new value, but the file and the tables use the JSON read at the beginning. There is no warning. If you hide names this way, <strong>the real names go into the file</strong>. The current 0.6.0 source fixes it.</p>
+<p>With 0.5.1, pass the changed resources through <code>lapply(x, identity)</code>:</p>
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://f-slg.github.io/fhirviews/">fhirviews</a></span><span class="op">)</span></span>
+<span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_recursos</a></span><span class="op">(</span><span class="st">'{"resourceType":"Patient","id":"demo-1","gender":"female"}'</span><span class="op">)</span></span>
+<span><span class="va">changed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rapply.html" class="external-link">rapply</a></span><span class="op">(</span><span class="va">r</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="kw">if</span> <span class="op">(</span><span class="va">x</span> <span class="op">==</span> <span class="st">"female"</span><span class="op">)</span> <span class="st">"unknown"</span> <span class="kw">else</span> <span class="va">x</span>,</span>
+<span>                  classes <span class="op">=</span> <span class="st">"character"</span>, how <span class="op">=</span> <span class="st">"replace"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">safe</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/spanish_names.html">fhir_recursos</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">changed</span>, <span class="va">identity</span><span class="op">)</span><span class="op">)</span>   <span class="co"># drops the original JSON</span></span>
+<span><span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".ndjson"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/spanish_names.html">fhir_escribir</a></span><span class="op">(</span><span class="va">safe</span>, <span class="va">file</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">file</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; {"resourceType":"Patient","id":"demo-1","gender":"unknown"}</span></span></code></pre></div>
+<p><strong>Read the written file before you share it.</strong> This step does not keep decimals such as <code>72.00</code>. Changing a resource with <code>[[&lt;-</code> does not have this bug. In every version, the R object can keep the original text as an attribute: share the written file, not an <code>.rds</code>.</p>
+</div>
+<div class="section level2">
 <h2 id="validation-and-privacy">Validation and privacy<a class="anchor" aria-label="anchor" href="#validation-and-privacy"></a>
 </h2>
 <p><code><a href="reference/view_validate.html">view_validate()</a></code> checks a view definition. <code><a href="reference/fhir_validate.html">fhir_validate()</a></code> asks the <strong>server</strong> to validate a resource with <code>$validate</code>; the scope of that validation depends on the server’s profiles and capabilities.</p>
@@ -1573,7 +1601,7 @@
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Requires a connection and a server that supports $validate</span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fhir_validate.html">fhir_validate</a></span><span class="op">(</span><span class="va">con</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>resourceType <span class="op">=</span> <span class="st">"Patient"</span>, gender <span class="op">=</span> <span class="st">"female"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">result</span>, <span class="st">"valid"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
@@ -1581,14 +1609,14 @@
 <span><span class="op">}</span></span></code></pre></div>
 <p>The HTTP status is available in <code>attr(result, "status")</code>. A positive validation does not certify the clinical quality of the data.</p>
 <p>By default, HTTP errors omit the server’s response body, which may contain patient information. Sensitive query values, including <code>_id</code>, are also hidden. For controlled debugging:</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>fhirviews.show_details <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>  <span class="co"># server content in errors</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>fhirviews.show_query <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="co"># full query values</span></span>
 <span></span>
 <span><span class="co"># Back to the default behaviour</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>fhirviews.show_details <span class="op">=</span> <span class="cn">FALSE</span>, fhirviews.show_query <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>Messages are in Spanish if R runs in Spanish and in English otherwise. To choose the language without changing the one R uses:</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>fhirviews.language <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span>  <span class="co"># or "es"</span></span></code></pre></div>
 <p>Structured details remain available in <code>error$outcome</code> when you catch an HTTP error. These options do not anonymise resources, URL paths or output files: access to and storage of clinical data are the responsibility of the environment running the analysis. Tokens are kept in memory unless disk caching is explicitly requested with <code>cache_disk = TRUE</code>.</p>
 </div>
@@ -1619,7 +1647,7 @@
 </tbody>
 </table>
 <p>The four experimental boundary cases now retain the precision of <code>1.0</code> and complete missing DateTime offsets (<code>+14:00</code> for the low boundary, <code>-12:00</code> for the high boundary), preserving explicit offsets. The runner preserves the original numeric literals without changing expected outputs. V8 uses a portable JSON reader; DuckDB matches raw numeric tokens to <code>json_tree()</code> paths. Conformance refers to that suite and does not certify a clinical system.</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/view_conformance.html">view_conformance</a></span><span class="op">(</span><span class="op">)</span>                   <span class="co"># V8 engine</span></span>
 <span><span class="fu"><a href="reference/view_conformance.html">view_conformance</a></span><span class="op">(</span>engine <span class="op">=</span> <span class="st">"duckdb"</span><span class="op">)</span>   <span class="co"># requires DuckDB and its json extension</span></span>
 <span><span class="fu"><a href="reference/view_conformance.html">view_conformance</a></span><span class="op">(</span>download <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>  <span class="co"># compare with the current GitHub suite</span></span>
@@ -1628,12 +1656,12 @@
 <p>CI checks the package on Windows, macOS Intel and Linux, plus R-devel and R 4.1. macOS uses <code>macos-26-intel</code> by default; this matrix does not validate Apple Silicon. The workflow can be run manually, choosing between macOS 26 Intel and macOS 15 Intel, to retry availability problems. The selector does not guarantee provider capacity: macOS remains a required check. On R 4.1 and R-devel, the client and V8 are checked. The three systems on R release include DuckDB and its SQL tests.</p>
 <p>The Bulk Data privacy test uses a complete fictitious credential and a folder containing <code>abc</code>: it requires the path to be shown and the token to remain hidden, without mistaking path text for an exposed credential. It also checks the exact download authorization header.</p>
 <p>HTTP tests use mocked responses. The write integration is enabled separately against <strong>your own test server</strong>:</p>
-<div class="sourceCode" id="cb42"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" tabindex="-1"></a><span class="va">FHIRVIEWS_SERVIDOR_ESCRITURA</span><span class="op">=</span>http://localhost:8080/fhir <span class="dt">\</span></span>
-<span id="cb42-2"><a href="#cb42-2" tabindex="-1"></a><span class="va">FHIRVIEWS_SOLO_SERVIDOR_PROPIO</span><span class="op">=</span>true <span class="va">NOT_CRAN</span><span class="op">=</span>true <span class="dt">\</span></span>
-<span id="cb42-3"><a href="#cb42-3" tabindex="-1"></a>  <span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'testthat::test_local(filter = "^servidor$")'</span></span></code></pre></div>
+<div class="sourceCode" id="cb43"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb43-1"><a href="#cb43-1" tabindex="-1"></a><span class="va">FHIRVIEWS_SERVIDOR_ESCRITURA</span><span class="op">=</span>http://localhost:8080/fhir <span class="dt">\</span></span>
+<span id="cb43-2"><a href="#cb43-2" tabindex="-1"></a><span class="va">FHIRVIEWS_SOLO_SERVIDOR_PROPIO</span><span class="op">=</span>true <span class="va">NOT_CRAN</span><span class="op">=</span>true <span class="dt">\</span></span>
+<span id="cb43-3"><a href="#cb43-3" tabindex="-1"></a>  <span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'testthat::test_local(filter = "^servidor$")'</span></span></code></pre></div>
 <p>That server must allow writes; some tests require terminology and Bulk Data. The suite skips operations the server does not support. See <a href="https://github.com/f-slg/fhirviews/blob/main/tests/testthat/test-servidor.R" class="external-link"><code>tests/testthat/test-servidor.R</code></a> to set up an isolated HAPI server.</p>
 <p>To run the full integration reproducibly from the repository, with Docker or Podman and the test dependencies installed (in addition to the package’s required dependencies: <code>pkgload</code>, <code>testthat</code>, <code>DBI</code> and <code>duckdb</code>):</p>
-<div class="sourceCode" id="cb43"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb43-1"><a href="#cb43-1" tabindex="-1"></a><span class="fu">bash</span> data-raw/probar-hapi.sh</span></code></pre></div>
+<div class="sourceCode" id="cb44"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" tabindex="-1"></a><span class="fu">bash</span> data-raw/probar-hapi.sh</span></code></pre></div>
 <p>The script uses an image pinned by digest, opens a random port on localhost only and removes its own container when it finishes, even if the tests fail. It prints the folder that keeps the logs, the JSON and CSV summary, the skips and the R environment. The run requires writes, transactions, basic terminology and Bulk Data and the SQL → FHIR → server → table round trip; an unexpected skip makes the test fail. The inline ValueSet variant that HAPI does not support is recorded separately. The <strong>Integracion HAPI</strong> workflow runs this same script and keeps the results for 14 days. On its first run it may download the image and DuckDB’s JSON extension.</p>
 <div class="section level3">
 <h3 id="sql--fhir-validation-against-r4-profiles">SQL → FHIR validation against R4 profiles<a class="anchor" aria-label="anchor" href="#sql--fhir-validation-against-r4-profiles"></a>
@@ -1657,11 +1685,11 @@
 </h3>
 <p>In addition to local DuckDB and SQLite tests, <code>data-raw/probar-sql-dbi.sh</code> runs queries against <strong>two real, isolated databases</strong>. It creates its own PostgreSQL and SQL Server Developer containers, pinned by digest in <code>data-raw/postgres-image.txt</code> and <code>data-raw/sqlserver-image.txt</code>, and removes them on exit. Random ports are bound to localhost and random, single-use credentials are excluded from reports. All data is fictional.</p>
 <p>Requirements: Docker or Podman, <code>openssl</code>, the R packages below and a <strong>Microsoft ODBC Driver 18 for SQL Server</strong> available to <code>odbc</code>. <code>RPostgres</code> needs PostgreSQL libraries; <code>odbc</code> needs unixODBC. Running the script starts SQL Server with <code>ACCEPT_EULA=Y</code> and the Developer edition for development and testing under Microsoft’s image terms.</p>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DBI"</span>, <span class="st">"RPostgres"</span>, <span class="st">"odbc"</span>, <span class="st">"duckdb"</span>, <span class="st">"pkgload"</span>, <span class="st">"testthat"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb45"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb45-1"><a href="#cb45-1" tabindex="-1"></a><span class="co"># Run from the repository root; the output directory must be new.</span></span>
-<span id="cb45-2"><a href="#cb45-2" tabindex="-1"></a><span class="va">FHIRVIEWS_CONTENEDOR</span><span class="op">=</span>podman <span class="fu">bash</span> data-raw/probar-sql-dbi.sh /tmp/fhirviews-sql-dbi</span>
-<span id="cb45-3"><a href="#cb45-3" tabindex="-1"></a><span class="co"># FHIRVIEWS_CONTENEDOR=docker is also supported.</span></span></code></pre></div>
+<div class="sourceCode" id="cb46"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" tabindex="-1"></a><span class="co"># Run from the repository root; the output directory must be new.</span></span>
+<span id="cb46-2"><a href="#cb46-2" tabindex="-1"></a><span class="va">FHIRVIEWS_CONTENEDOR</span><span class="op">=</span>podman <span class="fu">bash</span> data-raw/probar-sql-dbi.sh /tmp/fhirviews-sql-dbi</span>
+<span id="cb46-3"><a href="#cb46-3" tabindex="-1"></a><span class="co"># FHIRVIEWS_CONTENEDOR=docker is also supported.</span></span></code></pre></div>
 <p><code>FHIRVIEWS_ODBC_DRIVER</code> can specify another registered driver name or an absolute library path; the default is <code>ODBC Driver 18 for SQL Server</code>. <code>FHIRVIEWS_SQL_ESPERA</code> sets the connection wait in seconds, defaulting to 120. The test ODBC connection uses encryption and trusts the local container’s certificate; this setting belongs to the isolated test environment.</p>
 <p>Each database must pass five required groups:</p>
 <ol style="list-style-type: decimal">
@@ -2032,7 +2060,7 @@ Historical engine benchmarks and fhircrackr comparison
 <li>
 <strong>FHIRPath.</strong> Evaluation happens in V8. Remote resolution with <code>resolve()</code> is disabled; terminology lookups are done with the <code>tx_*</code> functions before the view runs.</li>
 <li>
-<strong>Precision and dates.</strong> Evaluation and JSON/NDJSON output preserve decimal literals from the original source. Ordinary R numeric columns do not retain their scale; editing resources discards their original JSON source. Dates stay as ISO 8601 text to allow partial values such as <code>2025</code> or <code>2025-03</code>.</li>
+<strong>Precision and dates.</strong> Evaluation and JSON/NDJSON output preserve decimal literals from the original source. Ordinary R numeric columns do not retain their scale; editing resources discards their original JSON source (0.5.1 has a <a href="#known-bug-in-051-the-original-data-can-return-to-the-file">known bug</a>). Dates stay as ISO 8601 text to allow partial values such as <code>2025</code> or <code>2025-03</code>.</li>
 <li>
 <strong>Memory and schema.</strong> <code><a href="reference/view_run.html">view_run()</a></code> collects the result in memory; block-wise processing requires your function to handle the output. Type conversion warnings should be reviewed before persisting data.</li>
 <li>
@@ -2151,13 +2179,13 @@ Historical engine benchmarks and fhircrackr comparison
 <p><strong><a href="https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-r4-v2.zip" class="external-link">Download the external R4 pilot kit ZIP</a></strong> · <a href="https://github.com/f-slg/fhirviews/raw/refs/heads/main/data-raw/fhirviews-kit-piloto-r4-v2.zip.sha256" class="external-link">ZIP SHA-256</a></p>
 <p>Protocol <strong>2.1</strong> provides <strong>English and Spanish</strong> guides and a bilingual form. It separates participant profile, technical level and core/seven scope. Each profile has nine different tasks with understanding questions, observable criteria, evidence, assistance, active/wait times and per-task repetition. Seven-type scope requires full level and laboratory R09/F09; core excludes it explicitly. Independence is limited to evidenced unassisted task repeats. <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.en.md" class="external-link">Detailed evaluation</a> · <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/EVALUACION-PILOTO.md" class="external-link">Español</a>. Retain 2.0 records with their original kit/hash; they cannot be imported into 2.1.</p>
 <p>The kit includes the <strong>checked 0.5.0.9003 package</strong>, its identity, a launcher, R/FHIR protocols and a local bilingual form. Materials are available in English and Spanish. Extract the entire ZIP and open R in that folder. Install the dependencies listed in <code>LEEME.en.md</code>, then run:</p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="st">"INICIAR.R"</span><span class="op">)</span></span>
 <span><span class="fu">iniciar_piloto</span><span class="op">(</span><span class="st">"basico"</span>, <span class="st">"sesion-P01-intento01"</span><span class="op">)</span></span>
 <span><span class="fu">abrir_sesion</span><span class="op">(</span><span class="st">"sesion-P01-intento01"</span><span class="op">)</span></span></code></pre></div>
 <p>The launcher verifies the archive before installing into an isolated library. The complete profile adds DBI/DuckDB and requires R &gt;= 4.2 in this kit; basic uses R &gt;= 4.1. The form keeps separate profiles, tasks, assistance and issues, with JSON/CSV/text export. It does not run R or send results. Technical checks leave human tasks and closure decisions pending. The <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/LEEME.en.md" class="external-link">kit instructions</a> are the detailed participant guide: they explain download verification, profile and technical-level selection, task execution and repetition, the five acceptance checks, form export and privacy-aware evidence sharing. The <a href="https://github.com/f-slg/fhirviews/tree/main/data-raw/piloto-r4-v2" class="external-link">R and FHIR profile protocols</a> describe the individual tasks. The form and launcher serve different purposes: the form records the session; the launcher installs the candidate and runs technical checks.</p>
 <p>The <a href="https://github.com/f-slg/fhirviews/blob/main/data-raw/piloto-r4-v2/PILOTO-R4.en.md" class="external-link">R4 participant guide</a> is included in the kit. The legacy acceptance run checks six resources across five types; R09/F09 is required for seven-type scope at full level and runs the Specimen and DiagnosticReport example. To run only the six-resource acceptance round trip:</p>
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>FHIRVIEWS_R4_SALIDA <span class="op">=</span> <span class="st">"r4-basico-01"</span>, FHIRVIEWS_R4_SQL <span class="op">=</span> <span class="st">"false"</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"r4-estabilidad.R"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Use <code>FHIRVIEWS_R4_SQL = "true"</code> for parameterised DBI/DuckDB queries and both view engines. Each output folder must be new. The trial uses fictitious data and retains the JSON resources and summary locally.</p>
@@ -2196,11 +2224,11 @@ Historical participant kit for 0.5.0
 <h4 id="manual-technical-check-not-a-complete-pilot-session">Manual technical check (not a complete pilot session)<a class="anchor" aria-label="anchor" href="#manual-technical-check-not-a-complete-pilot-session"></a>
 </h4>
 <p>This check uses bundled fictitious data. Install the dependencies and the source archive provided by the maintainer:</p>
-<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cli"</span>, <span class="st">"httr2"</span>, <span class="st">"jsonlite"</span>, <span class="st">"rlang"</span>, <span class="st">"V8"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"fhirviews_0.5.0.9003.tar.gz"</span>, repos <span class="op">=</span> <span class="cn">NULL</span>, type <span class="op">=</span> <span class="st">"source"</span><span class="op">)</span></span></code></pre></div>
 <p>Restart R, choose a new folder and run:</p>
-<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span></span>
 <span>  FHIRVIEWS_PILOTO_SALIDA <span class="op">=</span> <span class="st">"piloto-basico-01"</span>,</span>
 <span>  FHIRVIEWS_PILOTO_PERFIL <span class="op">=</span> <span class="st">"basico"</span></span>
@@ -2209,7 +2237,7 @@ Historical participant kit for 0.5.0
 <p>Open <code>piloto-basico-01/aceptacion.csv</code> to see the checks and <code>aceptacion.json</code> for their diagnostics. The statuses are <code>aprobado</code>, <code>fallo</code>, <code>requiere_revision</code>, <code>pendiente</code> and <code>no_evaluado</code> (approved, failed, needs review, pending and not evaluated). Any warning requires review and prevents automatic approval; the report records safe codes without copying the original messages.</p>
 <p>Reports now use <code>esquema_informe = 2</code>. The <code>basico</code> profile checks the API, surveillance results, strict rejection of an incompatible block and the five R4 types constructed from tables. To also check rollback, parameterised SQL and both implementations of the five views, install <code>DBI</code> and <code>duckdb</code>, change the profile to <code>completo</code> and use another new folder. The files stay local; fill in <code>experiencia-usuario.txt</code> with the obstacles, the help you needed and your assessment. Technical approval leaves that human evaluation pending and does not validate a server or your own data.</p>
 <p>Help and vignettes are available in the installation:</p>
-<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/help.html" class="external-link">help</a></span><span class="op">(</span>package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/help.html" class="external-link">help</a></span><span class="op">(</span><span class="st">"view_run_batches"</span>, package <span class="op">=</span> <span class="st">"fhirviews"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/browseVignettes.html" class="external-link">browseVignettes</a></span><span class="op">(</span><span class="st">"fhirviews"</span><span class="op">)</span></span></code></pre></div>
@@ -2263,7 +2291,7 @@ Historical participant kit for 0.5.0
 <h2 id="citing-the-package">Citing the package<a class="anchor" aria-label="anchor" href="#citing-the-package"></a>
 </h2>
 <p><strong>Author and maintainer:</strong> Ronald Fabricio Salas Guerrero, <a href="https://orcid.org/0000-0001-5077-1522" class="external-link">ORCID 0000-0001-5077-1522</a>.</p>
-<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation</a></span><span class="op">(</span><span class="st">"fhirviews"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/toLatex.html" class="external-link">toBibtex</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation</a></span><span class="op">(</span><span class="st">"fhirviews"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table class="table">

@@ -25,7 +25,14 @@ MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](https://github.com/f-s
 > conexión](#inicio-r%C3%A1pido-cran-051-api-en-espa%C3%B1ol) o [instala
 > un commit verificado](#instalaci%C3%B3n). El candidato experimental de
 > 143 constructores **no** forma parte de esas dos versiones. Estado
-> verificado el 26 de diciembre de 2026.
+> verificado el 31 de diciembre de 2026.
+
+> **Si ocultas datos con la 0.5.1, lee esto.** Los recursos cambiados
+> con `rapply(how = "replace")` o
+> [`purrr::modify()`](https://purrr.tidyverse.org/reference/modify.html)
+> pueden escribirse con su contenido **original**. La 0.6.0 lo corrige.
+> Mira el [fallo conocido de la
+> 0.5.1](#fallo-conocido-de-la-051-los-datos-originales-pueden-volver-al-archivo).
 
 **fhirviews** consulta servidores **HL7 FHIR R4** y transforma sus
 recursos en `data.frame` mediante **SQL on FHIR** y **FHIRPath**. Define
@@ -86,7 +93,7 @@ decisiones propias.
 
 | Versión o componente | Estado y uso |
 |----|----|
-| **Código correctivo `0.6.0` de GitHub (congelado; no enviado)** | [Fuente exacta `364106e`](https://github.com/f-slg/fhirviews/tree/364106e780db7719f5d8e84be09b21ceddd60be9); API, ayuda y viñetas en inglés, alias en español, mensajes según idioma y corrección del error de extensión DuckDB. La preparación del código no equivale a una publicación en CRAN. Consulta la [evidencia de preparación](#preparaci%C3%B3n-de-versiones-y-validaci%C3%B3n-independiente). |
+| **Código correctivo `0.6.0` de GitHub (no enviado)** | [Fuente exacta `2ed8b8f`](https://github.com/f-slg/fhirviews/tree/2ed8b8fe720199d864d3085d78b5d4df51794cae); API, ayuda y viñetas en inglés, alias en español, mensajes según idioma, corrección del error de extensión DuckDB y del fallo con recursos cambiados ([\#53](https://github.com/f-slg/fhirviews/pull/53)). La preparación del código no equivale a una publicación en CRAN. Consulta la [evidencia de preparación](#preparaci%C3%B3n-de-versiones-y-validaci%C3%B3n-independiente). |
 | **`0.5.1` (publicada en CRAN)** | API en español (sin alias en inglés). Primera versión publicada en [CRAN](https://CRAN.R-project.org/package=fhirviews), el 23 de diciembre de 2026. SQL → FHIR para siete recursos R4, colecciones de referencias y API para un componente Rust externo opcional; ocho vistas de catálogo; requiere duckdb \>= 1.5.5 para el motor DuckDB. DOI de versión: [10.5281/zenodo.25581998](https://doi.org/10.5281/zenodo.25581998). |
 | **PR \#49 experimental / `0.6.0.9000` (0.7.0 prevista)** | [PR \#49 original](https://github.com/f-slg/fhirviews/pull/49) en [head exacto `672ada20`](https://github.com/f-slg/fhirviews/tree/672ada20e29a878cd34ea05a5efcc4d6674c1f09), y [candidato separado con lectura JSON estricta `8c5f480`](https://github.com/f-slg/fhirviews/tree/8c5f4805699398f66080965fe4de7cf87510d8de). 143 tipos ordinarios R4 con evidencia de construcción local; Binary, Bundle y Parameters tienen rutas separadas. No incluido en 0.5.1 ni en 0.6.0. |
 | **Candidato de piloto `0.5.0.9003`** | El kit actualizado incluye los siete constructores R4 y evaluación bilingüe por alcance; siete tipos exige la tarea Specimen → Observation → DiagnosticReport. No requiere Rust. |
@@ -108,26 +115,29 @@ ser aceptado por CRAN son procesos independientes.
 | Evidencia | Qué demuestra | Límite |
 |----|----|----|
 | [Listado de CRAN](https://CRAN.R-project.org/package=fhirviews) | 0.5.1 publicada al 26 de diciembre de 2026. | El código correctivo 0.6.0 se prepara por separado; no se ha establecido su aceptación en CRAN. |
-| [R CMD checks correctivos, fuente exacta](https://github.com/f-slg/fhirviews/actions/runs/51649719971) | Windows x86_64, macOS Intel, Linux release y R-devel: Status OK; R 4.1.3 tuvo una nota por DuckDB sugerido no disponible. | No demuestra el resultado del Fedora oficial de CRAN. |
-| [Prueba correctiva LLVM 23/libc++](https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md) | DuckDB 2.0.1 realmente desactivó extensiones JSON; se verificó el diagnóstico y alternativa V8. 137 comprobaciones dirigidas, 3 omisiones por capacidad (incluidas las dos pruebas que antes fallaban). R-devel as-CRAN/no-manual: 1719 aprobadas, 27 omitidas, cero errores/advertencias/notas. | Aproximación de la ABI crítica con Ubuntu, **no Fedora oficial de CRAN**. Verificaciones remotas de recepción y reloj desactivadas. |
-| [Congelación final y manifiesto de cinco paquetes](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) · [CI 52006642444](https://github.com/f-slg/fhircore/actions/runs/52006642444) | Tarball de fuente exacta 0.6.0 construido y verificado junto con cuatro paquetes, pruebas sintéticas R4/R5, aislamiento sin salida a la red y controles de archivos/contenido. | Preparación local; sin lanzamiento, envío a CRAN, aceptación, verificaciones remotas completas ni validación productiva. |
+| [R CMD check con el arreglo del \#53](https://github.com/f-slg/fhirviews/actions/runs/52978807884) | 31 de diciembre de 2026, commit `5c6f2a8`, con los mismos archivos que `2ed8b8f`: Windows x86_64, macOS Intel, Linux release y R-devel: Status OK; R 4.1 tuvo una nota por DuckDB sugerido no disponible. | No se probó macOS con Apple Silicon. |
+| [R CMD checks anteriores, fuente `364106e`](https://github.com/f-slg/fhirviews/actions/runs/51649719971) | Windows x86_64, macOS Intel, Linux release y R-devel: Status OK; R 4.1.3 tuvo una nota por DuckDB sugerido no disponible. | No demuestra el resultado del Fedora oficial de CRAN. |
+| [Prueba anterior LLVM 23/libc++, fuente `364106e`](https://github.com/f-slg/fhirviews/blob/7b452313483916339249a2710e33bc6680bd190a/docs/CRAN060-CLANG-LIBCXX-OBSERVED-52002698442.md) | DuckDB 2.0.1 realmente desactivó extensiones JSON; se verificó el diagnóstico y alternativa V8. 137 comprobaciones dirigidas, 3 omisiones por capacidad (incluidas las dos pruebas que antes fallaban). R-devel as-CRAN/no-manual: 1719 aprobadas, 27 omitidas, cero errores/advertencias/notas. | Aproximación de la ABI crítica con Ubuntu, **no Fedora oficial de CRAN**. Verificaciones remotas de recepción y reloj desactivadas. |
+| [Congelación anterior y manifiesto de cinco paquetes, fuente `364106e`](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md) · [CI 52006642444](https://github.com/f-slg/fhircore/actions/runs/52006642444) | Tarball de fuente exacta 0.6.0 construido y verificado junto con cuatro paquetes, pruebas sintéticas R4/R5, aislamiento sin salida a la red y controles de archivos/contenido. | Preparación local; sin lanzamiento, envío a CRAN, aceptación, verificaciones remotas completas ni validación productiva. |
 
-Fuente congelada: `364106e780db7719f5d8e84be09b21ceddd60be9`. El archivo
-`fhirviews_0.6.0.tar.gz` preparado para CRAN ocupa 2.040.943 bytes y
-tiene SHA256
-`54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6`. Otra
-construcción del mismo commit, hecha en GitHub para la prueba de cinco
-paquetes, ocupa 2.040.560 bytes y tiene SHA256
-`1f70beba95470bdb3f9649100ebe5ab482f18effd631a884bc518f9de6d644d1`. El
-[manifiesto
-durable](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md)
-registra esa construcción de GitHub, las identidades exactas y la
-conservación del artefacto; los artefactos de GitHub caducan y una nueva
-construcción puede cambiar su huella. Actualizar la documentación de la
-rama principal **no cambia** el commit congelado ni su tarball. La
-corrección de CRAN tiene plazo antes del 14 de enero de 2027. Siguen
-siendo independientes la revisión final de reglas de envío, manual/PDF,
-verificaciones remotas, permisos de marca y el resultado oficial.
+Fuente actual de la 0.6.0: `2ed8b8fe720199d864d3085d78b5d4df51794cae`,
+que incluye el [\#53](https://github.com/f-slg/fhirviews/pull/53). El
+archivo para CRAN se construye con esta fuente. Su huella no se indica
+aquí, porque el README en inglés forma parte del archivo.
+
+**Reemplazados, no enviar:** los archivos construidos con
+`364106e780db7719f5d8e84be09b21ceddd60be9` tienen el [fallo que escribe
+los datos
+originales](#fallo-conocido-de-la-051-los-datos-originales-pueden-volver-al-archivo).
+Sus SHA256 son
+`54553c31792ca138c13a9587a8e513eeae0efee9236458c6e7cf7adcd3d6aeb6`
+(preparado para CRAN el 24 de diciembre de 2026) y
+`1f70beba95470bdb3f9649100ebe5ab482f18effd631a884bc518f9de6d644d1`
+(construcción de GitHub para la prueba de cinco paquetes, en el
+[manifiesto](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md)).
+
+La corrección de CRAN tiene plazo antes del 14 de enero de 2027. Pasar
+estas pruebas no demuestra la aceptación de CRAN.
 
 ### Amplitud R4 experimental: construcción, lectura y validación son distintas
 
@@ -287,7 +297,7 @@ instalar opcionalmente la fuente correctiva exacta de GitHub:
 
 install.packages("pak")  # una sola vez
 # Opcional: API en inglés y español preparada, NO publicación en CRAN
-pak::pak("f-slg/fhirviews@364106e780db7719f5d8e84be09b21ceddd60be9")
+pak::pak("f-slg/fhirviews@2ed8b8fe720199d864d3085d78b5d4df51794cae")
 packageVersion("fhirviews") # 0.6.0
 ```
 
@@ -305,8 +315,9 @@ Elige una versión en una biblioteca aislada. Conserva
 identidad de los datos y vistas. Si dispones de un tarball verificado,
 sigue la [instalación local](#piloto-y-documentaci%C3%B3n-local) y
 revisa las huellas del [manifiesto
-congelado](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md).
-Instalar desde GitHub no equivale a publicar en CRAN.
+congelado](https://github.com/f-slg/fhircore/blob/qa/final-five-source-freeze-no-submission/docs/FINAL-FIVE-SOURCE-FREEZE.md),
+cuyo archivo de la 0.6.0 es el reemplazado. Instalar desde GitHub no
+equivale a publicar en CRAN.
 
 FHIRPath se ejecuta con
 [fhirpath.js](https://github.com/HL7/fhirpath.js), incluido en el
@@ -1557,6 +1568,37 @@ pobecu](https://f-slg.github.io/fhirviews/articles/tasas-pobecu.html).
 ![Ejemplo de análisis de tasas por territorio con datos FHIR ficticios y
 población de pobecu](reference/figures/README-tasas.png)
 
+## Fallo conocido de la 0.5.1: los datos originales pueden volver al archivo
+
+**Afecta a la 0.5.1 de CRAN y a la primera fuente de la 0.6.0 en GitHub
+(`364106e`).** Si cambias recursos con `rapply(how = "replace")` o
+[`purrr::modify()`](https://purrr.tidyverse.org/reference/modify.html),
+R muestra el valor nuevo, pero el archivo y las tablas usan el JSON
+leído al principio. No hay ningún aviso. Si ocultas nombres así, **los
+nombres reales salen en el archivo**. La fuente actual de la 0.6.0 lo
+corrige.
+
+Con la 0.5.1, pasa los recursos cambiados por `lapply(x, identity)`:
+
+``` r
+
+library(fhirviews)
+r <- fhir_recursos('{"resourceType":"Patient","id":"demo-1","gender":"female"}')
+cambiado <- rapply(r, function(x) if (x == "female") "unknown" else x,
+                   classes = "character", how = "replace")
+
+seguro <- fhir_recursos(lapply(cambiado, identity))   # descarta el JSON original
+archivo <- tempfile(fileext = ".ndjson")
+fhir_escribir(seguro, archivo)
+cat(readLines(archivo))
+#> {"resourceType":"Patient","id":"demo-1","gender":"unknown"}
+```
+
+**Lee el archivo escrito antes de compartirlo.** Ese paso no conserva
+decimales como `72.00`. Cambiar un recurso con `[[<-` no tiene este
+fallo. En todas las versiones, el objeto de R puede guardar el texto
+original como atributo: comparte el archivo escrito, no un `.rds`.
+
 ## Validación y privacidad
 
 [`vista_validar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
@@ -2078,8 +2120,9 @@ Script:
 - **Precisión y fechas.** La evaluación y salida JSON/NDJSON conservan
   los literales decimales de la fuente original. Las columnas numéricas
   ordinarias de R no conservan su escala; modificar recursos descarta su
-  fuente JSON. Las fechas quedan como texto ISO 8601 para admitir `2025`
-  o `2025-03`.
+  fuente JSON (la 0.5.1 tiene un [fallo
+  conocido](#fallo-conocido-de-la-051-los-datos-originales-pueden-volver-al-archivo)).
+  Las fechas quedan como texto ISO 8601 para admitir `2025` o `2025-03`.
 - **Memoria y esquema.**
   [`vista_ejecutar()`](https://f-slg.github.io/fhirviews/reference/spanish_names.md)
   reúne el resultado en memoria; el procesamiento por bloques requiere

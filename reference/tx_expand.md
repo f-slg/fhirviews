@@ -82,11 +82,15 @@ with the `OperationOutcome` of the server.
 ## Examples
 
 ``` r
-if (FALSE) { # (interactive() || identical(Sys.getenv("IN_PKGDOWN"), "true")) && fhir_available("https://tx.fhir.org/r4")
 tx <- fhir_connect("https://tx.fhir.org/r4", pane = FALSE)
 
 # A published ValueSet, by its canonical URL
 tx_expand(tx, "http://hl7.org/fhir/ValueSet/administrative-gender")
+#>                                      system    code display
+#> 1 http://hl7.org/fhir/administrative-gender    male    Male
+#> 2 http://hl7.org/fhir/administrative-gender  female  Female
+#> 3 http://hl7.org/fhir/administrative-gender   other   Other
+#> 4 http://hl7.org/fhir/administrative-gender unknown Unknown
 
 # Your own ValueSet: the descendants of "diabetes mellitus" in SNOMED CT
 diabetes <- tx_expand(tx, list(
@@ -98,5 +102,18 @@ diabetes <- tx_expand(tx, list(
   )))
 ), max = 200)
 head(diabetes)
-}
+#>                   system     code
+#> 1 http://snomed.info/sct 73211009
+#> 2 http://snomed.info/sct  2751001
+#> 3 http://snomed.info/sct  4783006
+#> 4 http://snomed.info/sct  5368009
+#> 5 http://snomed.info/sct  5969009
+#> 6 http://snomed.info/sct  8801005
+#>                                                                   display
+#> 1                                                       Diabetes mellitus
+#> 2                                      Fibrocalculous pancreatic diabetes
+#> 3 Maternal diabetes mellitus with hypoglycemia affecting fetus OR newborn
+#> 4                                          Drug-induced diabetes mellitus
+#> 5                      Diabetes mellitus associated with genetic syndrome
+#> 6                                             Secondary diabetes mellitus
 ```
